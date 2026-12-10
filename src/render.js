@@ -2,7 +2,9 @@
 import*as THREE from'three';
 import{CITY_SIZE,CITY_HALF,CHUNK_SIZE,CHUNKS_SIDE,WATER_Z,QUALITY,clamp,chunkKey,worldToChunk}from'./core.js';
 
-const COLOR={skyDay:0x85b7ca,skyNight:0x07111d,fogDay:0x91b7bd,fogNight:0x07111d,ground:0x657d5b,road:0x26313a,roadLine:0xc4b868,water:0x2d7992,sidewalk:0x84908c};
+const COLOR={skyDay:0x85b7ca,skyNight:0x07111d,fogDay:0x91b7bd,fogNight:0x07111d,ground:0x657d5b,road:0x26313a,roadLine:0xc4b868,water:0x2d7992,sidewalk:0x84908c,marker:0x65dfff};
+const INTERIOR_BACKGROUND=0x07090c;
+const INTERIOR_MATERIALS={wall:{color:0xd9d2c3,roughness:.92},ceiling:{color:0xf1ede4,roughness:.95},floorWood:{color:0x8a6242,roughness:.8},floorWood2:{color:0x9c7b58,roughness:.8},floorTile:{color:0xa9aca6,roughness:.7},door:{color:0x5a3f2c,roughness:.75},sofa:{color:0x4e6a78,roughness:.95},wood:{color:0x6e4d34,roughness:.82},fabric:{color:0xc9b48f,roughness:.95},bed:{color:0xe6e1d6,roughness:.95},rug:{color:0x7d3f3a,roughness:1},lamp:{color:0xfff3d6,basic:true},exit:{color:COLOR.marker,basic:true}};
 
 export class MatrixRenderer{
   constructor({canvas,world,clock,bus,quality='med'}){
@@ -13,6 +15,7 @@ export class MatrixRenderer{
     this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.02;
     this.externalGroup=new THREE.Group();this.externalGroup.name='EXTERNAL_WORLD';this.scene.add(this.externalGroup);
     this.chunkGroup=new THREE.Group();this.chunkGroup.name='STREAMED_CHUNKS';this.externalGroup.add(this.chunkGroup);
+    this.testHouseId=null;this.interior=null;
     this.loaded=new Map();this.loadQueue=[];this.lastChunkUpdate=-Infinity;this.frames=0;this.fps=0;this.fpsTime=performance.now();this.firstFrame=false;
     this.materials=new Map();this.shared=this._createSharedGeometry();this._createLights();this._createStaticWorld();this.resize();
     this._onResize=()=>this.resize();addEventListener('resize',this._onResize,{passive:true});
@@ -27,6 +30,7 @@ export class MatrixRenderer{
     door:new THREE.BoxGeometry(1,1,.08)
   };}
   _mat(key,color,roughness=.86,metalness=.02){if(!this.materials.has(key))this.materials.set(key,new THREE.MeshStandardMaterial({color,roughness,metalness}));return this.materials.get(key);}
+  _basicMat(key,color){if(!this.materials.has(key))this.materials.set(key,new THREE.MeshBasicMaterial({color}));return this.materials.get(key);}
   _createLights(){
     this.ambient=new THREE.HemisphereLight(0xbfe8ff,0x31422c,1.5);this.scene.add(this.ambient);
     this.sun=new THREE.DirectionalLight(0xffefd0,2.25);this.sun.position.set(-550,900,-420);this.scene.add(this.sun);
@@ -54,7 +58,22 @@ export class MatrixRenderer{
     const door=new THREE.Mesh(this.shared.door,this._mat('doors',0x403128,.82,.05));door.scale.set(Math.min(1.8,building.width*.14),2.45,1);
     const side=building.entrance.z<building.z?'north':building.entrance.z>building.z?'south':building.entrance.x<building.x?'west':'east';
     if(side==='north'||side==='south'){door.position.set(0,1.23,(side==='north'?-1:1)*(building.depth/2+.045));if(side==='north')door.rotation.y=Math.PI;}else{door.position.set((side==='west'?-1:1)*(building.width/2+.045),1.23,0);door.rotation.y=Math.PI/2;}
-    group.add(door);group.position.set(building.x,0,building.z);return group;
+    group.add(door);if(building.id===this.testHouseId)group.add(this._testHouseMarker(building,side));group.position.set(building.x,0,building.z);return group;
+  }
+  // Marcação discreta da casa de teste: faixa luminosa sobre a porta e um poste fino ao lado da entrada.
+  _testHouseMarker(building,side){
+    const mat=this._basicMat('test-house-marker',COLOR.marker),marker=new THREE.Group();marker.name='TEST_HOUSE_MARKER';
+    const ex=building.entrance.x-building.x,ez=building.entrance.z-building.z,alongX=side==='north'||side==='south';
+    const nx=side==='west'?-1:side==='east'?1:0,nz=side==='north'?-1:side==='south'?1:0;
+    const lateral=alongX?{x:1.7,z:0}:{x:0,z:1.7};
+    const pole=new THREE.Mesh(this.shared.box,mat);pole.scale.set(.12,14,.12);pole.position.set(ex+lateral.x,7,ez+lateral.z);marker.add(pole);
+    const cap=new THREE.Mesh(this.shared.box,mat);cap.scale.set(.6,.6,.6);cap.position.set(ex+lateral.x,14.3,ez+lateral.z);marker.add(cap);
+    const strip=new THREE.Mesh(this.shared.box,mat);strip.scale.set(alongX?1.3:.06,.16,alongX?.06:1.3);strip.position.set(ex-nx*.52,2.85,ez-nz*.52);marker.add(strip);
+    return marker;
+  }
+  setTestHouse(id){
+    this.testHouseId=id||null;const building=id?this.world.registry.get(id):null;if(!building)return;
+    const key=chunkKey(building.chunk.cx,building.chunk.cz);if(this.loaded.has(key)){this.unloadChunk(key);this.loadChunk(building.chunk.cx,building.chunk.cz);}
   }
   _treeVisual(tree){
     const group=new THREE.Group();group.name=tree.id;group.userData={entityId:tree.id,kind:'tree'};
@@ -98,16 +117,50 @@ export class MatrixRenderer{
     this.scene.background.set(COLOR.skyNight).lerp(new THREE.Color(COLOR.skyDay),day);this.scene.fog.color.set(COLOR.fogNight).lerp(new THREE.Color(COLOR.fogDay),day);this.renderer.toneMappingExposure=.55+day*.55;
   }
   update(dt,now){
+    if(this.interior)return;
     this.updateEnvironment();if(now-this.lastChunkUpdate>260){this.updateChunks(this.camera.position,QUALITY[this.quality].radius,5);this.lastChunkUpdate=now;}
   }
+  // Interior: o grupo externo é apenas ocultado (visible=false). Chunks, materiais e dados continuam
+  // na memória; nada é descarregado nem reconstruído. O interior usa a geometria compartilhada
+  // e materiais próprios, liberados ao sair.
+  enterInterior(plan){
+    if(this.interior)this.exitInterior();
+    const group=new THREE.Group();group.name='INTERIOR_'+plan.buildingId;group.userData={buildingId:plan.buildingId,kind:'interior'};
+    const materials=new Map();
+    const mat=key=>{if(!materials.has(key)){const spec=INTERIOR_MATERIALS[key]||INTERIOR_MATERIALS.wall;materials.set(key,spec.basic?new THREE.MeshBasicMaterial({color:spec.color}):new THREE.MeshStandardMaterial({color:spec.color,roughness:spec.roughness??.85,metalness:0}));}return materials.get(key);};
+    for(const item of plan.visuals){
+      const r=item.rect,mesh=new THREE.Mesh(this.shared.box,mat(item.material));
+      mesh.scale.set(Math.max(.001,r.maxX-r.minX),Math.max(.001,r.maxY-r.minY),Math.max(.001,r.maxZ-r.minZ));
+      mesh.position.set((r.minX+r.maxX)/2,(r.minY+r.maxY)/2,(r.minZ+r.maxZ)/2);mesh.name=item.id;mesh.userData={kind:item.kind};group.add(mesh);
+    }
+    const hemi=new THREE.HemisphereLight(0xfff3e2,0x4a4038,1.7);group.add(hemi);
+    const key=new THREE.DirectionalLight(0xffe6c4,.9);key.position.set(plan.center.x+3,6,plan.center.z+2);key.target.position.set(plan.center.x,0,plan.center.z);group.add(key);group.add(key.target);
+    this.interior={plan,group,materials,saved:{background:this.scene.background.clone(),fog:this.scene.fog}};
+    this.externalGroup.visible=false;this.ambient.visible=false;this.sun.visible=false;
+    this.scene.background.set(INTERIOR_BACKGROUND);this.scene.fog=null;this.renderer.toneMappingExposure=1;
+    this.scene.add(group);
+    return group;
+  }
+  exitInterior(){
+    if(!this.interior)return false;
+    const{group,materials,saved}=this.interior;
+    this.scene.remove(group);group.traverse(object=>{if(object.isLight&&typeof object.dispose==='function')object.dispose();});group.clear();
+    for(const material of materials.values())material.dispose();materials.clear();
+    this.scene.fog=saved.fog;this.scene.background.copy(saved.background);
+    this.externalGroup.visible=true;this.ambient.visible=true;this.sun.visible=true;
+    this.interior=null;this.lastChunkUpdate=-Infinity;this.updateEnvironment();
+    return true;
+  }
+  get interiorGroup(){return this.interior?this.interior.group:null;}
+  get isInteriorActive(){return!!this.interior;}
   render(){
     this.renderer.render(this.scene,this.camera);this.frames++;
     const now=performance.now();if(now-this.fpsTime>=1000){this.fps=Math.round(this.frames*1000/(now-this.fpsTime));this.frames=0;this.fpsTime=now;}
     if(!this.firstFrame){this.firstFrame=true;this.bus.emit('render:first-frame',{});}
   }
   resize(){const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight);this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();}
-  getStats(){return{fps:this.fps,chunks:this.loaded.size,drawCalls:this.renderer.info.render.calls,triangles:this.renderer.info.render.triangles,quality:this.quality.toUpperCase()};}
-  dispose(){removeEventListener('resize',this._onResize);for(const key of[...this.loaded.keys()])this.unloadChunk(key);for(const geometry of Object.values(this.shared))geometry.dispose();for(const material of this.materials.values())material.dispose();this.renderer.dispose();}
+  getStats(){return{fps:this.fps,chunks:this.loaded.size,drawCalls:this.renderer.info.render.calls,triangles:this.renderer.info.render.triangles,quality:this.quality.toUpperCase(),interior:!!this.interior};}
+  dispose(){this.exitInterior();removeEventListener('resize',this._onResize);for(const key of[...this.loaded.keys()])this.unloadChunk(key);for(const geometry of Object.values(this.shared))geometry.dispose();for(const material of this.materials.values())material.dispose();this.renderer.dispose();}
 }
 
 export function createMatrixRenderer(options){return new MatrixRenderer(options);}
