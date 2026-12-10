@@ -4,7 +4,9 @@ import{CITY_SIZE,CITY_HALF,CHUNK_SIZE,CHUNKS_SIDE,WATER_Z,QUALITY,clamp,chunkKey
 
 const COLOR={skyDay:0x85b7ca,skyNight:0x07111d,fogDay:0x91b7bd,fogNight:0x07111d,ground:0x657d5b,road:0x26313a,roadLine:0xc4b868,water:0x2d7992,sidewalk:0x84908c,marker:0x65dfff};
 const INTERIOR_BACKGROUND=0x07090c;
-const INTERIOR_MATERIALS={wall:{color:0xd9d2c3,roughness:.92},ceiling:{color:0xf1ede4,roughness:.95},floorWood:{color:0x8a6242,roughness:.8},floorWood2:{color:0x9c7b58,roughness:.8},floorTile:{color:0xa9aca6,roughness:.7},door:{color:0x5a3f2c,roughness:.75},sofa:{color:0x4e6a78,roughness:.95},wood:{color:0x6e4d34,roughness:.82},fabric:{color:0xc9b48f,roughness:.95},bed:{color:0xe6e1d6,roughness:.95},rug:{color:0x7d3f3a,roughness:1},lamp:{color:0xfff3d6,basic:true},exit:{color:COLOR.marker,basic:true}};
+// Especificações base dos materiais de interior. A cor de cada peça pode variar (variações determinísticas);
+// cada combinação material+cor é criada uma vez e guardada no cache compartilhado this.materials.
+const INTERIOR_MATERIALS={wall:{color:0xd9d2c3,roughness:.92},ceiling:{color:0xf1ede4,roughness:.95},wood:{color:0x8a6242,roughness:.8},tile:{color:0xa9aca6,roughness:.7},door:{color:0x5a3f2c,roughness:.75},sofa:{color:0x4e6a78,roughness:.95},fabric:{color:0xc9b48f,roughness:.95},bed:{color:0xe6e1d6,roughness:.95},rug:{color:0x7d3f3a,roughness:1},counter:{color:0xbcb6aa,roughness:.6},appliance:{color:0xeceae4,roughness:.4},metal:{color:0x9aa3a8,roughness:.35,metalness:.6},metalDoor:{color:0xb8c0c4,roughness:.3,metalness:.7},steps:{color:0x8f8a80,roughness:.85},plant:{color:0x4f7d45,roughness:.95},dark:{color:0x1d2125,roughness:.4},accent:{color:0x65a3b5,roughness:.8},glass:{color:0xa9d4e6,basic:true},lamp:{color:0xfff3d6,basic:true},exit:{color:COLOR.marker,basic:true}};
 
 export class MatrixRenderer{
   constructor({canvas,world,clock,bus,quality='med'}){
@@ -15,7 +17,7 @@ export class MatrixRenderer{
     this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.02;
     this.externalGroup=new THREE.Group();this.externalGroup.name='EXTERNAL_WORLD';this.scene.add(this.externalGroup);
     this.chunkGroup=new THREE.Group();this.chunkGroup.name='STREAMED_CHUNKS';this.externalGroup.add(this.chunkGroup);
-    this.testHouseId=null;this.interior=null;
+    this.markedIds=new Set();this.interior=null;this.interiorLights=null;this.interiorStats={built:0,disposed:0};this._matrix=new THREE.Matrix4();
     this.loaded=new Map();this.loadQueue=[];this.lastChunkUpdate=-Infinity;this.frames=0;this.fps=0;this.fpsTime=performance.now();this.firstFrame=false;
     this.materials=new Map();this.shared=this._createSharedGeometry();this._createLights();this._createStaticWorld();this.resize();
     this._onResize=()=>this.resize();addEventListener('resize',this._onResize,{passive:true});
@@ -58,7 +60,7 @@ export class MatrixRenderer{
     const door=new THREE.Mesh(this.shared.door,this._mat('doors',0x403128,.82,.05));door.scale.set(Math.min(1.8,building.width*.14),2.45,1);
     const side=building.entrance.z<building.z?'north':building.entrance.z>building.z?'south':building.entrance.x<building.x?'west':'east';
     if(side==='north'||side==='south'){door.position.set(0,1.23,(side==='north'?-1:1)*(building.depth/2+.045));if(side==='north')door.rotation.y=Math.PI;}else{door.position.set((side==='west'?-1:1)*(building.width/2+.045),1.23,0);door.rotation.y=Math.PI/2;}
-    group.add(door);if(building.id===this.testHouseId)group.add(this._testHouseMarker(building,side));group.position.set(building.x,0,building.z);return group;
+    group.add(door);if(this.markedIds.has(building.id))group.add(this._testHouseMarker(building,side));group.position.set(building.x,0,building.z);return group;
   }
   // Marcação discreta da casa de teste: faixa luminosa sobre a porta e um poste fino ao lado da entrada.
   _testHouseMarker(building,side){
@@ -71,9 +73,10 @@ export class MatrixRenderer{
     const strip=new THREE.Mesh(this.shared.box,mat);strip.scale.set(alongX?1.3:.06,.16,alongX?.06:1.3);strip.position.set(ex-nx*.52,2.85,ez-nz*.52);marker.add(strip);
     return marker;
   }
-  setTestHouse(id){
-    this.testHouseId=id||null;const building=id?this.world.registry.get(id):null;if(!building)return;
-    const key=chunkKey(building.chunk.cx,building.chunk.cz);if(this.loaded.has(key)){this.unloadChunk(key);this.loadChunk(building.chunk.cx,building.chunk.cz);}
+  // Edifícios de teste marcados discretamente no exterior (somente visual; dados intactos).
+  setMarkedBuildings(ids){
+    this.markedIds=new Set((ids||[]).filter(Boolean));
+    for(const id of this.markedIds){const building=this.world.registry.get(id);if(!building)continue;const key=chunkKey(building.chunk.cx,building.chunk.cz);if(this.loaded.has(key)){this.unloadChunk(key);this.loadChunk(building.chunk.cx,building.chunk.cz);}}
   }
   _treeVisual(tree){
     const group=new THREE.Group();group.name=tree.id;group.userData={entityId:tree.id,kind:'tree'};
@@ -121,31 +124,55 @@ export class MatrixRenderer{
     this.updateEnvironment();if(now-this.lastChunkUpdate>260){this.updateChunks(this.camera.position,QUALITY[this.quality].radius,5);this.lastChunkUpdate=now;}
   }
   // Interior: o grupo externo é apenas ocultado (visible=false). Chunks, materiais e dados continuam
-  // na memória; nada é descarregado nem reconstruído. O interior usa a geometria compartilhada
-  // e materiais próprios, liberados ao sair.
-  enterInterior(plan){
-    if(this.interior)this.exitInterior();
-    const group=new THREE.Group();group.name='INTERIOR_'+plan.buildingId;group.userData={buildingId:plan.buildingId,kind:'interior'};
-    const materials=new Map();
-    const mat=key=>{if(!materials.has(key)){const spec=INTERIOR_MATERIALS[key]||INTERIOR_MATERIALS.wall;materials.set(key,spec.basic?new THREE.MeshBasicMaterial({color:spec.color}):new THREE.MeshStandardMaterial({color:spec.color,roughness:spec.roughness??.85,metalness:0}));}return materials.get(key);};
-    for(const item of plan.visuals){
-      const r=item.rect,mesh=new THREE.Mesh(this.shared.box,mat(item.material));
-      mesh.scale.set(Math.max(.001,r.maxX-r.minX),Math.max(.001,r.maxY-r.minY),Math.max(.001,r.maxZ-r.minZ));
-      mesh.position.set((r.minX+r.maxX)/2,(r.minY+r.maxY)/2,(r.minZ+r.maxZ)/2);mesh.name=item.id;mesh.userData={kind:item.kind};group.add(mesh);
+  // na memória; nada é descarregado nem reconstruído. Só um pavimento visual existe por vez.
+  _interiorMaterial(key,color){
+    const spec=INTERIOR_MATERIALS[key]||INTERIOR_MATERIALS.wall,c=color??spec.color,id='interior:'+key+':'+c.toString(16);
+    if(!this.materials.has(id))this.materials.set(id,spec.basic?new THREE.MeshBasicMaterial({color:c}):new THREE.MeshStandardMaterial({color:c,roughness:spec.roughness??.85,metalness:spec.metalness??0}));
+    return this.materials.get(id);
+  }
+  // Agrupa as caixas do pavimento por material: uma InstancedMesh (geometria de cubo compartilhada)
+  // por material. As InstancedMesh são o único recurso exclusivo do pavimento e são liberadas na troca.
+  _buildInteriorFloor(plan){
+    const group=new THREE.Group(),buckets=new Map(),m=this._matrix;let instances=0;
+    group.name='INTERIOR_'+plan.buildingId+'_F'+plan.floor;
+    for(const item of plan.visuals){const mat=this._interiorMaterial(item.material,item.color);let list=buckets.get(mat);if(!list)buckets.set(mat,list=[]);list.push(item.rect);}
+    for(const[mat,rects]of buckets){
+      const mesh=new THREE.InstancedMesh(this.shared.box,mat,rects.length);mesh.frustumCulled=false;
+      rects.forEach((r,i)=>{m.makeScale(Math.max(.001,r.maxX-r.minX),Math.max(.001,r.maxY-r.minY),Math.max(.001,r.maxZ-r.minZ));m.setPosition((r.minX+r.maxX)/2,(r.minY+r.maxY)/2,(r.minZ+r.maxZ)/2);mesh.setMatrixAt(i,m);});
+      mesh.instanceMatrix.needsUpdate=true;group.add(mesh);instances+=rects.length;
     }
-    const hemi=new THREE.HemisphereLight(0xfff3e2,0x4a4038,1.7);group.add(hemi);
-    const key=new THREE.DirectionalLight(0xffe6c4,.9);key.position.set(plan.center.x+3,6,plan.center.z+2);key.target.position.set(plan.center.x,0,plan.center.z);group.add(key);group.add(key.target);
-    this.interior={plan,group,materials,saved:{background:this.scene.background.clone(),fog:this.scene.fog}};
-    this.externalGroup.visible=false;this.ambient.visible=false;this.sun.visible=false;
-    this.scene.background.set(INTERIOR_BACKGROUND);this.scene.fog=null;this.renderer.toneMappingExposure=1;
-    this.scene.add(group);
+    group.userData={kind:'interior',buildingId:plan.buildingId,floor:plan.floor,instances,meshes:buckets.size};
+    return group;
+  }
+  _placeInteriorLights(plan){
+    if(!this.interiorLights){const hemi=new THREE.HemisphereLight(0xfff3e2,0x4a4038,1.7),key=new THREE.DirectionalLight(0xffe6c4,.9);this.interiorLights={hemi,key};}
+    const{key}=this.interiorLights,c=plan.center;key.position.set(c.x+3,c.y+6,c.z+2);key.target.position.set(c.x,c.y,c.z);key.target.updateMatrixWorld();
+  }
+  _disposeInteriorFloor(){
+    const group=this.interior&&this.interior.group;if(!group)return;
+    this.scene.remove(group);for(const child of group.children)if(child.isInstancedMesh)child.dispose();group.clear();
+    this.interior.group=null;this.interiorStats.disposed++;
+  }
+  enterInterior(plan){
+    if(!this.interior){
+      this.interior={plan:null,group:null,saved:{background:this.scene.background.clone(),fog:this.scene.fog}};
+      this.externalGroup.visible=false;this.ambient.visible=false;this.sun.visible=false;
+      this.scene.background.set(INTERIOR_BACKGROUND);this.scene.fog=null;this.renderer.toneMappingExposure=1;
+      this._placeInteriorLights(plan);const{hemi,key}=this.interiorLights;this.scene.add(hemi,key,key.target);
+    }
+    return this.setInteriorFloor(plan);
+  }
+  setInteriorFloor(plan){
+    if(!this.interior)return this.enterInterior(plan);
+    this._disposeInteriorFloor();
+    const group=this._buildInteriorFloor(plan);this.scene.add(group);this.interior.group=group;this.interior.plan=plan;
+    this._placeInteriorLights(plan);this.interiorStats.built++;
     return group;
   }
   exitInterior(){
     if(!this.interior)return false;
-    const{group,materials,saved}=this.interior;
-    this.scene.remove(group);group.traverse(object=>{if(object.isLight&&typeof object.dispose==='function')object.dispose();});group.clear();
-    for(const material of materials.values())material.dispose();materials.clear();
+    this._disposeInteriorFloor();
+    const{hemi,key}=this.interiorLights,saved=this.interior.saved;this.scene.remove(hemi,key,key.target);
     this.scene.fog=saved.fog;this.scene.background.copy(saved.background);
     this.externalGroup.visible=true;this.ambient.visible=true;this.sun.visible=true;
     this.interior=null;this.lastChunkUpdate=-Infinity;this.updateEnvironment();
@@ -159,8 +186,8 @@ export class MatrixRenderer{
     if(!this.firstFrame){this.firstFrame=true;this.bus.emit('render:first-frame',{});}
   }
   resize(){const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight);this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();}
-  getStats(){return{fps:this.fps,chunks:this.loaded.size,drawCalls:this.renderer.info.render.calls,triangles:this.renderer.info.render.triangles,quality:this.quality.toUpperCase(),interior:!!this.interior};}
-  dispose(){this.exitInterior();removeEventListener('resize',this._onResize);for(const key of[...this.loaded.keys()])this.unloadChunk(key);for(const geometry of Object.values(this.shared))geometry.dispose();for(const material of this.materials.values())material.dispose();this.renderer.dispose();}
+  getStats(){return{fps:this.fps,chunks:this.loaded.size,drawCalls:this.renderer.info.render.calls,triangles:this.renderer.info.render.triangles,quality:this.quality.toUpperCase(),interior:this.interior&&this.interior.group?{...this.interior.group.userData}:null};}
+  dispose(){this.exitInterior();removeEventListener('resize',this._onResize);for(const key of[...this.loaded.keys()])this.unloadChunk(key);for(const geometry of Object.values(this.shared))geometry.dispose();for(const material of this.materials.values())material.dispose();if(this.interiorLights){this.interiorLights.hemi.dispose();this.interiorLights.key.dispose();}this.renderer.dispose();}
 }
 
 export function createMatrixRenderer(options){return new MatrixRenderer(options);}
