@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#061018">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>MATRIX SIMULATION 0.3.0-modular</title>
+  <link rel="stylesheet" href="./style.css">
+  <script>
+    window.__MATRIX_BOOT__={stage:'JavaScript',ready:false,timer:0};
+    function matrixBootFailure(type,message,details){
+      const box=document.getElementById('loading');
+      const title=document.getElementById('loading-title');
+      const text=document.getElementById('loading-detail');
+      if(box)box.classList.add('failed');
+      if(title)title.textContent='FALHA AO INICIALIZAR';
+      if(text)text.textContent='Etapa: '+(window.__MATRIX_BOOT__.stage||'desconhecida')+'\n'+type+': '+message+(details?'\n'+details:'');
+      const retry=document.getElementById('retry');if(retry)retry.hidden=false;
+    }
+    window.addEventListener('error',e=>matrixBootFailure(e.error&&e.error.name||'Erro',e.message,e.filename?e.filename+':'+e.lineno+':'+e.colno:''));
+    window.addEventListener('unhandledrejection',e=>{const r=e.reason;matrixBootFailure(r&&r.name||'PromiseRejection',r&&r.message||String(r),r&&r.stack||'');});
+    window.__MATRIX_BOOT__.timer=setTimeout(()=>{if(!window.__MATRIX_BOOT__.ready)matrixBootFailure('Timeout','A inicialização excedeu 20 segundos.','Use TENTAR NOVAMENTE.');},20000);
+  </script>
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+  </script>
+</head>
+<body>
+  <canvas id="view" aria-label="Mundo 3D da MATRIX"></canvas>
+
+  <section id="loading" aria-live="assertive">
+    <div class="loader-card">
+      <div class="matrix-mark">MATRIX</div>
+      <h1 id="loading-title">INICIALIZANDO MATRIX 0.3.0</h1>
+      <div class="track"><i id="loading-bar"></i></div>
+      <pre id="loading-detail">JavaScript: executando</pre>
+      <button id="retry" class="primary" hidden onclick="location.reload()">TENTAR NOVAMENTE</button>
+    </div>
+  </section>
+
+  <header id="hud-top">
+    <div class="brand"><strong>MATRIX</strong><span>0.3.0-modular</span></div>
+    <div id="location">D00 · RESIDENCIAL</div>
+    <div id="clock">08:00</div>
+  </header>
+
+  <aside id="status-panel" class="panel collapsed">
+    <button class="panel-head" data-panel="status-panel"><span>STATUS DO MUNDO</span><b>+</b></button>
+    <div class="panel-body">
+      <dl id="status-data"></dl>
+      <div class="planned"><span>NPCs</span><b>PLANEJADO</b></div>
+      <div class="planned"><span>Cognição / RL</span><b>PLANEJADO</b></div>
+      <div class="planned"><span>Rotinas / sociedade</span><b>PLANEJADO</b></div>
+    </div>
+  </aside>
+
+  <aside id="map-panel" class="panel">
+    <button class="panel-head" data-panel="map-panel"><span>MAPA 6 × 6</span><b>−</b></button>
+    <div class="panel-body"><canvas id="minimap" width="192" height="192"></canvas><small>Toque em um bairro para teleportar</small></div>
+  </aside>
+
+  <aside id="tests-panel" class="panel collapsed">
+    <button class="panel-head" data-panel="tests-panel"><span>DIAGNÓSTICOS</span><b>+</b></button>
+    <div class="panel-body">
+      <div class="test-actions"><button data-test="G">TESTE G</button><button data-test="F">TESTE F</button><button data-test="ALL">RODAR DISPONÍVEIS</button></div>
+      <pre id="test-output">Testes manuais F e G prontos.</pre>
+    </div>
+  </aside>
+
+  <div id="crosshair" aria-hidden="true"></div>
+  <div id="toast" role="status"></div>
+  <div id="perf">FPS -- · CHUNKS --</div>
+
+  <div id="touch-controls">
+    <div id="joystick" aria-label="Joystick de movimento"><i id="stick"></i></div>
+    <div id="vertical-controls"><button id="up" aria-label="Subir">▲</button><button id="down" aria-label="Descer">▼</button></div>
+    <div id="speed-controls"><button data-speed="0.5">½×</button><button data-speed="1" class="active">1×</button><button data-speed="2">2×</button></div>
+  </div>
+
+  <script type="module" src="./src/boot.js"></script>
+</body>
+</html>
