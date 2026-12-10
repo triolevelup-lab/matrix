@@ -26,7 +26,7 @@ async function boot(){
     const collision=new CollisionWorld(world);
     const controls=createObserverControls({camera:renderer.camera,canvas,collision,bus});
     const interior=new InteriorController({world,renderer,collision,controls,bus});
-    renderer.setTestHouse(interior.testHouseId);
+    renderer.setMarkedBuildings(Object.values(interior.testBuildings).map(b=>b&&b.id));
     const tests=new MatrixTests({world,nav,interior,renderer,clock,collision,controls});
     const ui=new MatrixUI({world,clock,renderer,controls,tests,bus,interior});
     ui.showToast('Carregando ambiente próximo');
@@ -35,7 +35,7 @@ async function boot(){
     setStage(6,'frame #1');
     const matrix={version:APP_VERSION,world,nav,clock,bus,renderer,collision,controls,interior,tests,ui};window.MATRIX=matrix;
     let last=performance.now();
-    function loop(now){const dt=Math.min(.12,(now-last)/1000);last=now;clock.update(dt);controls.update(dt);interior.update();renderer.update(dt,now);renderer.render();ui.update(now);requestAnimationFrame(loop);}
+    function loop(now){const dt=Math.min(.12,(now-last)/1000);last=now;clock.update(dt);controls.update(dt);interior.update(now);renderer.update(dt,now);renderer.render();ui.update(now);requestAnimationFrame(loop);}
     requestAnimationFrame(loop);
     bus.on('render:first-frame',()=>{window.__MATRIX_BOOT__.ready=true;clearTimeout(window.__MATRIX_BOOT__.timer);const loading=document.getElementById('loading');loading.classList.add('hidden');ui.showToast(APP_VERSION+' pronta'+(interior.testHouseId?' · casa de teste '+interior.testHouseId+' em '+interior.building.districtId:''),3200);bus.emit('boot:done',{at:performance.now()});});
   }catch(error){window.matrixBootFailure(error.name||'Erro',error.message||'Falha desconhecida',error.stack||'');throw error;}

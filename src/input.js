@@ -22,6 +22,8 @@ export class ObserverControls{
     this.canvas.addEventListener('wheel',e=>{e.preventDefault();this.camera.fov=clamp(this.camera.fov+Math.sign(e.deltaY)*3,35,82);this.camera.updateProjectionMatrix();},{passive:false});
     addEventListener('keydown',e=>{if(['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','ShiftLeft','ShiftRight'].includes(e.code)){e.preventDefault();this.keys.add(e.code);}});
     addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat){e.preventDefault();this.bus.emit('input:interact',{source:'keyboard'});}});
+    const FLOOR_KEYS={PageUp:1,PageDown:-1,NumpadAdd:1,NumpadSubtract:-1,Equal:1,Minus:-1};
+    addEventListener('keydown',e=>{const delta=FLOOR_KEYS[e.code];if(delta&&!e.repeat){e.preventDefault();this.bus.emit('input:floor',{delta,source:'keyboard'});}});
     addEventListener('keyup',e=>this.keys.delete(e.code));
     const verticalButton=(id,direction)=>{const el=document.getElementById(id);const begin=e=>{e.preventDefault();e.stopPropagation();el.setPointerCapture(e.pointerId);this.vertical=direction;};const end=e=>{e.preventDefault();if(this.vertical===direction)this.vertical=0;};el.addEventListener('pointerdown',begin);el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);};verticalButton('up',1);verticalButton('down',-1);
     document.querySelectorAll('[data-speed]').forEach(button=>button.addEventListener('click',()=>{this.setSpeedMultiplier(Number(button.dataset.speed));document.querySelectorAll('[data-speed]').forEach(b=>b.classList.toggle('active',b===button));}));
