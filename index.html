@@ -49,6 +49,7 @@
     <button class="panel-head" data-panel="status-panel"><span>STATUS DO MUNDO</span><b>+</b></button>
     <div class="panel-body">
       <dl id="status-data"></dl>
+      <button id="goto-house" class="wide">IR À CASA DE TESTE</button>
       <div class="planned"><span>NPCs</span><b>PLANEJADO</b></div>
       <div class="planned"><span>Cognição / RL</span><b>PLANEJADO</b></div>
       <div class="planned"><span>Rotinas / sociedade</span><b>PLANEJADO</b></div>
@@ -63,13 +64,14 @@
   <aside id="tests-panel" class="panel collapsed">
     <button class="panel-head" data-panel="tests-panel"><span>DIAGNÓSTICOS</span><b>+</b></button>
     <div class="panel-body">
-      <div class="test-actions"><button data-test="G">TESTE G</button><button data-test="F">TESTE F</button><button data-test="ALL">RODAR DISPONÍVEIS</button></div>
-      <pre id="test-output">Testes manuais F e G prontos.</pre>
+      <div class="test-actions"><button data-test="G">TESTE G</button><button data-test="F">TESTE F</button><button data-test="I">TESTE I</button><button data-test="ALL">RODAR DISPONÍVEIS</button></div>
+      <pre id="test-output">Testes manuais G, F e I (casa de teste) prontos.</pre>
     </div>
   </aside>
 
   <div id="crosshair" aria-hidden="true"></div>
   <div id="toast" role="status"></div>
+  <button id="interact" hidden>ENTRAR NA CASA · F</button>
   <div id="perf">FPS -- · CHUNKS --</div>
 
   <div id="touch-controls">

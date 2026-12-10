@@ -6,6 +6,7 @@ import{CollisionWorld}from'./collision.js';
 import{createObserverControls}from'./input.js';
 import{MatrixUI}from'./ui.js';
 import{MatrixTests}from'./tests.js';
+import{InteriorController}from'./interiors.js';
 
 const STAGES=[['JavaScript','JavaScript (módulo) carregado'],['Three.js','Importando Three.js r160 via jsDelivr'],['WebGL','Verificando contexto WebGL'],['Mundo','Gerando cidade procedural'],['Navegação','Construindo grafo de ruas'],['Chunks iniciais','Materializando ambiente próximo'],['Primeiro quadro','Aguardando primeiro quadro renderizado']];
 
@@ -24,17 +25,19 @@ async function boot(){
     const renderer=createMatrixRenderer({canvas,world,clock,bus,quality:DEFAULT_QUALITY});
     const collision=new CollisionWorld(world);
     const controls=createObserverControls({camera:renderer.camera,canvas,collision,bus});
-    const tests=new MatrixTests({world,nav});
-    const ui=new MatrixUI({world,clock,renderer,controls,tests,bus});
+    const interior=new InteriorController({world,renderer,collision,controls,bus});
+    renderer.setTestHouse(interior.testHouseId);
+    const tests=new MatrixTests({world,nav,interior,renderer,clock,collision,controls});
+    const ui=new MatrixUI({world,clock,renderer,controls,tests,bus,interior});
     ui.showToast('Carregando ambiente próximo');
     setStage(5,'8 quadros cooperativos');
     renderer.camera.position.set(0,55,420);await renderer.preloadInitial(renderer.camera.position,8);
     setStage(6,'frame #1');
-    const matrix={version:APP_VERSION,world,nav,clock,bus,renderer,collision,controls,tests,ui};window.MATRIX=matrix;
+    const matrix={version:APP_VERSION,world,nav,clock,bus,renderer,collision,controls,interior,tests,ui};window.MATRIX=matrix;
     let last=performance.now();
-    function loop(now){const dt=Math.min(.12,(now-last)/1000);last=now;clock.update(dt);controls.update(dt);renderer.update(dt,now);renderer.render();ui.update(now);requestAnimationFrame(loop);}
+    function loop(now){const dt=Math.min(.12,(now-last)/1000);last=now;clock.update(dt);controls.update(dt);interior.update();renderer.update(dt,now);renderer.render();ui.update(now);requestAnimationFrame(loop);}
     requestAnimationFrame(loop);
-    bus.on('render:first-frame',()=>{window.__MATRIX_BOOT__.ready=true;clearTimeout(window.__MATRIX_BOOT__.timer);const loading=document.getElementById('loading');loading.classList.add('hidden');ui.showToast(APP_VERSION+' pronta');bus.emit('boot:done',{at:performance.now()});});
+    bus.on('render:first-frame',()=>{window.__MATRIX_BOOT__.ready=true;clearTimeout(window.__MATRIX_BOOT__.timer);const loading=document.getElementById('loading');loading.classList.add('hidden');ui.showToast(APP_VERSION+' pronta'+(interior.testHouseId?' · casa de teste '+interior.testHouseId+' em '+interior.building.districtId:''),3200);bus.emit('boot:done',{at:performance.now()});});
   }catch(error){window.matrixBootFailure(error.name||'Erro',error.message||'Falha desconhecida',error.stack||'');throw error;}
 }
 

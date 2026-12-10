@@ -7,7 +7,7 @@ export class ObserverControls{
     this.camera=camera;this.canvas=canvas;this.collision=collision;this.bus=bus;
     this.yaw=camera.rotation.y;this.pitch=camera.rotation.x;this.lookDeltaX=0;this.lookDeltaY=0;this.sensitivity=LOOK_SENSITIVITY;
     this.horizontalSpeed=24;this.verticalSpeed=20;this.speedMultiplier=1;this.moveX=0;this.moveY=0;this.vertical=0;this.keys=new Set();
-    this.joystickPointer=null;this.joystickOrigin={x:0,y:0};this.lookPointers=new Map();this.primaryLook=null;this.pinchDistance=0;this.enabled=true;
+    this.joystickPointer=null;this.joystickOrigin={x:0,y:0};this.lookPointers=new Map();this.primaryLook=null;this.pinchDistance=0;this.enabled=true;this.interiorMode=null;
     this._forward=new THREE.Vector3();this._right=new THREE.Vector3();this._movement=new THREE.Vector3();this._from=new THREE.Vector3();
     this._bind();
   }
@@ -21,6 +21,7 @@ export class ObserverControls{
     const endLook=e=>{this.lookPointers.delete(e.pointerId);if(this.primaryLook===e.pointerId)this.primaryLook=this.lookPointers.size?[...this.lookPointers.keys()][0]:null;this._refreshPinch();};this.canvas.addEventListener('pointerup',endLook);this.canvas.addEventListener('pointercancel',endLook);
     this.canvas.addEventListener('wheel',e=>{e.preventDefault();this.camera.fov=clamp(this.camera.fov+Math.sign(e.deltaY)*3,35,82);this.camera.updateProjectionMatrix();},{passive:false});
     addEventListener('keydown',e=>{if(['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','ShiftLeft','ShiftRight'].includes(e.code)){e.preventDefault();this.keys.add(e.code);}});
+    addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat){e.preventDefault();this.bus.emit('input:interact',{source:'keyboard'});}});
     addEventListener('keyup',e=>this.keys.delete(e.code));
     const verticalButton=(id,direction)=>{const el=document.getElementById(id);const begin=e=>{e.preventDefault();e.stopPropagation();el.setPointerCapture(e.pointerId);this.vertical=direction;};const end=e=>{e.preventDefault();if(this.vertical===direction)this.vertical=0;};el.addEventListener('pointerdown',begin);el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);};verticalButton('up',1);verticalButton('down',-1);
     document.querySelectorAll('[data-speed]').forEach(button=>button.addEventListener('click',()=>{this.setSpeedMultiplier(Number(button.dataset.speed));document.querySelectorAll('[data-speed]').forEach(b=>b.classList.toggle('active',b===button));}));
@@ -34,16 +35,23 @@ export class ObserverControls{
   }
   setSensitivity(value){this.sensitivity=clamp(Number(value)||LOOK_SENSITIVITY,.0001,.1);}
   setSpeedMultiplier(value){this.speedMultiplier=clamp(Number(value)||1,.25,4);this.bus.emit('input:speed',{value:this.speedMultiplier});}
+  getPose(){const p=this.camera.position;return{x:p.x,y:p.y,z:p.z,yaw:this.yaw,pitch:this.pitch,fov:this.camera.fov};}
+  setPose(pose){
+    if(!pose)return;this.camera.position.set(pose.x,pose.y,pose.z);this.yaw=pose.yaw??this.yaw;this.pitch=pose.pitch??this.pitch;this.lookDeltaX=0;this.lookDeltaY=0;this.camera.rotation.set(this.pitch,this.yaw,0);
+    if(Number.isFinite(pose.fov)&&pose.fov!==this.camera.fov){this.camera.fov=pose.fov;this.camera.updateProjectionMatrix();}
+  }
+  setInteriorMode(limits){this.interiorMode={speed:4.2,verticalSpeed:1.6,minY:.9,maxY:2,...limits};}
+  clearInteriorMode(){this.interiorMode=null;}
   teleportDistrict(gx,gz){const x=-CITY_HALF+gx*DISTRICT_SIZE+DISTRICT_SIZE/2,z=-CITY_HALF+gz*DISTRICT_SIZE+DISTRICT_SIZE/2;this.camera.position.set(x,45,z+110);this.yaw=0;this.pitch=-.2;this.camera.rotation.set(this.pitch,this.yaw,0);this.bus.emit('observer:teleport',{gx,gz,x,z});}
   update(dt){
     if(!this.enabled)return;
     this.yaw-=this.lookDeltaX*this.sensitivity;this.pitch-=this.lookDeltaY*this.sensitivity;this.lookDeltaX=0;this.lookDeltaY=0;this.pitch=clamp(this.pitch,-Math.PI*.48,Math.PI*.48);this.camera.rotation.set(this.pitch,this.yaw,0);
     let x=this.moveX+(this.keys.has('KeyD')?1:0)-(this.keys.has('KeyA')?1:0),y=this.moveY+(this.keys.has('KeyW')?1:0)-(this.keys.has('KeyS')?1:0),vertical=this.vertical+(this.keys.has('KeyE')?1:0)-(this.keys.has('KeyQ')?1:0);
     const len=Math.hypot(x,y);if(len>1){x/=len;y/=len;}
-    const boost=this.keys.has('ShiftLeft')||this.keys.has('ShiftRight')?2:1,speed=this.horizontalSpeed*this.speedMultiplier*boost;
+    const interior=this.interiorMode,boost=this.keys.has('ShiftLeft')||this.keys.has('ShiftRight')?2:1,speed=(interior?interior.speed:this.horizontalSpeed)*this.speedMultiplier*boost;
     this._forward.set(-Math.sin(this.yaw),0,-Math.cos(this.yaw));this._right.set(Math.cos(this.yaw),0,-Math.sin(this.yaw));
-    this._movement.set(0,0,0).addScaledVector(this._right,x*speed*dt).addScaledVector(this._forward,y*speed*dt);this._movement.y=vertical*this.verticalSpeed*this.speedMultiplier*dt;
-    if(this._movement.lengthSq()>0){this._from.copy(this.camera.position);const target=this.camera.position.clone().add(this._movement),resolved=this.collision.resolve(this._from,target);this.camera.position.copy(resolved);}
+    this._movement.set(0,0,0).addScaledVector(this._right,x*speed*dt).addScaledVector(this._forward,y*speed*dt);this._movement.y=vertical*(interior?interior.verticalSpeed:this.verticalSpeed)*this.speedMultiplier*dt;
+    if(this._movement.lengthSq()>0){this._from.copy(this.camera.position);const target=this.camera.position.clone().add(this._movement),resolved=this.collision.resolve(this._from,target);this.camera.position.copy(resolved);if(interior)this.camera.position.y=clamp(this.camera.position.y,interior.minY,interior.maxY);}
   }
 }
 
