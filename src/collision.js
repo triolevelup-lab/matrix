@@ -26,6 +26,28 @@ export class CollisionWorld{
     }
     return candidate;
   }
-  resolve(from,to){return this.mode==='internal'?this.resolveInternal(from,to):this.resolveExternal(to);}
+  isBlocked(point){
+    for(const collider of this.internal){
+      if(collider.open)continue;
+      if(point.y<(collider.minY??0)-CAM_R||point.y>(collider.maxY??4)+CAM_R)continue;
+      if(rectContains(collider,point.x,point.z,CAM_R))return true;
+    }
+    return false;
+  }
+  // Divide o deslocamento em passos curtos e aplica resolveInternal em cada um, para que paredes
+  // finas não sejam atravessadas em quadros longos. Um passo que termine dentro de um colisor é
+  // descartado, o que mantém a câmera sempre numa posição válida (nunca presa).
+  resolveInternalSwept(from,to,maxStep=.12){
+    const dx=to.x-from.x,dy=to.y-from.y,dz=to.z-from.z,steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/maxStep));
+    const startBlocked=this.isBlocked(from);
+    let current={x:from.x,y:from.y,z:from.z};
+    for(let i=0;i<steps;i++){
+      const next=this.resolveInternal(current,{x:current.x+dx/steps,y:current.y+dy/steps,z:current.z+dz/steps});
+      if(!startBlocked&&this.isBlocked(next))continue;
+      current=next;
+    }
+    return current;
+  }
+  resolve(from,to){return this.mode==='internal'?this.resolveInternalSwept(from,to):this.resolveExternal(to);}
   getGroundHeight(x,z){return z>=WATER_Z?.05:.12;}
 }
