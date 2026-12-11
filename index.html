@@ -45,16 +45,31 @@
     <div id="clock">08:00</div>
   </header>
 
+  <div id="left-stack">
   <aside id="status-panel" class="panel collapsed">
     <button class="panel-head" data-panel="status-panel"><span>STATUS DO MUNDO</span><b>+</b></button>
     <div class="panel-body">
       <dl id="status-data"></dl>
       <div class="goto-grid"><button data-goto="house" class="wide">CASA DE TESTE</button><button data-goto="sobrado">SOBRADO</button><button data-goto="apartment">APTO</button><button data-goto="tower">TORRE</button></div>
-      <div class="planned"><span>NPCs</span><b>PLANEJADO</b></div>
-      <div class="planned"><span>Cognição / RL</span><b>PLANEJADO</b></div>
-      <div class="planned"><span>Rotinas / sociedade</span><b>PLANEJADO</b></div>
+      <div class="planned"><span>População autônoma</span><b class="on">ATIVO</b></div>
+      <div class="planned"><span>Economia / profissões</span><b>PLANEJADO</b></div>
+      <div class="planned"><span>Veículos</span><b>PLANEJADO</b></div>
     </div>
   </aside>
+  <aside id="population-panel" class="panel collapsed">
+    <button class="panel-head" data-panel="population-panel"><span>POPULAÇÃO</span><b>+</b></button>
+    <div class="panel-body">
+      <div class="sim-speed"><span>TEMPO</span><button data-sim-speed="0" aria-label="Pausar simulação">PAUSAR</button><button data-sim-speed="1" class="active">1×</button><button data-sim-speed="10">10×</button><button data-sim-speed="100">100×</button></div>
+      <div id="pop-date">—</div>
+      <dl id="pop-stats"></dl>
+      <div id="pop-list"></div>
+      <div id="pop-detail" hidden></div>
+      <div class="pop-actions"><button id="pop-history-toggle">HISTÓRICO</button><button id="pop-reset">REINICIAR POPULAÇÃO</button></div>
+      <div id="pop-history" hidden><div class="hist-head"><span>Acontecimentos</span><button id="pop-history-mode">TUDO</button></div><ul class="items"></ul></div>
+      <small id="pop-storage"></small>
+    </div>
+  </aside>
+  </div>
 
   <aside id="map-panel" class="panel">
     <button class="panel-head" data-panel="map-panel"><span>MAPA 6 × 6</span><b>−</b></button>
@@ -64,8 +79,8 @@
   <aside id="tests-panel" class="panel collapsed">
     <button class="panel-head" data-panel="tests-panel"><span>DIAGNÓSTICOS</span><b>+</b></button>
     <div class="panel-body">
-      <div class="test-actions"><button data-test="G">TESTE G</button><button data-test="F">TESTE F</button><button data-test="I">TESTE I</button><button data-test="ALL">RODAR DISPONÍVEIS</button></div>
-      <pre id="test-output">Testes manuais G, F e I (interiores) prontos.</pre>
+      <div class="test-actions"><button data-test="G">TESTE G</button><button data-test="F">TESTE F</button><button data-test="I">TESTE I</button><button data-test="N">TESTE N</button><button data-test="ALL">RODAR DISPONÍVEIS</button></div>
+      <pre id="test-output">Testes manuais G, F, I (interiores) e N (NPCs) prontos.</pre>
     </div>
   </aside>
 
