@@ -3,6 +3,7 @@ import{CITY_SIZE,DISTRICT_GRID,CHUNKS_SIDE,WATER_Z,DEFAULT_SEED,FLOOR_H,assert,s
 import{createWorld,isRoadPoint}from'./world.js';
 import{CollisionWorld}from'./collision.js';
 import{selectTestHouse,selectTestBuildings,createBuildingInterior,modelIdFor,findNearbyEntrance,entranceSide,INTERIOR_MODELS,PLANNED_MODELS}from'./interiors.js';
+import{NpcTestSuite}from'./npc_tests.js';
 
 function runCase(name,fn){const start=performance.now();try{const detail=fn();return{name,ok:true,detail:detail||'OK',ms:performance.now()-start};}catch(error){return{name,ok:false,detail:error.message,ms:performance.now()-start};}}
 const caseNumber=r=>Number((/^I(\d+)/.exec(r.name)||[0,0])[1]);
@@ -11,18 +12,19 @@ const EPS=.1;
 const within=(r,bounds)=>r.minX>=bounds.minX-EPS&&r.maxX<=bounds.maxX+EPS&&r.minZ>=bounds.minZ-EPS&&r.maxZ<=bounds.maxZ+EPS;
 
 export class MatrixTests{
-  constructor({world,nav,interior=null,renderer=null,clock=null,collision=null,controls=null}){this.world=world;this.nav=nav;this.interior=interior;this.renderer=renderer;this.clock=clock;this.collision=collision;this.controls=controls;this.last=[];}
+  constructor({world,nav,interior=null,renderer=null,clock=null,collision=null,controls=null,population=null,npcRender=null,time=null}){this.world=world;this.nav=nav;this.interior=interior;this.renderer=renderer;this.clock=clock;this.collision=collision;this.controls=controls;this.population=population;this.npcRender=npcRender;this.time=time;this.npc=new NpcTestSuite({world,nav});this.last=[];}
   _report(group,results){this.last=results;return{group,passed:results.filter(r=>r.ok).length,failed:results.filter(r=>!r.ok).length,results};}
   // Síncrono: G, F e a parte lógica de I (não toca câmera nem cena).
   run(group){
-    const groups=group==='ALL'?['G','F','I']:[group];const results=[];
-    for(const id of groups){if(id==='G')results.push(...this.testG());else if(id==='F')results.push(...this.testF());else if(id==='I')results.push(...this.testIStatic());else results.push({name:'Grupo '+id,ok:false,detail:'Ainda não implementado neste marco',ms:0});}
+    const groups=group==='ALL'?['G','F','I','N']:[group];const results=[];
+    for(const id of groups){if(id==='G')results.push(...this.testG());else if(id==='F')results.push(...this.testF());else if(id==='I')results.push(...this.testIStatic());else if(id==='N')results.push(...this.npc.runStatic());else results.push({name:'Grupo '+id,ok:false,detail:'Ainda não implementado neste marco',ms:0});}
     return this._report(group,results);
   }
   // Assíncrono: inclui a parte ao vivo de I, que entra e sai de edifícios no navegador.
   async runAsync(group){
-    const groups=group==='ALL'?['G','F','I']:[group];const results=[];
+    const groups=group==='ALL'?['G','F','I','N']:[group];const results=[];
     for(const id of groups){
+      if(id==='N'){results.push(...this.npc.runStatic(),...await this.npc.runLive({population:this.population,npcRender:this.npcRender,renderer:this.renderer,controls:this.controls,interior:this.interior,time:this.time}));continue;}
       if(id==='G')results.push(...this.testG());
       else if(id==='F')results.push(...this.testF());
       else if(id==='I'){const list=[...this.testIStatic(),...await this.testILive()];list.sort((a,b)=>caseNumber(a)-caseNumber(b));results.push(...list);}
