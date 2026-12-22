@@ -3,7 +3,7 @@
 //   plano: passos em sequência separados por ";". Alternativas dentro do passo com "/": se a primeira falhar tenta a próxima (seletor).
 export const FEAT = ['coragem', 'medo', 'inteligencia', 'curiosidade', 'agressividade', 'sociabilidade', 'lealdade', 'sobrevivencia', 'lideranca', 'adaptacao', 'ajuda', 'experiencia',
   'fome', 'sono', 'solidao', 'tedio', 'noite', 'expediente', 'estudante', 'motorista', 'toque', 'ordemabrigo', 'ordemevac', 'emcasa', 'dentro', 'familia', 'famlonge', 'famperto', 'luto', 'ameaca', 'horda', 'colado', 'abrigo', 'zona', 'evac', 'soldado', 'policia', 'machucado', 'infectado', 'vizinhoferido', 'fogo', 'carro', 'armado', 'grupo', 'lider', 'multidao', 'porta', 'barricada', 'predioperto', 'parque', 'agua', 'destroco', 'lembraperigo', 'cansaco', 'bloqueado',
-  'presa', 'presadentro', 'barulho', 'faro', 'soldadoperto', 'isolada', 'bando', 'comandante', 'longeagua', 'recarga', 'vida', 'corpo', 'sede', 'estresse', 'rastro', 'luz'];
+  'presa', 'presadentro', 'barulho', 'faro', 'soldadoperto', 'isolada', 'bando', 'comandante', 'longeagua', 'recarga', 'vida', 'corpo', 'sede', 'estresse', 'rastro', 'luz', 'chuva', 'mautempo', 'frio', 'calor', 'neve'];
 export const TRAITS = FEAT.slice(0, 12);
 export const DOM = ['rotina', 'alerta', 'panico', 'abrigo', 'evacuacao', 'ferido', 'infectado', 'zumbi', 'espreita', 'alien', 'comando', 'nave', 'tita', 'fera', 'escava', 'voador', 'aquatico', 'fauna'];
 const SRC = `
@@ -12,17 +12,17 @@ rotina|Voltar para casa|noite*.6+sono*.5+toque*1.6-emcasa*1.5|in:home:80-200|viv
 rotina|Dormir|noite*1.05+sono*1.25-fome*.3-expediente*.4|in:home:260-440;fx:dormir|viver
 rotina|Cozinhar e comer em casa|fome*1.15+emcasa*.25|in:home:40-90;fx:comer|viver
 rotina|Comprar comida no mercado|fome*1.2-toque-noite*.3|in:food:15-45;fx:comer|viver
-rotina|Lanchar na rua|fome*.95+tedio*.25-toque|in:shop:12-30;fx:comer|viver
+rotina|Lanchar na rua|fome*.95+tedio*.25-toque-chuva*.3-mautempo*.4|in:shop:12-30;fx:comer|viver
 rotina|Estocar comida em casa|lembraperigo*.6+fome*.4+inteligencia*.2-toque|in:food:15-30;in:home:30-60;fx:estocar|viver
-rotina|Fazer compras|tedio*.6+sociabilidade*.2-noite*.6-toque|in:shop:25-70;fx:lazer|viver
-rotina|Olhar vitrines|tedio*.55+curiosidade*.3-noite*.6-toque|go:shop;wait:10-25;fx:lazer|viver
-rotina|Passear no parque|parque*tedio*1.1+parque*.2-noite*.8-toque|go:park;wait:25-70;fx:lazer|viver
-rotina|Correr para se exercitar|parque*.3+coragem*.25+tedio*.4-cansaco-noite*.6-toque|go:park:run;go:rua:run;fx:lazer|viver
-rotina|Sentar e descansar|cansaco*1.2+sono*.2-toque|go:rua;wait:20-60;fx:descansar|viver
-rotina|Observar a água|agua*tedio*.9+agua*.15-noite*.4-toque|go:agua;wait:20-60;fx:lazer|viver
+rotina|Fazer compras|tedio*.6+sociabilidade*.2-noite*.6-toque-mautempo*.6|in:shop:25-70;fx:lazer|viver
+rotina|Olhar vitrines|tedio*.55+curiosidade*.3-noite*.6-toque-chuva*.6-mautempo*.5|go:shop;wait:10-25;fx:lazer|viver
+rotina|Passear no parque|parque*tedio*1.1+parque*.2-noite*.8-toque-chuva*1.3-mautempo*.8-frio*.4|go:park;wait:25-70;fx:lazer|viver
+rotina|Correr para se exercitar|parque*.3+coragem*.25+tedio*.4-cansaco-noite*.6-toque-chuva*.8-mautempo*.8-calor*.6|go:park:run;go:rua:run;fx:lazer|viver
+rotina|Sentar e descansar|cansaco*1.2+sono*.2-toque-chuva*.9-mautempo*.8-frio*.5|go:rua;wait:20-60;fx:descansar|viver
+rotina|Observar a água|agua*tedio*.9+agua*.15-noite*.4-toque-chuva*.9-mautempo*.8|go:agua;wait:20-60;fx:lazer|viver
 rotina|Ir a um lugar de lazer|tedio*.9+sociabilidade*.2+noite*.1-toque|in:fun:50-140;fx:lazer|viver
 rotina|Encontrar amigos à noite|noite*solidao*.9+noite*sociabilidade*.35-sono*.6-toque|in:fun:60-160;fx:social|viver
-rotina|Conversar com alguém na rua|solidao*.8+sociabilidade*.35-toque|talk:12-30;fx:social|viver
+rotina|Conversar com alguém na rua|solidao*.8+sociabilidade*.35-toque-chuva*.8-mautempo*.7-frio*.3|talk:12-30;fx:social|viver
 rotina|Visitar um amigo|solidao*1+sociabilidade*.25-noite*.3-toque|in:amigo:60-150;fx:social|viver
 rotina|Visitar a família|famlonge*.4+lealdade*.4+solidao*.4-toque|in:familia:60-150;fx:social|viver
 rotina|Telefonar para a família|familia*lealdade*.45+solidao*.3|fx:telefonar;wait:6-14|viver
@@ -30,14 +30,14 @@ rotina|Ir à escola|estudante*expediente*1.4-toque*2|in:school:160-340|viver
 rotina|Ir ao templo|solidao*.3+luto*.7+medo*.1-toque|in:church:40-100;fx:social|viver
 rotina|Resolver algo em órgão público|expediente*.25+curiosidade*.1-toque*2|in:civic:25-70|viver
 rotina|Ir ao médico|machucado*2.2|in:medical:40-100;fx:tratar|viver
-rotina|Explorar outro bairro|curiosidade*.65+tedio*.3-noite*.6-toque-medo*.2|go:longe;wait:8-20;fx:lazer|viver
-rotina|Caminhar sem rumo|tedio*.45+.1-noite*.4-toque|go:rua;go:rua;fx:lazer|viver
-rotina|Fotografar de um prédio alto|curiosidade*.4+tedio*.3-noite*.5-toque|in:alto:15-40;fx:lazer|viver
+rotina|Explorar outro bairro|curiosidade*.65+tedio*.3-noite*.6-toque-medo*.2-chuva*.6-mautempo*.8|go:longe;wait:8-20;fx:lazer|viver
+rotina|Caminhar sem rumo|tedio*.45+.1-noite*.4-toque-chuva*.8-mautempo*.8|go:rua;go:rua;fx:lazer|viver
+rotina|Fotografar de um prédio alto|curiosidade*.4+tedio*.3-noite*.5-toque-chuva*.5-mautempo*.6|in:alto:15-40;fx:lazer|viver
 rotina|Dirigir para o trabalho|expediente*1.15+carro*.3-toque*2|drive:work;in:work:180-420|viver
-rotina|Dirigir até outro bairro|curiosidade*.3+tedio*.4-noite*.2-toque|drive:longe;go:rua;fx:lazer|viver
+rotina|Dirigir até outro bairro|curiosidade*.3+tedio*.4-noite*.2-toque-mautempo*.8|drive:longe;go:rua;fx:lazer|viver
 rotina|Dirigir ônibus ou entregas|motorista*expediente*1.9-toque*2|drive:longe:onibus;drive:longe:onibus;fx:trabalhar|viver
 rotina|Dar carona a um familiar|familia*carro*.35+lealdade*.2-toque|drive:familia;in:familia:30-80;fx:social|viver
-rotina|Cuidar da calçada de casa|emcasa*.3+tedio*.3-noite-toque*.5|go:home;wait:20-50;fx:limpar|viver
+rotina|Cuidar da calçada de casa|emcasa*.3+tedio*.3-noite-toque*.5-chuva*.8-mautempo*.8|go:home;wait:20-50;fx:limpar|viver
 rotina|Remover destroços da rua|destroco*ajuda*1.3+destroco*.3-toque|go:destroco;wait:15-30;fx:limpar|ajudar
 rotina|Socorrer uma pessoa ferida|vizinhoferido*ajuda*2+vizinhoferido*.3|go:ferido:run;wait:6-10;fx:socorrer|ajudar
 rotina|Reunir um grupo de vizinhos|lideranca*sociabilidade*.8+lembraperigo*lideranca*.5-toque|talk:8-16;fx:formargrupo|ajudar
@@ -49,7 +49,7 @@ rotina|Lamentar uma perda|luto*1|in:church:40-90/in:home:40-90;fx:lutar|viver
 rotina|Doar sangue e ajudar no hospital|ajuda*.35+vizinhoferido*.3-noite*.4-toque|in:medical:40-80;fx:voluntario|ajudar
 rotina|Obedecer ao toque de recolher|toque*2.2+toque*noite*.5|in:home:120-260|sobreviver
 rotina|Desafiar o toque de recolher|toque*agressividade*1.9+toque*curiosidade*.4-medo*.5|go:rua;wait:10-20;fx:lazer|viver
-rotina|Alimentar animais no parque|parque*ajuda*.5+tedio*.2-noite*.6-toque|go:park;wait:15-30;fx:social|viver
+rotina|Alimentar animais no parque|parque*ajuda*.5+tedio*.2-noite*.6-toque-chuva*.9-mautempo*.8|go:park;wait:15-30;fx:social|viver
 rotina|Voltar ao último abrigo seguro|abrigo*lembraperigo*.8+abrigo*medo*.3|in:abrigo:60-140|sobreviver
 alerta|Investigar o barulho|curiosidade*.9+coragem*.5-medo*.7-ameaca*1.2|go:barulho;wait:3-6;fx:vigiar|sobreviver
 alerta|Avisar os vizinhos|sociabilidade*.6+ajuda*.6+lideranca*.3|fx:avisar;go:rua:run|ajudar
@@ -220,6 +220,10 @@ fera|Explorar o território|.34+!faro*.25|migrate|
 alien|Vasculhar o último contato|rastro*1.2|hunt|
 alien|Avançar para o próximo setor|.42+!faro*.25|migrate|
 aquatico|Procurar a presa na margem|rastro*1.2-longeagua|hunt|
+rotina|Esperar a chuva passar|chuva*1.6*!dentro+mautempo*1.5*dentro-expediente*.15|in:aqui:20-60|viver
+rotina|Procurar um lugar fresco|calor*1.35-noite*.5|in:aqui:25-70;fx:beber|viver
+rotina|Aquecer-se em casa|frio*1.25*!emcasa+frio*.7*emcasa|in:home:50-120|viver
+rotina|Brincar na neve|neve*estudante*.8+neve*curiosidade*.25-frio*.5-chuva*.8-noite-toque-mautempo|go:park;wait:20-50;fx:lazer|viver
 `;
 const FI = Object.fromEntries(FEAT.map((f, i) => [f, i]));
 export function compile(expr) {

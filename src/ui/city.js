@@ -5,6 +5,7 @@ import { CATALOG } from '../sim/catalog.js';
 import { FLEET, PRI } from '../sim/fleet.js';
 import { VT } from '../sim/vehicles.js';
 import { health } from './health.js';
+import { weather } from './weather.js';
 
 export const tap = () => matchMedia('(pointer: coarse)').matches ? 'toque' : 'clique';
 export const kv = l => h('dl.kv', {}, l.filter(x => x && x[1] !== '' && x[1] !== undefined && x[1] !== null).map(([a, b]) => [h('dt', {}, a), h('dd', {}, b)]));
@@ -40,7 +41,7 @@ export function transport(g, hud, s) {
     car.length ? h('section', { 'data-k': 'tropas' }, h('h3', {}, 'Transporte de tropas e resgate'), h('ul.fleet', {}, car.map(q => h('li', { 'data-k': q.id }, h('div', {}, h('span', {}, q.name), h('small', {}, q.h.st)), seats(q.h.pax, q.h.cap), h('button.link', { onclick: () => { g.selectSquad(q.id); g.goto(q.ax, q.ay, 220); } }, 'Ver'))))) : null];
 }
 
-export const SECTIONS = [['tra', 'Transporte', transport], ['sau', 'Saúde', health]];
+export const SECTIONS = [['tra', 'Transporte', transport], ['sau', 'Saúde', health], ['cli', 'Clima', weather]];
 export function cityTab(g, hud, s) {
   if (!s) return; const sec = SECTIONS.find(x => x[0] === hud.sec) || SECTIONS[0], box = h('div.city', {}, SECTIONS.length > 1 ? h('div.seg.wide', { role: 'radiogroup', 'aria-label': 'Assunto' }, SECTIONS.map(([k, n]) => h('button', { role: 'radio', 'aria-checked': String(k === sec[0]), onclick: () => { hud.sec = k; clear(hud.body); cityTab(g, hud, g.st); } }, n))) : null, h('div', { 'data-k': sec[0] }, sec[2](g, hud, s))), old = hud.body.firstElementChild;
   if (old?.className === 'city') morph(old, box); else clear(hud.body, box);

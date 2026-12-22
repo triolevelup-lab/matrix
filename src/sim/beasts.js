@@ -9,10 +9,9 @@ const RUN = 0, OK = 1, FAIL = 2, IDLE = /^(roam|rest|sniff|herd|noise|circle|swi
 const still = (S, i) => { S.A.vx[i] = S.A.vy[i] = 0; }, gap = (S, i, x, y) => Math.hypot(x - S.A.x[i], y - S.A.y[i]);
 export class Beasts {
   initBeasts() { this.winC = new Map(); this.winHp = new Map(); }
-  wet() { return this.rain > this.t ? 1 : 0; } // chuva apaga cheiro e abafa som
   lit() { return 1; } // luz acesa denuncia quem está dentro à noite
   senseCreature(i) {
-    const S = this, A = S.A, s = SPECIES[A.sp[i]], t0 = A.tgt[i], x = A.x[i], y = A.y[i], j = S.nearestPrey(i, s.sight * (S.night && s.fac === FAC.ZOMBIE ? 1.1 : 1) * S.vis(x, y) * (s.fac === FAC.ALIEN ? 1 : S.fog ? 1 - .6 * S.fog : 1));
+    const S = this, A = S.A, s = SPECIES[A.sp[i]], t0 = A.tgt[i], x = A.x[i], y = A.y[i], j = S.nearestPrey(i, s.sight * (S.night && s.fac === FAC.ZOMBIE ? 1.1 : 1) * S.vis(x, y) * (s.fac === FAC.ALIEN ? .5 + .5 * S.wx.see : S.wx.see)); /* sensores alienígenas sofrem metade com a neblina */
     if (j >= 0) {
       A.tgt[i] = j; A.near[i] = gap(S, i, A.x[j], A.y[j]); A.seen[i] = S.t; const px = A.x[j] + A.vx[j] * 1.7, py = A.y[j] + A.vy[j] * 1.7, ok = S.w.pass(px, py, 0); S.remember(i, MEM.PREY, ok ? px : A.x[j], ok ? py : A.y[j], 1, { r: A.uid[j] });
       const cur = ACTIONS[A.ac[i]]; if (t0 < 0 && cur && IDLE.test(cur.steps[0][0].op) && !(cur.steps[0][0].op === 'breach' && A.near[i] > 15)) S.interrupt(i);

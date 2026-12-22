@@ -19,7 +19,7 @@ export const OPR = [
   { id: 'golpear', k: 'Golpear e correr', eff: B.LONGE, clr: B.DENTRO | B.SEGURO, kid: 0, c: (S, C, n) => C.see && C.td < 7 && !n.d && C.ts < 3 ? S.escapes(C).slice(0, 1).map(e => ({ ...e, t: e.t + 2, r: e.r * .55 + .22 + .08 * C.tn - .1 * C.arm, p: .8, q: .06 * C.g + .05 * C.e })) : [], s: (S, C, c) => [{ op: 'fight', lo: 1.6, hi: 1.6 }, { op: 'fleeTo', T: P(c) }] },
   { id: 'armar', k: 'Improvisar uma arma', eff: B.ARMADO, kid: 0, c: (S, C) => C.inb >= 0 ? [{ t: 5, r: C.inv ? .4 : .02, p: .85 }] : S.debris.length && C.td > 14 ? [{ t: 6, r: .12, p: .55 }] : [], s: () => [{ op: 'wait', lo: 3, hi: 6 }, { op: 'fx', sel: 'armar' }] },
   // ---------- abrigo ----------
-  { id: 'refugio', k: 'Abrigar-se em um prédio', eff: B.DENTRO | B.SEGURO | B.SEMFOGO, c: (S, C, n) => S.shelters(C, n), s: (S, C, c) => [{ op: 'inT', T: P(c), run: C.sev > .25 || C.im > .1 }] },
+  { id: 'refugio', k: 'Abrigar-se em um prédio', eff: B.DENTRO | B.SEGURO | B.SEMFOGO, c: (S, C, n) => S.shelters(C, n), s: (S, C, c) => [{ op: 'inT', T: P(c), run: C.sev > .25 || C.im > .1 || C.bad > .5 }] },
   { id: 'zona', k: 'Ir para a área segura', eff: B.SEGURO | B.SEMFOGO | B.REFORCO, clr: B.DENTRO, c: (S, C, n) => S.known(C, n, MEM.SAFE, .92, .2 + .34 * C.gv), s: (S, C, c) => [{ op: 'zoneT', T: P(c), run: C.im > .1 || C.sev > .4 }] },
   { id: 'soldados', k: 'Procurar proteção dos soldados', eff: B.SEGURO, clr: B.DENTRO, c: (S, C, n) => S.known(C, n, MEM.TROOP, .78 * (.6 + .4 * C.gv), .02), s: (S, C, c) => [{ op: 'goT', T: P(c), run: 1, R: 7 }, { op: 'wait', lo: 12, hi: 25 }] },
   { id: 'reforcar', k: 'Reforçar a porta', pre: B.DENTRO | B.SEGURO, eff: B.REFORCO, kid: 0, c: (S, C, n) => [{ x: n.x, y: n.y, t: 12, r: .02, p: .92 }], s: () => [{ op: 'wait', lo: 5, hi: 9 }, { op: 'fx', sel: 'barricar' }] },
@@ -74,6 +74,7 @@ export const OPR = [
   { id: 'convencer', k: 'Levar para atendimento', eff: B.CUIDOU, kid: 0, c: (S, C) => C.sk < 0 ? [] : [{ x: S.A.x[C.sk], y: S.A.y[C.sk], t: 9, r: .1, p: clamp(.35 + .55 * S.trust(C.sk, C.i) + .2 * C.j, .1, .95), q: .1 * C.d, uid: S.A.uid[C.sk], j: C.sk }], s: (S, C, c) => [{ op: 'care', T: P(c) }] },
   { id: 'denunciar', k: 'Avisar uma equipe', eff: B.DENUNCIOU, clr: B.DENTRO, kid: 0, c: (S, C, n) => [...S.known(C, n, MEM.TROOP, .85, .05).slice(0, 1), ...S.postsKnown(C, n).slice(0, 1).map(c => ({ ...c, q: .05 }))], s: (S, C, c) => [{ op: 'goT', T: P(c), run: 0, R: 9 }, { op: 'fx', sel: 'denunciar' }] },
   { id: 'denfone', ph: 1, k: 'Telefonar para a central de saúde', eff: B.DENUNCIOU, c: (S, C) => C.netw ? [{ x: C.x, y: C.y, t: 7, r: .03, p: .85, q: .06 }] : [], s: () => [{ op: 'wait', lo: 3, hi: 6 }, { op: 'fx', sel: 'denunciar' }] },
+  { id: 'chuva', k: 'Juntar água da chuva', eff: B.BEBIDO, c: (S, C) => S.wx.rain > .3 && !S.wx.ice ? [{ t: 10, r: C.inb >= 0 ? .01 : .03 + C.im * .2, p: .9, q: -.05 }] : [], s: () => [{ op: 'wait', lo: 6, hi: 12 }, { op: 'fx', sel: 'beber' }] },
 ]; OPR.forEach((o, k) => { o.ix = k; });
 for (const o of OPR) { o.pre = o.pre || 0; o.clr = o.clr || 0; o.also = o.also || 0; }
 export class Options {

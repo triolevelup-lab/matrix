@@ -1,6 +1,6 @@
 // Transporte real: lugares contados, embarque um a um, movimento contínuo, destino de verdade. uso: node tests/transport.mjs [grupo…] (linhas:0:8 roda só parte das linhas)
-import { loadCity, ok, end, run } from './util.mjs'; import { Sim } from '../src/sim/sim.js'; import { CATALOG } from '../src/sim/catalog.js'; import { SPECIES, SP } from '../src/sim/species.js'; import { FLEET } from '../src/sim/fleet.js'; import { VT } from '../src/sim/vehicles.js'; import { ST } from '../src/sim/agents.js';
-const item = n => CATALOG.find(e => e.name === n), mk = (city, o = {}) => new Sim(loadCity(city), { seed: 3, pop: 400, noGuard: true, money: 1e6, ...o, rules: { unlockAll: true, freeMoney: true, ...o.rules } });
+import { loadCity, ok, end, run, CLEAR } from './util.mjs'; import { Sim } from '../src/sim/sim.js'; import { CATALOG } from '../src/sim/catalog.js'; import { SPECIES, SP } from '../src/sim/species.js'; import { FLEET } from '../src/sim/fleet.js'; import { VT } from '../src/sim/vehicles.js'; import { ST } from '../src/sim/agents.js';
+const item = n => CATALOG.find(e => e.name === n), mk = (city, o = {}) => new Sim(loadCity(city), { seed: 3, pop: 400, noGuard: true, clima: CLEAR, money: 1e6, ...o, rules: { unlockAll: true, freeMoney: true, ...o.rules } });
 // confere, a cada passo, que ninguém ocupa dois lugares, que a lotação é respeitada e que nada dá saltos
 export function audit(S) {
   const A = S.A, V = S.veh, P = new Map(), R = new Int32Array(A.ride.length), W = new Map(), e = { over: 0, twice: 0, ghost: 0, jump: 0, far: 0, max: 0, on: 0, off: 0, worst: 0 }, note = [];

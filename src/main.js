@@ -30,7 +30,7 @@ export class Game {
     try { await this.view.init(this.stage); } catch (e) { return this.fatal('Este navegador não conseguiu iniciar o WebGL, necessário para desenhar a cidade.', e); }
     new ResizeObserver(() => { if (this.view.city || this.stage.clientWidth) this.view.resize(); }).observe(this.stage); this.input = new Input(this, this.view.r.canvas); this.view.onEvent = e => this.simEvent(e); this.index = INDEX;
     addEventListener('visibilitychange', () => { if (document.hidden && this.playing) this.autosave(); }); let last = performance.now(), n = 0, acc = 0, tcam = 0; const loop = t => { requestAnimationFrame(loop); const dt = Math.min(.1, (t - last) / 1000); last = t; if (!this.view.city) return; acc += dt; n++; if (acc > .5) { this.fps = n / acc; n = acc = 0; this.host?.send({ m: 'frame', fps: this.fps }); } this.input.tick(dt); this.snd.frame(dt); if (this.demo) this.view.cam.t.hd += dt * .025; this.view.frame(dt); if (this.playing) { this.hud.labelsUp(); if (this.input.mouse.in && !this.input.d) { const p = this.view.cam.ground(this.input.mouse.x, this.input.mouse.y); this.hud.hoverRegion(p.x, p.y); } else if (n % 20 === 0) this.hud.hoverRegion(this.view.cam.x, this.view.cam.y); } if (t - tcam > 90) { tcam = t; const r = this.view.rect, o = this.rs; if (!o || Math.abs(o.x0 - r.x0) + Math.abs(o.y0 - r.y0) + Math.abs(o.x1 - r.x1) + Math.abs(o.y1 - r.y1) > 1) { this.rs = { ...r }; this.host?.send({ m: 'cam', r: this.rs }); } } }; requestAnimationFrame(loop);
-    this.menu.open('inicio'); if (this.index.length) this.start({ id: 'hallstatt', scn: { ...modeScenario('livre', { pop: 220, econ: 1 }), hour: 9 }, demo: true }).catch(() => {});
+    this.menu.open('inicio'); if (this.index.length) this.start({ id: 'hallstatt', scn: { ...modeScenario('livre', { pop: 220, econ: 1 }, { clima: { mes: new Date().getMonth() + 1, ini: 'parcial' } }), hour: 9 }, demo: true }).catch(() => {});
   }
   fatal(msg, e) { console.error(e); clear(this.load, h('b', {}, msg), h('span', {}, String(e?.message || e || ''))); this.load.hidden = false; }
   busy(a, b, p = 0) { this.load.hidden = !a; if (!a) return; const [x, y, z] = this.load.children; x.textContent = a; y.textContent = b; z.style.setProperty('--p', p); }
@@ -49,7 +49,7 @@ export class Game {
   }
   simError(m, no) { console.error(m.e); no?.(new Error(String(m.e).split('\n')[0])); if (m.fatal) { this.setSpeed(0); toast('A simulação parou por um erro interno. Salve ou recarregue a cidade.', 'bad', 9000); } }
   restart() { if (this.last) this.start({ ...this.last, saved: null, slot: 'auto' }); }
-  playMission(id) { const m = CAMPAIGN.find(m => m.id === id); if (m) this.start({ id: m.city, scn: { mode: 'campanha', seed: 1000 + id, ...m.scn }, mission: m }); }
+  playMission(id) { const m = CAMPAIGN.find(m => m.id === id); if (m) this.start({ id: m.city, scn: { mode: 'campanha', seed: 1000 + id, clima: m.wx, ...m.scn }, mission: m }); }
   status(m) {
     this.st = this.view.st = m.s; this.pm = m.p; this.snd.status(m.s); if (m.p.quality !== this.view.quality) this.view.setRes(m.p.quality); if (!this.playing) return; this.hud.status(m.s); this.hud.pmg(m.p);
     if (m.s.over && !this.overSeen) { this.overSeen = true; this.lastSpeed = this.speed || 1; this.setSpeed(0); if (m.s.over.win && this.mission) { const d = { ...this.pf.camp, [this.mission.id]: Math.max(this.pf.camp?.[this.mission.id] || 0, m.s.over.score.total) }; this.pf.camp = d; prefs.set({ camp: d }); } if (!this.last.saved || m.s.over.t > this.last.saved.meta.t) this.hud.over(m.s.over); }

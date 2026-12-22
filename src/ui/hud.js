@@ -2,6 +2,7 @@
 import { h, clear, morph, put, num, pct, clock, dur, hex, meter, ico, ICON, dialog, toast } from './dom.js';
 import { person, farewell } from './person.js';
 import { cityTab, lineBox, rideBox, fleetText, seats, tap } from './city.js';
+import { wxIcon } from './weather.js';
 import { postBox } from './health.js';
 import { soundDialog } from './sound.js';
 import { icon } from './icons.js';
@@ -24,7 +25,7 @@ const LVL = [['Calma', 0], ['Atenção', .12], ['Alerta', .35], ['Crítico', .65
 export class Hud {
   constructor(g) {
     this.g = g; this.tab = null; this.cat = 0; this.q = ''; this.only = true; this.f = {}; const f = this.f, st = (k, l, t, id) => h('div.stat', { title: t, 'data-k': k }, h('span', {}, l), f[id || k] = h('b', {}, '–'));
-    this.top = h('header.top', {}, h('button.icon', { title: 'Menu', 'aria-label': 'Abrir menu', onclick: () => g.openMenu(), html: ICON.menu }), h('div.where', {}, f.city = h('b'), f.time = h('span')),
+    this.top = h('header.top', {}, h('button.icon', { title: 'Menu', 'aria-label': 'Abrir menu', onclick: () => g.openMenu(), html: ICON.menu }), h('div.where', {}, f.city = h('b'), f.time = h('span')), this.wxB = h('button.icon.wxb', { 'aria-label': 'Clima', onclick: () => { const on = this.tab === 'cid' && this.sec === 'cli'; this.sec = 'cli'; this.open(on ? null : 'cid'); } }, f.wxI = h('span'), f.wxT = h('b')),
       h('div.stats', {}, st('pop0', 'População', 'População inicial'), st('pop', 'Vivos', 'Moradores vivos na cidade'), st('dead', 'Mortes', 'Mortos e transformados em zumbis'), st('evac', 'Evacuados', 'Pessoas que saíram em segurança'), st('hos', 'Ameaças', 'Criaturas hostis ativas'), st('inf', 'Casos', 'Casos de infecção conhecidos. Pessoas sem sintomas podem estar infectadas sem aparecer aqui'), st('money', 'Verba', 'Recursos do governo'), st('danger', 'Perigo', 'Nível de perigo da cidade')));
     const tool = (i, t, fn) => h('button.icon', { title: t, 'aria-label': t, html: ICON[i], onclick: fn });
     this.left = h('nav.tools', { 'aria-label': 'Mapa' }, this.camB = tool('camera', 'Câmeras (C)', () => this.pop(this.camB, 'Câmera', Object.entries(CAMS).map(([k, c]) => [c[0], () => g.setCam(k), () => g.view.cam.name === k]))), this.layB = tool('layers', 'Camadas do mapa (L)', () => this.pop(this.layB, 'Camadas', Object.entries(OV).map(([k, n]) => [n, () => g.setLayer(k), () => g.view.layer === k]))), h('hr'), tool('plus', 'Aproximar (+)', () => g.view.cam.zoomAt(.62, g.view.cam.w / 2, g.view.cam.h / 2)), tool('minus', 'Afastar (−)', () => g.view.cam.zoomAt(1.6, g.view.cam.w / 2, g.view.cam.h / 2)), tool('left', 'Girar à esquerda (Q)', () => g.view.cam.t.hd += Math.PI / 6), tool('right', 'Girar à direita (E)', () => g.view.cam.t.hd -= Math.PI / 6), tool('tilt', 'Alternar inclinação (R/F)', () => { const t = g.view.cam.t; t.tilt = t.tilt > .9 ? 0 : t.tilt > .4 ? 1.1 : .75; }), h('hr'), this.boomB = tool('boom', 'Acompanhar explosões', () => { g.chase = !g.chase; this.boomB.classList.toggle('on', g.chase); toast(g.chase ? 'A câmera vai acompanhar as explosões' : 'Câmera livre'); }), this.folB = tool('target', 'Acompanhar seleção (V)', () => g.followSel()), h('hr'), this.sndB = tool('sound', 'Som (M liga e desliga)', () => soundDialog(g)));
@@ -56,6 +57,7 @@ export class Hud {
   }
   status(s) {
     const f = this.f, S = s.stats; put(f.time, `Dia ${1 + (s.t / 1440 + this.g.h0 / 24 | 0)} · ${clock(s.hour)}`); put(f.pop0, num(s.pop0)); put(f.pop, num(s.pop)); put(f.dead, num(S.dead + S.turned)); put(f.evac, num(S.evac)); put(f.hos, num(s.hos)); put(f.inf, num(s.inf)); put(f.money, this.g.scn?.rules?.freeMoney ? '∞' : `${num(s.money)}`); f.money.title = `+${dec1(s.income)} por segundo`; let l = 0; LVL.forEach((v, i) => { if (s.danger >= v[1] && (i || 1)) l = i; }); if (!s.hos && !s.inf) l = 0; put(f.danger, LVL[l][0]); f.danger.parentNode.dataset.lv = l; f.hos.parentNode.classList.toggle('hot', s.hos > 0);
+    if (s.wx) { const w = s.wx, ic = wxIcon(w, s.hour); if (ic !== this.wxK) f.wxI.innerHTML = this.wxK = ic; put(f.wxT, `${Math.round(w.temp) || 0}°`.replace('-', '−')); const t = `${w.n}, ${(Math.round(w.temp) || 0).toString().replace('-', '−')} °C${w.lock || w.nx === w.k ? '' : `. Depois: ${w.nn.toLowerCase()}`}`; if (this.wxB.title !== t) { this.wxB.title = t; this.wxB.setAttribute('aria-label', 'Clima: ' + t); } this.wxB.classList.toggle('hot', w.storm > .5 || w.bad > .58); }
     const last = s.logs.at(-1); if (last && last.t !== this.logT) { this.logT = last.t; clear(this.ev, h('i', { 'data-k': last.k }), h('span', {}, last.m)); }
     if (s.obj.length || s.waves.some(w => !w.done)) this.objectives(s); else this.objs.hidden = true;
     if (this.tab === 'tro') this.troops(s); else if (this.tab === 'sta') this.stat(s); else if (this.tab === 'gov') this.govUp(s); else if (this.tab === 'def') this.defUp(s); else if (this.tab === 'thr') this.thrUp(s); else if (this.tab === 'cid') cityTab(this.g, this, s); this.drawMap();

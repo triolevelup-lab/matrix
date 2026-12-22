@@ -129,6 +129,11 @@ input[type="file"]::file-selector-button { background: var(--raise); color: var(
 .city summary { font-weight: 600; } .city .items { margin-top: 0; } .city .item-row { grid-template-columns: 1fr; } .city .item em { white-space: nowrap; } .lift { padding: 10px 0; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
 .seg.wide { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; } .seg.wide button { padding: 7px 4px; } .labels .squad.bus { background: #1f5a38; }
 
+/* clima */
+.wxb { display: flex; align-items: center; gap: 6px; width: auto; padding: 0 9px; } .wxb span { display: grid; } .wxb svg { width: 21px; height: 21px; } .wxb b { font-size: 15px; font-weight: 600; } .wxb.hot { color: var(--amber); }
+.wx-now { display: grid; grid-template-columns: 40px 1fr auto; gap: 10px; align-items: center; } .wx-now svg { width: 40px; height: 40px; stroke-width: 1.2; } .wx-now b, .wx-now small { display: block; } .wx-now small { color: var(--soft); font-size: 13.5px; } .wx-now strong { font-size: 24px; font-weight: 600; }
+.fleet.fx li { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; } .fleet.fx small { color: var(--soft); font-size: 13.5px; text-align: right; } .fleet.fx small[data-tone="ok"] { color: var(--ok); } .fleet.fx small[data-tone="bad"] { color: #ffb199; }
+.wx-set { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .wx-set button { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 5px 9px; background: none; border: 1px solid var(--line); border-radius: var(--r); color: var(--text); font-size: 14px; text-align: left; line-height: 1.2; } .wx-set button span { display: grid; flex: none; } .wx-set button[aria-checked="true"] { border-color: var(--amber); }
 @media (max-width: 1100px) { .stat { padding: 0 9px; } .panel { width: 310px; } .region { display: none; } }
 @media (max-width: 760px) and (min-height: 480px), (max-width: 560px) {
   :root { --top: 92px; --bot: 50px; --rail: 100vw; }

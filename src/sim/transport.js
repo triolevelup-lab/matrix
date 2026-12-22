@@ -51,7 +51,6 @@ export class Transport {
     for (const q of this.hauls.values()) if (q !== H && q.pad && Math.hypot(q.pad.x - x, q.pad.y - y) < R + (q.R || 6) + 1) return false; let ok = true; w.near(w.thash, x, y, R + 1, i => { if (!w.treeSt[i] && Math.hypot(w.trees[2 * i] - x, w.trees[2 * i + 1] - y) < R + .8) ok = false; }); if (!ok) return false; this.veh.each(x, y, R + 4, v => { if (Math.hypot(this.veh.x[v] - x, this.veh.y[v] - y) < R + VT[this.veh.ty[v]][1] * .4) ok = false; }); return ok && this.nearestHostileAt(x, y, R + 9) < 0;
   }
   landing(x, y, R, H = null, far = 120) { if (this.padOk(x, y, R, H)) return { x, y }; for (let r = 4; r <= far; r += 4) { const n = Math.max(6, Math.round(r * 6.28 / 8)); for (let k = 0; k < n; k++) { const a = k / n * 6.283 + r, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r; if (this.padOk(px, py, R, H)) return { x: px, y: py }; } } return null; }
-  flyOk() { return true; } // o clima passa a decidir isso (weather.js)
   edgePoint(x, y) { const w = this.w, d = [x, y, w.W - x, w.H - y], m = d.indexOf(Math.min(...d)); return { x: m === 0 ? 1 : m === 2 ? w.W - 1 : x, y: m === 1 ? 1 : m === 3 ? w.H - 1 : y, d: d[m] }; }
   // onde montar o ponto de uma linha: devolve a posição ajustada ou o motivo de não dar
   sitePoint(e, x, y) {

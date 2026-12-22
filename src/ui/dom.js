@@ -53,7 +53,7 @@ export function dialog(title, body, actions = [['Fechar', null, 'main']], cls = 
     document.body.append(w); document.addEventListener('keydown', key, true); (w.querySelector('input,select') || w.querySelector('footer .main') || w.querySelector('button'))?.focus();
   });
 }
-const S = (d, x = '') => `<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}${x}</svg>`;
+export const S = (d, x = '') => `<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}${x}</svg>`;
 export const ICON = {
   menu: S('<path d="M3 5h14M3 10h14M3 15h14"/>'), pause: S('<path d="M7 4v12M13 4v12"/>'), play: S('<path d="M6 4l10 6-10 6z"/>'), layers: S('<path d="M10 3l7 4-7 4-7-4zM3 11l7 4 7-4"/>'), camera: S('<path d="M3 6h9v8H3zM12 9l5-3v8l-5-3"/>'),
   sound: S('<path d="M3 8v4h3l4 3.500V4.500L6 8zM13 7.500a3.500 3.500 0 0 1 0 5M15.300 5.200a7 7 0 0 1 0 9.600"/>'), mute: S('<path d="M3 8v4h3l4 3.500V4.500L6 8zM13 8l4.500 4.500M17.500 8L13 12.500"/>'),
