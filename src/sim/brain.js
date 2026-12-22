@@ -61,7 +61,7 @@ export class Brain {
   // ---------- movimento ----------
   move(i, tx, ty, dist, mv) { // passo com deslizamento; nunca entra em célula proibida para a locomoção
     const A = this.A, w = this.w, x = A.x[i], y = A.y[i], dx = tx - x, dy = ty - y, d = Math.hypot(dx, dy); if (d < 1e-3) return OK; const m = Math.min(dist, d), ux = dx / d, uy = dy / d; let nx = x + ux * m, ny = y + uy * m;
-    if (w.pass(nx, ny, mv) || !w.pass(x, y, mv)) { A.x[i] = clamp(nx, .5, w.W - .5); A.y[i] = clamp(ny, .5, w.H - .5); } else {
+    if (w.pass(nx, ny, mv) || (!w.pass(x, y, mv) && nx > 0 && ny > 0 && nx < w.W && ny < w.H && (!(w.g[w.cell(nx, ny)] & 1) || w.g[w.cell(x, y)] & 1))) { A.x[i] = clamp(nx, .5, w.W - .5); A.y[i] = clamp(ny, .5, w.H - .5); } else {
       const sg = A.off[i] < 0 ? -1 : 1; let ok = 0; for (const a of [.6 * sg, -.6 * sg, 1.25 * sg, -1.25 * sg]) { const c = Math.cos(a), q = Math.sin(a); nx = x + (ux * c - uy * q) * m; ny = y + (ux * q + uy * c) * m; if (w.pass(nx, ny, mv)) { ok = 1; break; } }
       if (!ok) { A.stuck[i] += 1; return FAIL; } A.stuck[i] += .35; A.x[i] = nx; A.y[i] = ny;
     }
