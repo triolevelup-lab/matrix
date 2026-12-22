@@ -11,7 +11,7 @@ export class Input {
   get cam() { return this.g.view.cam; }
   down(e) {
     if (!this.g.active) return; document.activeElement?.blur?.(); this.el.setPointerCapture?.(e.pointerId); this.pt.set(e.pointerId, { x: e.offsetX, y: e.offsetY }); this.touch = e.pointerType === 'touch';
-    if (this.pt.size === 2) { this.d = null; this.g.dragEnd(true); this.two = this.pair(); return; } if (this.pt.size > 2) return;
+    if (this.pt.size === 2) { this.d = null; this.g.dragEnd(true); this.two = this.pair(); this.two.p = [...this.pt.values()].map(q => ({ x: q.x, y: q.y })); this.gest = ''; return; } if (this.pt.size > 2) return;
     const T = this.g.tool, p = { x: e.offsetX, y: e.offsetY }; let k = 'pan';
     if (e.button === 2 || (e.button === 0 && e.ctrlKey)) k = 'turn'; else if (e.button === 1) k = 'pan'; else if (T?.drag && !this.touch) k = 'line'; else if (e.shiftKey && !T) k = 'box';
     this.d = { k, x0: p.x, y0: p.y, x: p.x, y: p.y, moved: false, b: e.button, t: performance.now() }; if (k === 'line') this.g.dragStart(p.x, p.y);
@@ -19,7 +19,13 @@ export class Input {
   pair() { const [a, b] = [...this.pt.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y), a: Math.atan2(b.y - a.y, b.x - a.x) }; }
   move(e) {
     this.mouse = { x: e.offsetX, y: e.offsetY, in: e.pointerType !== 'touch' }; if (!this.g.active) return; const q = this.pt.get(e.pointerId); if (q) { q.x = e.offsetX; q.y = e.offsetY; }
-    if (this.pt.size === 2 && this.two) { const n = this.pair(), o = this.two, c = this.cam; c.pan(n.x - o.x, 0); c.zoomAt(o.d / Math.max(20, n.d), n.x, n.y); let da = n.a - o.a; da = Math.atan2(Math.sin(da), Math.cos(da)); c.t.hd += da; const dy = n.y - o.y; if (Math.abs(n.d - o.d) < 4 && Math.abs(da) < .02) c.t.tilt = clamp(c.t.tilt - dy * .006, 0, 1.28); else c.pan(0, dy); this.two = n; return; }
+    if (this.pt.size === 2 && this.two) { const n = this.pair(), o = this.two, c = this.cam;
+      if (!this.gest) { // decide o gesto depois que os dois dedos se movem: juntos na vertical inclinam; o resto aproxima, gira e arrasta
+        const m = [...this.pt.values()].map((q, i) => [q.x - o.p[i].x, q.y - o.p[i].y]), L = m.map(v => Math.hypot(v[0], v[1])); if (Math.max(...L) < 8 || Math.min(...L) < 6 && Math.max(...L) < 26) return;
+        this.gest = Math.min(...L) >= 6 && m.every(v => Math.abs(v[1]) > Math.abs(v[0]) * 1.5) && m[0][1] * m[1][1] > 0 ? 'inclinar' : 'livre'; this.two = n; return;
+      }
+      if (this.gest === 'inclinar') { c.t.tilt = clamp(c.t.tilt - (n.y - o.y) * .006, 0, 1.28); c.name = ''; this.two = n; return; }
+      c.pan(n.x - o.x, 0); c.zoomAt(o.d / Math.max(20, n.d), n.x, n.y); let da = n.a - o.a; da = Math.atan2(Math.sin(da), Math.cos(da)); c.t.hd += da; c.pan(0, n.y - o.y); this.two = n; return; }
     const d = this.d; if (!d) { this.g.hover(e.offsetX, e.offsetY); return; } const dx = e.offsetX - d.x, dy = e.offsetY - d.y; if (!d.moved && Math.hypot(e.offsetX - d.x0, e.offsetY - d.y0) < (this.touch ? 9 : 4)) return; d.moved = true; d.x = e.offsetX; d.y = e.offsetY;
     if (d.k === 'pan') this.cam.pan(dx, dy); else if (d.k === 'turn') { this.cam.t.hd -= dx * .005; this.cam.t.tilt = clamp(this.cam.t.tilt + -dy * .004, 0, 1.28); this.cam.name = ''; } else if (d.k === 'line') this.g.dragMove(d.x, d.y); else if (d.k === 'box') this.g.box(d.x0, d.y0, d.x, d.y);
   }

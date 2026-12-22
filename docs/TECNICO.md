@@ -69,7 +69,7 @@ Ninguém deixa de existir por estar fora da tela. O P.M.G. pode reduzir a frequ�
 
 ## Testes
 
-Executados em 22 de dezembro de 2026 no Chromium. `npm test` roda 19 grupos e nenhum falhou na versão entregue.
+Executados em 22 de dezembro de 2026 no Chromium. `npm test` roda 20 grupos. Os 19 de antes do ajuste para celular passaram todos; depois dele repeti os grupos de celular, controles, mapa e editor, que também passaram.
 
 ### Os 14 passos de jogabilidade
 
@@ -124,7 +124,7 @@ O que falhou antes e como foi resolvido:
 | Conversão do OpenStreetMap (resposta simulada) | 567 de 567 prédios; ninguém sobre o rio |
 | Editor de mapas e de cenários | todas as ferramentas; o mapa criado é jogável |
 | Governo e tropas | 6 de 6 medidas e 10 de 10 ordens mudam a simulação |
-| Tela de celular (simulada) | nada ultrapassa a largura; toque instala equipamento |
+| Celular simulado (iPhone 13 em pé e deitado, Pixel 7) | mover, aproximar, girar e inclinar com os dedos; 7 de 7 painéis cabem na tela; toque instala equipamento |
 
 ### Desempenho da simulação
 

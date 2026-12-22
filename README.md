@@ -9,13 +9,15 @@ Jogo de estratégia e simulação que roda inteiro no navegador. Você é o gove
 
 Não precisa instalar nada, nem de servidor, conta ou internet. Só a busca de cidades novas pelo nome usa internet. É preciso um navegador atual com WebGL 2; o jogo foi testado no Chromium.
 
+No celular, use o jogo por um link: abrir o `index.html` de dentro de um ZIP não funciona bem em Android e iPhone.
+
 Para começar rápido: **Nova partida → Sandbox → Paraty → Abrir**. Depois, aba **Ameaças → Iniciar invasão**, e aba **Defesa** para escolher um equipamento e clicar no mapa.
 
 | Ação | Mouse e teclado | Toque |
 |---|---|---|
 | Mover o mapa | arrastar, W A S D | um dedo |
 | Aproximar | roda | dois dedos |
-| Girar e inclinar | botão direito + arrastar, Q E R F | dois dedos |
+| Girar e inclinar | botão direito + arrastar, Q E R F | girar dois dedos; subir ou descer os dois juntos inclina |
 | Selecionar, acompanhar | clique, clique duplo | toque |
 | Enviar tropas | botão direito | aba Tropas → Avançar |
 | Pausar, velocidade | Espaço, 1 2 3 4 | barra inferior |
