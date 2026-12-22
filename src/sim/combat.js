@@ -8,7 +8,7 @@ const BM = { explosivo: 1, impacto: 1, plasma: .9, gravidade: .8, acido: .5, las
 export class Combat {
   initCombat() { this.booms = []; this.haz = []; this.noises = []; this.debris = []; this.doorHit = new Map(); this.sos = []; const w = this.w; this.sw = Math.ceil(w.W / 64) + 1; this.sh = Math.ceil(w.H / 64) + 1; this.smoke = new Float32Array(this.sw * this.sh); this.burning = new Set(); this.scars = []; this.deadBridges = []; }
   // k: tipo do som (ver NOISE em mind.js); cada som tem número próprio para ninguém reagir duas vezes ao mesmo
-  noise(x, y, r, pack = 0, k = 0) { this.noises.push({ x, y, r, t: this.t, pack, k, id: ++this.noiseId }); if (this.noises.length > 64) this.noises.shift(); }
+  noise(x, y, r, pack = 0, k = 0) { this.noises.push({ x, y, r, t: this.t, pack, k, id: ++this.noiseId }); if (this.noises.length > 64) this.noises.shift(); if (k === 3 || k === 5 || k === 8) this.ev({ t: 'som', k, x, y, r }); }
   hearNoise(i, civ = 0) { const A = this.A, h = SPECIES[A.sp[i]].hear / 100 * (1 - .35 * this.wet()); let b = null, bd = 1e9; for (let k = this.noises.length - 1; k >= 0; k--) { const z = this.noises[k]; if (this.t - z.t > (civ ? 3 : 12)) break; const R = z.r * h * (civ ? 1.2 : 1), d = Math.hypot(z.x - A.x[i], z.y - A.y[i]); if (d < R && d > 6 && d < bd) { bd = d; b = z; } } return b; }
   vis(x, y) { const s = this.smoke[(y / 64 | 0) * this.sw + (x / 64 | 0)] || 0; return s > .05 ? 1 / (1 + s * 1.5) : 1; }
   addSmoke(x, y, v) { const k = (y / 64 | 0) * this.sw + (x / 64 | 0); if (k >= 0 && k < this.smoke.length) this.smoke[k] = Math.min(4, this.smoke[k] + v); }

@@ -1,5 +1,5 @@
 // Entrada: mouse, teclado e toque. Traduz gestos em câmera, seleção, colocação de equipamento e ordens.
-import { clamp } from '../sim/util.js';
+import { clamp } from '../sim/util.js'; import { toast } from './dom.js';
 export class Input {
   constructor(game, el) {
     this.g = game; this.el = el; this.keys = new Set(); this.pt = new Map(); this.d = null; this.mouse = { x: 0, y: 0, in: false };
@@ -38,7 +38,7 @@ export class Input {
     const t = e.target; if (/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName) || e.ctrlKey || e.metaKey || e.altKey || !this.g.active) return; if (t.tagName === 'BUTTON' && (e.code === 'Space' || e.code === 'Enter')) return; if (document.querySelector('.veil')) return;
     const g = this.g, c = this.cam; this.keys.add(e.code); switch (e.code) {
       case 'Space': g.togglePause(); e.preventDefault(); break; case 'Escape': g.escape(); break; case 'Digit1': g.setSpeed(1); break; case 'Digit2': g.setSpeed(2); break; case 'Digit3': g.setSpeed(4); break; case 'Digit4': g.setSpeed(8); break;
-      case 'KeyV': g.followSel(); break; case 'KeyC': g.nextCam(); break; case 'KeyL': g.nextLayer(); break; case 'KeyH': g.hud.help(); break; case 'Home': c.mode('territorio'); break; case 'ArrowUp': case 'ArrowDown': case 'ArrowLeft': case 'ArrowRight': e.preventDefault();
+      case 'KeyV': g.followSel(); break; case 'KeyM': toast(g.snd.toggle() ? 'Som ligado' : 'Som desligado'); g.hud.sound(); break; case 'KeyC': g.nextCam(); break; case 'KeyL': g.nextLayer(); break; case 'KeyH': g.hud.help(); break; case 'Home': c.mode('territorio'); break; case 'ArrowUp': case 'ArrowDown': case 'ArrowLeft': case 'ArrowRight': e.preventDefault();
     }
   }
   tick(dt) { // movimento contínuo pelo teclado

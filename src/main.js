@@ -11,6 +11,7 @@ import { modeScenario, CAMPAIGN } from './sim/scenarios.js';
 import { Input } from './ui/input.js';
 import { Hud } from './ui/hud.js';
 import { Menu } from './ui/menu.js';
+import { Sound } from './audio/sound.js';
 import { h, clear, toast, dialog, num, dur, clock } from './ui/dom.js';
 
 // ---------- cidades empacotadas: cada arquivo dist/cities/<id>.js chama ZAR_CITY(id, dados) ----------
@@ -22,13 +23,13 @@ const cityData = id => packed.has(id) ? Promise.resolve(packed.get(id)) : new Pr
 const LINE = ['barreira', 'ponte'], DIR = ['bombardeio'];
 export class Game {
   constructor(root) {
-    this.root = root; this.store = new Store(); this.pf = prefs.get(); this.view = new View(); this.stage = h('div.stage'); this.hud = new Hud(this); this.menu = new Menu(this); this.load = h('div.loading', { hidden: true }, h('b'), h('span'), h('i')); root.append(this.stage, this.hud.el, this.menu.el, this.load);
+    this.root = root; this.store = new Store(); this.pf = prefs.get(); this.view = new View(); this.stage = h('div.stage'); this.snd = new Sound(this); this.hud = new Hud(this); this.hud.sound(); this.menu = new Menu(this); this.load = h('div.loading', { hidden: true }, h('b'), h('span'), h('i')); root.append(this.stage, this.hud.el, this.menu.el, this.load);
     this.speed = 0; this.lastSpeed = 1; this.paused = true; this.active = false; this.fps = 60; this.tool = null; this.chase = false; this.st = null; this.ins = null; this.pm = null; this.index = []; this.h0 = 8; this.t0 = 0; if (this.pf.colors) this.pf.colors.forEach((c, i) => { if (SPECIES[i] && c !== null) this.view.colors[i] = c; });
   }
   async boot() {
     try { await this.view.init(this.stage); } catch (e) { return this.fatal('Este navegador não conseguiu iniciar o WebGL, necessário para desenhar a cidade.', e); }
     new ResizeObserver(() => { if (this.view.city || this.stage.clientWidth) this.view.resize(); }).observe(this.stage); this.input = new Input(this, this.view.r.canvas); this.view.onEvent = e => this.simEvent(e); this.index = INDEX;
-    addEventListener('visibilitychange', () => { if (document.hidden && this.playing) this.autosave(); }); let last = performance.now(), n = 0, acc = 0, tcam = 0; const loop = t => { requestAnimationFrame(loop); const dt = Math.min(.1, (t - last) / 1000); last = t; if (!this.view.city) return; acc += dt; n++; if (acc > .5) { this.fps = n / acc; n = acc = 0; this.host?.send({ m: 'frame', fps: this.fps }); } this.input.tick(dt); if (this.demo) this.view.cam.t.hd += dt * .025; this.view.frame(dt); if (this.playing) { this.hud.labelsUp(); if (this.input.mouse.in && !this.input.d) { const p = this.view.cam.ground(this.input.mouse.x, this.input.mouse.y); this.hud.hoverRegion(p.x, p.y); } else if (n % 20 === 0) this.hud.hoverRegion(this.view.cam.x, this.view.cam.y); } if (t - tcam > 90) { tcam = t; const r = this.view.rect, o = this.rs; if (!o || Math.abs(o.x0 - r.x0) + Math.abs(o.y0 - r.y0) + Math.abs(o.x1 - r.x1) + Math.abs(o.y1 - r.y1) > 1) { this.rs = { ...r }; this.host?.send({ m: 'cam', r: this.rs }); } } }; requestAnimationFrame(loop);
+    addEventListener('visibilitychange', () => { if (document.hidden && this.playing) this.autosave(); }); let last = performance.now(), n = 0, acc = 0, tcam = 0; const loop = t => { requestAnimationFrame(loop); const dt = Math.min(.1, (t - last) / 1000); last = t; if (!this.view.city) return; acc += dt; n++; if (acc > .5) { this.fps = n / acc; n = acc = 0; this.host?.send({ m: 'frame', fps: this.fps }); } this.input.tick(dt); this.snd.frame(dt); if (this.demo) this.view.cam.t.hd += dt * .025; this.view.frame(dt); if (this.playing) { this.hud.labelsUp(); if (this.input.mouse.in && !this.input.d) { const p = this.view.cam.ground(this.input.mouse.x, this.input.mouse.y); this.hud.hoverRegion(p.x, p.y); } else if (n % 20 === 0) this.hud.hoverRegion(this.view.cam.x, this.view.cam.y); } if (t - tcam > 90) { tcam = t; const r = this.view.rect, o = this.rs; if (!o || Math.abs(o.x0 - r.x0) + Math.abs(o.y0 - r.y0) + Math.abs(o.x1 - r.x1) + Math.abs(o.y1 - r.y1) > 1) { this.rs = { ...r }; this.host?.send({ m: 'cam', r: this.rs }); } } }; requestAnimationFrame(loop);
     this.menu.open('inicio'); if (this.index.length) this.start({ id: 'hallstatt', scn: { ...modeScenario('livre', { pop: 220, econ: 1 }), hour: 9 }, demo: true }).catch(() => {});
   }
   fatal(msg, e) { console.error(e); clear(this.load, h('b', {}, msg), h('span', {}, String(e?.message || e || ''))); this.load.hidden = false; }
@@ -50,11 +51,11 @@ export class Game {
   restart() { if (this.last) this.start({ ...this.last, saved: null, slot: 'auto' }); }
   playMission(id) { const m = CAMPAIGN.find(m => m.id === id); if (m) this.start({ id: m.city, scn: { mode: 'campanha', seed: 1000 + id, ...m.scn }, mission: m }); }
   status(m) {
-    this.st = this.view.st = m.s; this.pm = m.p; if (m.p.quality !== this.view.quality) this.view.setRes(m.p.quality); if (!this.playing) return; this.hud.status(m.s); this.hud.pmg(m.p);
+    this.st = this.view.st = m.s; this.pm = m.p; this.snd.status(m.s); if (m.p.quality !== this.view.quality) this.view.setRes(m.p.quality); if (!this.playing) return; this.hud.status(m.s); this.hud.pmg(m.p);
     if (m.s.over && !this.overSeen) { this.overSeen = true; this.lastSpeed = this.speed || 1; this.setSpeed(0); if (m.s.over.win && this.mission) { const d = { ...this.pf.camp, [this.mission.id]: Math.max(this.pf.camp?.[this.mission.id] || 0, m.s.over.score.total) }; this.pf.camp = d; prefs.set({ camp: d }); } if (!this.last.saved || m.s.over.t > this.last.saved.meta.t) this.hud.over(m.s.over); }
     if (!this.paused && !this.edit && performance.now() - (this.t0 || 0) > 60000) { this.t0 = performance.now(); this.autosave(); }
   }
-  simEvent(e) { if (this.chase && this.playing && e.t === 'boom' && e.d > 6) { const t = performance.now(); if (t - (this.ct || 0) > 1400) { this.ct = t; const c = this.view.cam; c.follow = null; Object.assign(c.t, { x: e.x, y: e.y, d: Math.min(c.t.d, 260), tilt: Math.max(.85, c.t.tilt) }); } } }
+  simEvent(e) { this.snd.event(e); if (this.chase && this.playing && e.t === 'boom' && e.d > 6) { const t = performance.now(); if (t - (this.ct || 0) > 1400) { this.ct = t; const c = this.view.cam; c.follow = null; Object.assign(c.t, { x: e.x, y: e.y, d: Math.min(c.t.d, 260), tilt: Math.max(.85, c.t.tilt) }); } } }
   setSpeed(v) { if (this.edit && v) return toast('No editor de cenário o tempo fica parado. Use Testar cenário.', 'warn'); if (v) this.lastSpeed = v; this.speed = v; this.paused = !v; this.host?.send({ m: 'speed', v }); this.hud.setSpeed(this.lastSpeed, !v); }
   togglePause() { this.setSpeed(this.paused ? this.lastSpeed || 1 : 0); }
   async cmd(c) { const r = await this.host.cmd(c) || {}; if (r.err) toast(r.err, 'warn'); return r; }
