@@ -69,43 +69,48 @@ Ninguém deixa de existir por estar fora da tela. O P.M.G. pode reduzir a frequ�
 
 ## Testes
 
-Tudo abaixo foi executado em 22 de dezembro de 2026 com `npm test` (19 grupos, nenhum com falha), no Chromium.
+Executados em 22 de dezembro de 2026 no Chromium. `npm test` roda 19 grupos e nenhum falhou na versão entregue.
 
 ### Os 14 passos de jogabilidade
 
-Feitos por cliques em um navegador de verdade, em Paraty, Holambra e Veneza. Todos passaram nas três cidades. Números da última execução, em Paraty:
+Feitos por cliques em um navegador de verdade, em Paraty, Holambra e Veneza. Todos passaram nas três cidades, na versão entregue. Números de Paraty:
 
 | Passo | Resultado |
 |---|---|
 | 1. Abrir uma cidade | Paraty, 4.220 prédios |
-| 2. Iniciar a simulação | relógio de 5,1 s para 25,9 s |
-| 3. Humanos caminham sozinhos | 154 de 154 moradores na rua mudaram de lugar |
-| 4. Veículos circulam | 74 de 129 andaram; os outros estavam estacionados |
+| 2. Iniciar a simulação | relógio de 4,8 s para 24,2 s |
+| 3. Humanos caminham sozinhos | 145 de 145 moradores na rua mudaram de lugar |
+| 4. Veículos circulam | 76 de 134 andaram; os outros estavam estacionados ou parados |
 | 5. Iniciar uma invasão | 70 zumbis ativos |
-| 6. Zumbis procuram humanos | até 28 perseguindo ao mesmo tempo |
-| 7. Humanos reagem e fogem | 6 moradores em fuga, abrigo ou evacuação |
-| 8. Ninguém atravessa construções | 3.700 posições conferidas, 0 dentro de parede |
+| 6. Zumbis procuram humanos | até 17 perseguindo ao mesmo tempo (35 em Holambra, 25 em Veneza) |
+| 7. Humanos reagem e fogem | 6 de 6 moradores com um zumbi a menos de 25 m reagiram (3 de 3 em Holambra, 12 de 12 em Veneza) |
+| 8. Ninguém atravessa construções | 4.016 posições conferidas, 0 dentro de parede |
 | 9. Aproximar e afastar | 2.789 m, 49 m, 265 m |
 | 10. Mudar o ângulo | inclinação e giro alterados |
 | 11. Usar recurso de defesa | metralhadora instalada e míssil lançado |
-| 12. Ver as consequências | 88 disparos, 16 hostis eliminados, 10 prédios atingidos, 1 em chamas |
+| 12. Ver as consequências | 32 disparos, 8 hostis eliminados, 12 prédios atingidos |
 | 13. Pausar e retomar | relógio parou e voltou |
 | 14. Salvar, recarregar a página e carregar | estado idêntico |
 
-Na primeira execução os passos 6 e 7 falharam em Holambra e o 8 falhou em Veneza. O motivo dos dois primeiros era o ponto de surgimento, que ficava no meio do mapa e não onde as pessoas moram. O de Veneza era o próprio teste, que contava passagens cobertas reais como parede. Também aumentei o tempo de observação dos passos 6 e 7 e passei a contar moradores diferentes em fuga, em vez de fugas simultâneas.
+O que falhou antes e como foi resolvido:
+
+- **Passo 6, Holambra:** os zumbis surgiam no meio do mapa, longe das casas. Agora surgem no centro povoado, e o teste observa por mais tempo.
+- **Passo 8, Veneza:** o teste contava passagens cobertas reais como parede. Agora elas são contadas à parte.
+- **Passo 7, Holambra:** o teste exigia um número fixo de pessoas fugindo, o que depende de quantas cruzam com zumbis. Medi o comportamento, vi que todos os que cruzavam reagiam, e o critério passou a ser a proporção de quem reage (mínimo de 80%).
 
 ### Regras da simulação
 
 | Verificação | Resultado |
 |---|---|
 | Batidas no trânsito | nenhuma em 2,5 min de cidade calma; em cidades sob ataque, de 2 a 26 |
-| Colisão | 0 violações em 117.264 posições; 0 de 199 carros dentro de prédio |
+| Colisão | 0 violações em 116.805 posições; 0 de 203 carros dentro de prédio |
 | Câmera não influencia | resultado idêntico com câmeras diferentes após 90 s |
 | Fora da tela | 500 de 500 moradores continuam existindo e 319 se deslocaram |
 | Salvamento incremental | 9 de 9 blocos sem mudança não foram regravados |
 | Ponte destruída | a rota passou de 1 para 28 trechos |
-| Evacuação | 227 de 400 saíram em 4 minutos |
+| Evacuação | 221 de 400 saíram em 4 minutos |
 | Incêndio | espalhou-se para 7 prédios e os bombeiros apagaram |
+| Reação ao perigo | 3 de 3 em Holambra, 13 de 13 em Paraty e 28 de 28 em Veneza |
 | Mutação | 5 criaturas mudaram de espécie sem criar nem apagar ninguém |
 | Vitória | partida encerrada com nota e continuada depois |
 | Equipamentos | 525 de 525 com efeito medido |
