@@ -5,7 +5,7 @@ export function h(tag, props, ...kids) {
   for (const k in props || {}) {
     const v = props[k];
     if (v === undefined || v === null || v === false) continue;
-    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    if (k.startsWith('on')) on(el, k.slice(2), v);
     else if (k === 'html') el.innerHTML = v;
     else if (k === 'style') Object.assign(el.style, v);
     else if (k in el && k !== 'list' && k !== 'type' && typeof v !== 'object') el[k] = v;
@@ -13,6 +13,16 @@ export function h(tag, props, ...kids) {
   }
   add(el, kids);
   return el;
+}
+// tratadores ficam guardados no elemento para que morph() possa trocá-los sem recriar nada
+const fire = e => e.currentTarget._h?.[e.type]?.(e);
+function on(el, type, fn) { if (!el._h) el._h = {}; if (!(type in el._h)) el.addEventListener(type, fire); el._h[type] = fn; }
+// atualiza "a" para ficar igual a "b" mexendo só no que mudou: mantém foco, rolagem, seções abertas e cliques em andamento
+export function morph(a, b) {
+  const A = [...a.childNodes], B = [...b.childNodes]; for (let i = 0; i < B.length; i++) {
+    const p = A[i], q = B[i]; if (!p) { a.append(q); continue; } if (p.nodeType !== q.nodeType || p.nodeName !== q.nodeName || p.nodeType === 1 && (p.className !== q.className || p.getAttribute('data-k') !== q.getAttribute('data-k'))) { p.replaceWith(q); continue; } if (p.nodeType === 3) { if (p.data !== q.data) p.data = q.data; continue; } if (p.nodeName === 'CANVAS') continue;
+    for (const t of q.attributes) if (t.name !== 'open' && p.getAttribute(t.name) !== t.value) p.setAttribute(t.name, t.value); for (const t of [...p.attributes]) if (t.name !== 'open' && !q.hasAttribute(t.name)) p.removeAttribute(t.name); for (const k in q._h || {}) on(p, k, q._h[k]); p._v = undefined; morph(p, q);
+  } for (let i = B.length; i < A.length; i++) A[i].remove();
 }
 function add(el, kids) { for (const k of kids) { if (k === null || k === undefined || k === false) continue; if (Array.isArray(k)) add(el, k); else el.append(k.nodeType ? k : String(k)); } }
 // verdadeiro quando o jogo está dentro de outra página (visualização por link): ali o navegador barra downloads e acesso a outros sites

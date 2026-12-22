@@ -3,7 +3,7 @@
 //   plano: passos em sequência separados por ";". Alternativas dentro do passo com "/": se a primeira falhar tenta a próxima (seletor).
 export const FEAT = ['coragem', 'medo', 'inteligencia', 'curiosidade', 'agressividade', 'sociabilidade', 'lealdade', 'sobrevivencia', 'lideranca', 'adaptacao', 'ajuda', 'experiencia',
   'fome', 'sono', 'solidao', 'tedio', 'noite', 'expediente', 'estudante', 'motorista', 'toque', 'ordemabrigo', 'ordemevac', 'emcasa', 'dentro', 'familia', 'famlonge', 'famperto', 'luto', 'ameaca', 'horda', 'colado', 'abrigo', 'zona', 'evac', 'soldado', 'policia', 'machucado', 'infectado', 'vizinhoferido', 'fogo', 'carro', 'armado', 'grupo', 'lider', 'multidao', 'porta', 'barricada', 'predioperto', 'parque', 'agua', 'destroco', 'lembraperigo', 'cansaco', 'bloqueado',
-  'presa', 'presadentro', 'barulho', 'faro', 'soldadoperto', 'isolada', 'bando', 'comandante', 'longeagua', 'recarga', 'vida', 'corpo'];
+  'presa', 'presadentro', 'barulho', 'faro', 'soldadoperto', 'isolada', 'bando', 'comandante', 'longeagua', 'recarga', 'vida', 'corpo', 'sede', 'estresse', 'rastro', 'luz'];
 export const TRAITS = FEAT.slice(0, 12);
 export const DOM = ['rotina', 'alerta', 'panico', 'abrigo', 'evacuacao', 'ferido', 'infectado', 'zumbi', 'espreita', 'alien', 'comando', 'nave', 'tita', 'fera', 'escava', 'voador', 'aquatico', 'fauna'];
 const SRC = `
@@ -137,7 +137,7 @@ zumbi|Perseguir a presa vista|presa*2.2|chase|
 zumbi|Arrebentar a porta|presadentro*1.5+barulho*.1|breach|
 zumbi|Invadir o prédio aberto|presadentro*porta*1.9|enter|
 zumbi|Gritar para chamar a horda|recarga*presa*3|scream;chase|
-zumbi|Seguir o barulho|barulho*1.3|noise|
+zumbi|Seguir o barulho|barulho*1.3|noise;search:4-9|
 zumbi|Seguir a horda|bando*.8|herd:10-20|
 zumbi|Farejar gente nas ruas|faro*.9|sniff|
 zumbi|Comer um corpo|corpo*!vida*1.6|feed:6-10|
@@ -197,12 +197,29 @@ aquatico|Atacar na margem|presa*2-longeagua*.8|chase|
 aquatico|Voltar para a água|longeagua*1.6+!vida*.5|towater|
 aquatico|Rondar a margem|.5|swim|
 aquatico|Espreitar submerso|.35|lurk:10-30|
-aquatico|Invadir a orla|faro*.7-longeagua|sniff|
+aquatico|Invadir a orla|faro*1-longeagua|sniff|
 fauna|Fugir do perigo|ameaca*3|flee:run|
 fauna|Pastar|.5|rest:10-30|
 fauna|Procurar área verde|.35+parque*.1|go:park|
 fauna|Vagar em grupo|.3+grupo*.2|roam|
 fauna|Procurar água|agua*.4|go:agua;rest:6-12|
+rotina|Beber água em casa|sede*1.05+sede*emcasa*.4|in:home:10-22;fx:beber|viver
+rotina|Parar para beber algo|sede*1.1-toque-noite*.3|in:food:8-18;fx:beber|viver
+rotina|Beber água na praça|sede*agua*.75-toque|go:agua;wait:3-8;fx:beber|viver
+rotina|Tirar um cochilo|sono*.8-expediente*.6-noite*.2|in:home:60-120;fx:dormir|viver
+rotina|Espairecer para aliviar a tensão|estresse*1.1-toque-noite*.3|go:park/go:rua;wait:20-40;fx:lazer|viver
+zumbi|Procurar onde viu a presa|rastro*1.7|hunt|
+zumbi|Vasculhar a área|rastro*.6+.2|search:8-14|
+zumbi|Avançar pelas ruas|.42+!faro*.2|migrate|
+zumbi|Ir até a claridade|luz*1.05|tolight;search:6-12|
+espreita|Procurar a presa perdida|rastro*1.6|hunt|
+espreita|Avançar sem ser visto|.34+!faro*.25|migrate|
+espreita|Armar emboscada perto de um abrigo|presadentro*1.1+noite*.3|ambush:20-40|
+fera|Rastrear a presa perdida|rastro*1.7|hunt|
+fera|Explorar o território|.34+!faro*.25|migrate|
+alien|Vasculhar o último contato|rastro*1.2|hunt|
+alien|Avançar para o próximo setor|.42+!faro*.25|migrate|
+aquatico|Procurar a presa na margem|rastro*1.2-longeagua|hunt|
 `;
 const FI = Object.fromEntries(FEAT.map((f, i) => [f, i]));
 export function compile(expr) {

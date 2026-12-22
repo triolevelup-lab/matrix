@@ -106,6 +106,7 @@ export class World {
     const deg = new Int32Array(nn + 1); for (let e = 0; e < ne; e++) { deg[eA[e] + 1]++; deg[eB[e] + 1]++; } for (let i = 0; i < nn; i++) deg[i + 1] += deg[i];
     this.aS = deg; const f = deg.slice(); this.aE = new Int32Array(ne * 2); for (let e = 0; e < ne; e++) { this.aE[f[eA[e]]++] = e; this.aE[f[eB[e]]++] = e; }
     for (let e = 0; e < ne; e++) this.checkEdge(e);
+    this.eF0 = this.eF.slice(); // trechos fechados desde sempre: quem mora aqui já sabe
     this.components(); this.nhash = this.hash2(this.nx, this.ny, nn, 40);
     const mx = new Float32Array(ne), my = new Float32Array(ne); for (let e = 0; e < ne; e++) { mx[e] = (this.nx[eA[e]] + this.nx[eB[e]]) / 2; my[e] = (this.ny[eA[e]] + this.ny[eB[e]]) / 2; } this.ehash = this.hash2(mx, my, ne, 64);
     this.carEdges = []; for (let e = 0; e < ne; e++) if (eC[e] < 7 && eC[e] !== 8 && !(this.eF[e] & 6) && this.carComp && this.carComp[eA[e]] === this.carMain) this.carEdges.push(e);
