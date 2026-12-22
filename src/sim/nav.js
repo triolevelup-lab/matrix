@@ -5,7 +5,7 @@ const WN = 96; // janela da busca local
 export class Nav {
   constructor(w) {
     this.w = w; const n = w.nn; this.gs = new Float32Array(n); this.from = new Int32Array(n); this.stamp = new Int32Array(n); this.sid = 0; this.heap = new Heap();
-    this.fields = { threat: new Float32Array(n).fill(1e9), prey: new Float32Array(n).fill(1e9), safe: new Float32Array(n).fill(1e9) };
+    this.fields = { threat: new Float32Array(n).fill(1e9), prey: new Float32Array(n).fill(1e9), safe: new Float32Array(n).fill(1e9), bus: new Float32Array(n).fill(1e9) };
     this.lg = new Float32Array(WN * WN); this.lf = new Int32Array(WN * WN); this.ls = new Int32Array(WN * WN); this.lid = 0; this.stats = { route: 0, local: 0, field: 0, exp: 0 };
   }
   // ---------- mapa mental: perigos e bloqueios em que UMA pessoa acredita, marcados nos cruzamentos por perto ----------
@@ -30,14 +30,14 @@ export class Nav {
     while (heap.n) { const u = heap.pop(); if (u === b) break; if (done[u] === id) continue; done[u] = id; if (++exp > max) return null; const g = gs[u]; for (let k = aS[u]; k < aS[u + 1]; k++) { const e = aE[k]; if (eF0[e] & 2 || pe[e] === pid && pc[e] > 1e6) continue; const v = eA[e] === u ? eB[e] : eA[e], p = es[e] === pid ? (ps[v] === pid && pen[v] > ep[e] ? pen[v] : ep[e]) : ps[v] === pid ? pen[v] : 0, d = g + eL[e] * (1 + dg * p) + (pe[e] === pid ? pc[e] : 0); if (stamp[v] !== id || d < gs[v] - 1e-3) { stamp[v] = id; gs[v] = d; from[v] = e; heap.push(d + Math.hypot(nx[v] - X, ny[v] - Y), v); } } }
     this.stats.exp += exp; if (stamp[b] !== id) return null; const r = []; for (let u = b; u !== a;) { const e = from[u]; r.push(e); u = eA[e] === u ? eB[e] : eA[e]; if (r.length > 5000) return null; } return r.reverse();
   }
-  // A* na malha; danger pondera trechos perto de ameaças conhecidas
-  route(a, b, car, danger, max = 30000) {
-    const { nx, ny, aS, aE, eA, eB, eL, eF, eC } = this.w, { gs, from, stamp, heap } = this, id = ++this.sid, mask = car ? 4 : 2, T = this.fields.threat; if (a < 0 || b < 0 || (!car && this.w.comp[a] !== this.w.comp[b])) return null; this.stats.route++;
+  // A* na malha; danger pondera trechos perto de ameaças conhecidas; known (opcional) = bloqueios já comunicados: sem ele, vale o estado real
+  route(a, b, car, danger, max = 30000, known = null) {
+    const { nx, ny, aS, aE, eA, eB, eL, eC } = this.w, eF = known ? this.w.eF0 : this.w.eF, { gs, from, stamp, heap } = this, id = ++this.sid, mask = car ? 4 : 2, T = this.fields.threat; if (a < 0 || b < 0 || (!car && this.w.comp[a] !== this.w.comp[b])) return null; this.stats.route++;
     heap.clear(); gs[a] = 0; stamp[a] = id; from[a] = -1; const X = nx[b], Y = ny[b]; heap.push(0, a); let exp = 0; const done = this.done || (this.done = new Int32Array(this.w.nn));
     while (heap.n) {
       const u = heap.pop(); if (u === b) break; if (done[u] === id) continue; done[u] = id; if (++exp > max) return null; const g = gs[u];
       for (let k = aS[u]; k < aS[u + 1]; k++) {
-        const e = aE[k]; if (eF[e] & mask) continue; const v = eA[e] === u ? eB[e] : eA[e]; let c = eL[e]; if (car) c *= eC[e] < 3 ? .6 : eC[e] < 5 ? .8 : eC[e] === 7 ? 2 : 1; if (danger && T[v] < 140) c *= 1 + danger * (140 - T[v]) / 14;
+        const e = aE[k]; if (eF[e] & mask || known !== null && known.has(e)) continue; const v = eA[e] === u ? eB[e] : eA[e]; let c = eL[e]; if (car) c *= eC[e] < 3 ? .6 : eC[e] < 5 ? .8 : eC[e] === 7 ? 2 : 1; if (danger && T[v] < 140) c *= 1 + danger * (140 - T[v]) / 14;
         const d = g + c; if (stamp[v] !== id || d < gs[v] - 1e-3) { stamp[v] = id; gs[v] = d; from[v] = e; heap.push(d + (car ? .6 : 1) * Math.hypot(nx[v] - X, ny[v] - Y), v); }
       }
     }
@@ -75,9 +75,9 @@ export class Nav {
     if (best === S) return null; const r = []; let k = 0; for (let u = best; u !== S; u = lf[u]) r.push(((u / WN | 0) + oy + .5) * cs, (u % WN + ox + .5) * cs); r.reverse(); const o = []; for (; k < r.length; k += 2) if (((k >> 1) & 1) || k + 2 >= r.length) o.push(r[k], r[k + 1]); o.reached = bh < 2.5; return o;
   }
   // campo multi-origem (Dijkstra limitado) usado por muitos agentes ao mesmo tempo
-  field(name, src, maxd, car = false) {
-    const D = this.fields[name], w = this.w, { aS, aE, eA, eB, eL, eF } = w, h = this.heap; D.fill(1e9); h.clear(); this.stats.field++; for (let i = 0; i < src.length; i += 2) if (src[i] >= 0 && src[i + 1] < D[src[i]]) { D[src[i]] = src[i + 1]; h.push(src[i + 1], src[i]); }
-    const mask = car ? 4 : 2; while (h.n) { const u = h.pop(), g = h.topKey; if (g > D[u] + 1e-2 || g > maxd) continue; for (let k = aS[u]; k < aS[u + 1]; k++) { const e = aE[k]; if (eF[e] & mask) continue; const v = eA[e] === u ? eB[e] : eA[e], d = g + eL[e]; if (d < D[v] - 1e-2) { D[v] = d; h.push(d, v); } } }
+  field(name, src, maxd, car = false, known = null) {
+    const D = this.fields[name], w = this.w, { aS, aE, eA, eB, eL } = w, eF = known ? w.eF0 : w.eF, h = this.heap; D.fill(1e9); h.clear(); this.stats.field++; for (let i = 0; i < src.length; i += 2) if (src[i] >= 0 && src[i + 1] < D[src[i]]) { D[src[i]] = src[i + 1]; h.push(src[i + 1], src[i]); }
+    const mask = car ? 4 : 2; while (h.n) { const u = h.pop(), g = h.topKey; if (g > D[u] + 1e-2 || g > maxd) continue; for (let k = aS[u]; k < aS[u + 1]; k++) { const e = aE[k]; if (eF[e] & mask || known !== null && known.has(e)) continue; const v = eA[e] === u ? eB[e] : eA[e], d = g + eL[e]; if (d < D[v] - 1e-2) { D[v] = d; h.push(d, v); } } }
   }
   hop(name, u, up) { const D = this.fields[name], w = this.w; let b = -1, bd = up ? D[u] : D[u]; for (let k = w.aS[u]; k < w.aS[u + 1]; k++) { const e = w.aE[k]; if (w.eF[e] & 2) continue; const v = w.eA[e] === u ? w.eB[e] : w.eA[e]; if (up ? D[v] > bd : D[v] < bd) { bd = D[v]; b = e; } } return b; }
 }

@@ -51,7 +51,7 @@ export class Explain {
     return { dg, al: (al || []).filter(a => a.g !== 'rotina' && a.x !== undefined).slice(0, 6).map((a, k) => [a.x, a.y, k ? 0 : 1]), to: P ? [P.x, P.y] : null };
   }
   explain(i) {
-    const A = this.A, s = SPECIES[A.sp[i]]; return s.grp === 'civil' ? this.explainCiv(i) : s.grp === 'unidade' ? null : this.explainBeast(i, s);
+    const A = this.A, s = SPECIES[A.sp[i]], H = A.ride[i] > 0 ? this.hauls.get(A.ride[i]) : null; if (H && s.grp === 'civil') { const o = this.explainCiv(i); o.act = `A bordo: ${this.haulName(H).toLowerCase()}`; o.next = H.st === 'embarque' ? 'Esperar a partida' : H.goal ? `Descer: ${this.destText(H.goal).toLowerCase()}` : 'Descer na próxima parada'; return o; } return s.grp === 'civil' ? this.explainCiv(i) : s.grp === 'unidade' ? null : this.explainBeast(i, s);
   }
   explainCiv(i) {
     const A = this.A, t = this.t, P = A.pl[i], M = P ? null : this.minds.get(i), al = P ? P.al : M ? M.al : [], a = ACTIONS[A.ac[i]], now = [], mem = [], rel = []; for (let k = i * NMEM; k < i * NMEM + NMEM; k++) if (A.mT[k] && this.sure(k) > .05) { const m = this.memText(i, k); mem.push(m); if (t - m.t < 6 && (A.mS[k] === SRC.VIU || A.mS[k] === SRC.OUVIU) && A.mT[k] !== MEM.SHELTER && A.mT[k] !== MEM.FOOD && A.mT[k] !== MEM.BLOCK) now.push(`${A.mS[k] === SRC.VIU ? 'Vê' : 'Ouviu'} ${/^[A-ZÁÉÍÓÚÂÊÔÃÕÇ]/.test(m.n) && (A.mT[k] === MEM.FAMILY || A.mT[k] === MEM.SICK || A.mT[k] === MEM.HELPED) ? m.n : m.n[0].toLowerCase() + m.n.slice(1)}, a ${mt(Math.hypot(m.x - A.x[i], m.y - A.y[i]))}`); }

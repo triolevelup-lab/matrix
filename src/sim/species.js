@@ -33,6 +33,8 @@ export const SPECIES = [
   S('aviao', 'Avião', 'unidade', 1, 'tropa', 2, { speed: 55, run: 80, hp: 380, sight: 260, int: .8, armor: .2, size: 5, alt: 90, vehicle: 1, color: 0xbfe3ff, desc: 'Aeronave de asa fixa.' }),
   S('drone', 'Drone', 'unidade', 1, 'tropa', 2, { speed: 11, run: 18, hp: 45, sight: 130, int: .6, size: 1.2, alt: 25, vehicle: 1, color: 0x7dffea, desc: 'Aeronave pequena não tripulada.' }),
   S('barco', 'Embarcação', 'unidade', 1, 'tropa', 3, { speed: 8, run: 13, hp: 700, sight: 160, int: .7, armor: .35, size: 4, vehicle: 1, color: 0x59c1c9, desc: 'Opera somente na água.' }),
+  S('capsula', 'Cápsula de fuga', 'unidade', 1, 'tropa', 2, { speed: 0, run: 0, hp: 300, sight: 40, int: .5, armor: .4, size: 2, vehicle: 1, color: 0xf0f4ff, desc: 'Sobe na vertical com poucos passageiros.' }),
+  S('cabine', 'Cabine orbital', 'unidade', 1, 'tropa', 2, { speed: 0, run: 0, hp: 2600, sight: 40, int: .5, armor: .5, size: 6, vehicle: 1, color: 0xbfe3ff, desc: 'Cabine de grande porte que sobe na vertical.' }),
 ];
 export const SP = Object.fromEntries(SPECIES.map((s, i) => [s.key, i]));
 SPECIES.forEach((s, i) => s.i = i);
