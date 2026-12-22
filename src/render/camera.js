@@ -1,11 +1,12 @@
 // Câmera em perspectiva: alvo no chão, distância, inclinação (0 = vista de cima) e rumo. y cresce para o sul.
 import { clamp } from '../sim/util.js';
 export const FOV = .62, CAMS = {
-  estrategica: ['Aérea estratégica', c => ({ d: c.fit * .55, tilt: .02 })], aerea: ['Aérea próxima', () => ({ d: 260, tilt: .12 })], obliqua: ['Oblíqua', () => ({ d: 330, tilt: .92 })], isometrica: ['Isométrica', () => ({ d: 420, tilt: .96, hd: Math.PI / 4 })], lateral: ['Lateral inclinada', () => ({ d: 210, tilt: 1.16 })], bairro: ['Bairro', () => ({ d: 720, tilt: .72 })], regiao: ['Região', c => ({ d: Math.min(c.fit, 2100), tilt: .5 })], territorio: ['Território completo', c => ({ d: c.fit, tilt: 0, x: c.W / 2, y: c.H / 2, hd: 0 })],
+  estrategica: ['Aérea estratégica', c => ({ d: c.fit * .55, tilt: .02 })], aerea: ['Aérea próxima', () => ({ d: 260, tilt: .12 })], obliqua: ['Oblíqua', () => ({ d: 330, tilt: .92 })], isometrica: ['Isométrica', () => ({ d: 420, tilt: .96, hd: Math.PI / 4 })], lateral: ['Lateral inclinada', () => ({ d: 210, tilt: 1.16 })], bairro: ['Bairro', () => ({ d: 720, tilt: .72 })], regiao: ['Região', c => ({ d: Math.min(c.fit, 2100), tilt: .5 })], territorio: ['Território completo', c => c.whole()],
 };
 export class Camera {
   constructor() { this.x = this.y = 0; this.d = 900; this.tilt = .5; this.hd = 0; this.t = { x: 0, y: 0, d: 900, tilt: .5, hd: 0 }; this.w = 800; this.h = 600; this.vp = new Float32Array(16); this.eye = new Float32Array(3); this.shake = 0; this.follow = null; this.W = this.H = 1000; this.fit = 2000; this.top = this.right = 0; }
-  bounds(W, H) { this.W = W; this.H = H; const asp = this.w / this.h; this.fit = Math.max(H, W / asp) / (2 * Math.tan(FOV / 2)) * 1.12; }
+  bounds(W, H) { this.W = W; this.H = H; const asp = this.w / this.h; this.fit = Math.max(H, W / asp) / (2 * Math.tan(FOV / 2)) * 1.3; }
+  whole() { const m = Math.max(this.W / Math.max(120, this.w - this.right - 24), this.H / Math.max(120, this.h - this.top - 24)); return { d: m * this.h / (2 * Math.tan(FOV / 2)), tilt: 0, hd: 0, x: this.W / 2 + this.right / 2 * m, y: this.H / 2 }; } // enquadra a cidade na área livre da tela
   jump(o) { Object.assign(this.t, o); Object.assign(this, o); }
   mode(k) { const o = CAMS[k][1](this); if (o.hd !== undefined) o.hd = this.near(o.hd); Object.assign(this.t, o); this.name = k; if (k === 'territorio' || k === 'estrategica') this.follow = null; }
   near(a) { return this.t.hd + Math.atan2(Math.sin(a - this.t.hd), Math.cos(a - this.t.hd)); }

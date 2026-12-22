@@ -145,7 +145,8 @@ export class World {
       if (k < 0 || (k === 0 && v > .8 && a > 90)) { if (k === 0) k = v > .95 ? 10 : v > .87 ? 1 : 13; else if (u === 5 && a > 120) k = 2; else if (u === 6) k = v < .55 ? 1 : v < .8 ? 10 : 13; else if (a > 3500) k = v < .5 ? 2 : 1; else if (a < 45) k = 0; else k = v < .7 ? 0 : v < .82 ? 1 : v < .89 ? 10 : v < .96 ? 13 : 14; }
       if (k === 1 && v > .55) k = v > .85 ? 14 : 13; this.bcls[i] = k;
     }
-    const need = (k, m, minA) => { let have = 0; for (let i = 0; i < n; i++) if (this.bcls[i] === k) have++; const q = Math.max(1, Math.round(n / m)); let t = 0; while (have < q && t++ < 4000) { const i = r.int(n); if (this.bcls[i] !== k && area[i] > minA && this.bcls[i] !== 3 && this.bcls[i] !== 11 && this.bcls[i] !== 12) { this.bcls[i] = k; have++; } } };
+    const given = i => c.bc[i] >= 0; // mapas minúsculos: respeita o uso escolhido e mantém ao menos metade como moradia
+    const need = (k, m, minA) => { if (n < 60 && this.bcls.reduce((a, c) => a + (c === 0), 0) <= Math.ceil(n / 2)) return; let have = 0; for (let i = 0; i < n; i++) if (this.bcls[i] === k) have++; const q = Math.max(1, Math.round(n / m)); let t = 0; while (have < q && t++ < 4000) { const i = r.int(n); if (this.bcls[i] !== k && (n >= 60 || !given(i)) && area[i] > minA && this.bcls[i] !== 3 && this.bcls[i] !== 11 && this.bcls[i] !== 12) { this.bcls[i] = k; have++; } } };
     need(3, 6000, Math.min(200, W / 12)); need(11, 3500, 80); need(12, 4500, 80); need(4, 900, 100); need(13, 60, 40); need(14, 120, 40);
     for (let i = 0; i < n; i++) this.byCls[this.bcls[i]].push(i);
     this.clsHash = this.byCls.map(l => { const X = Float32Array.from(l, i => this.bx[i]), Y = Float32Array.from(l, i => this.by[i]), h = this.hash2(X, Y, l.length, 160); h.map = l; return h; });

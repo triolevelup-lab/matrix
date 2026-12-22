@@ -15,6 +15,7 @@ export function h(tag, props, ...kids) {
   return el;
 }
 function add(el, kids) { for (const k of kids) { if (k === null || k === undefined || k === false) continue; if (Array.isArray(k)) add(el, k); else el.append(k.nodeType ? k : String(k)); } }
+export const more = (el, ...kids) => add(el, kids);
 export const clear = (el, ...kids) => { el.replaceChildren(); add(el, kids); return el; };
 export const num = n => Math.round(n).toLocaleString('pt-BR');
 export const pct = v => Math.round(v * 100) + '%';

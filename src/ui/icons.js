@@ -42,6 +42,7 @@ export function drawIcon(g, e, s) {
     case 'ponte': W([4, 42, 60, 42], 5, hull); for (let k = 0; k < 6; k++) W([8 + k * 9.600, 42, 8 + k * 9.600, 34 - rnd(1) * 6], 1.800, lt); W([8, 34 - rnd(1) * 6, 56, 34 - rnd(1) * 6], 1.800, lt); W([4, 52, 14, 49, 24, 52, 34, 49, 44, 52, 54, 49, 60, 52], 2.500, '#58b4ea'); break;
     case 'clima': C(22, 26, 10, lt); C(34, 21, 12, '#b9c4c8'); C(45, 28, 8, lt); R(16, 26, 36, 10, '#a5b1b6', 5); for (let k = 0; k < 5; k++) W([19 + k * 7, 40, 16 + k * 7, 50 + (k % 2) * 4], 2.200, a); if (x.dark) C(48, 12, 6, '#f3d98a'); break;
   }
+  if (['suprimento', 'evac', 'ponte', 'clima', 'zona', 'medico', 'reparo', 'limpeza', 'vacina', 'pesquisa', 'isca', 'barreira', 'sensor', 'alerta'].includes(e.kind)) { const n = 1 + e.id % 5, w = 3 + L(e.cost, 4) * 10; for (let k = 0; k < n; k++) R(60 - w - k * 1.500, 60 - k * 3.200, w, 1.900, a, 0); }
   if (x.silent) O(8, 56, 3, 1.500, '#8fa0a5'); g.fillStyle = a; for (let k = 0; k < e.tier; k++) g.fillRect(3 + k * 4.500, 3, 3, 3);
   g.restore();
 }

@@ -21,6 +21,8 @@ function guess(cl) {
   // rua: traço fino e conectado; prédio: muitas manchas compactas; terreno: mancha grande e espessa
   for (const c of rest) { const thin = 1 / (1 + c.thick * .5), sat = Math.hypot(c.lab[1], c.lab[2]); c.road = c.span * 1.6 + thin * .5 - sat * .012 - (c.share > .55 ? 1 : 0) - (c.share < .02 ? .6 : 0); c.bld = (1 - c.span) * 1.2 + Math.min(1, c.thick / 4) * .5 - (c.share < .01 ? .8 : 0) - (c.share > .6 ? .6 : 0); }
   const by = rest.slice().sort((a, b) => b.road - a.road), rd = by[0]; for (const c of rest) c.kind = 'predio'; rd.kind = 'rua'; for (const c of rest) if (c !== rd) { const d = Math.hypot(c.lab[0] - rd.lab[0], c.lab[1] - rd.lab[1], c.lab[2] - rd.lab[2]); if (d < 9 && c.thick < rd.thick * 1.6) c.kind = 'rua'; else if (c.share > .1 && c.span > .45 && c.thick > rd.thick * .7) c.kind = 'terreno'; else if (c.share < .006) c.kind = 'terreno'; }
+  // o fundo do mapa costuma ser a maior área; os prédios são as manchas menores dentro dele
+  const cand = rest.filter(c => c.kind === 'predio').sort((a, b) => b.share - a.share); if (cand.length > 1 && cand[0].share > .22 && cand.slice(1).reduce((t, c) => t + c.share, 0) > .02) cand[0].kind = 'terreno';
 }
 // ---------- operações em máscaras ----------
 export function dist(m, W, H) { // distância aproximada até fora da máscara (chanfro 3-4)

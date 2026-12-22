@@ -1,0 +1,8 @@
+// Apoio aos testes no navegador: abre o jogo como um jogador abriria (arquivo local) e guarda erros.
+import { createRequire } from 'module'; import path from 'path'; import { fileURLToPath } from 'url'; import fs from 'fs';
+const { chromium } = createRequire(import.meta.url)('playwright'), root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+export async function open({ w = 1280, h = 760, touch = false, out } = {}) {
+  if (out) fs.mkdirSync(out, { recursive: true }); const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch }), p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 200)); }); let bad = 0;
+  const T = { b, p, ctx, errs, ok: (t, v, d = '') => { if (!v) bad++; console.log(`${v ? 'ok   ' : 'FALHA'} ${t}${d !== '' ? ' — ' + d : ''}`); }, ev: (f, a) => p.evaluate(f, a), wait: ms => p.waitForTimeout(ms), shot: async t => { if (out) await p.screenshot({ path: `${out}/${t}.png` }); }, until: (f, ms = 20000, a) => p.waitForFunction(f, a, { timeout: ms }).then(() => 1, () => 0), playing: () => T.until(() => ZAR.playing && ZAR.st, 40000), close: async () => { T.ok('sem erros no navegador', !errs.length, errs.slice(0, 3).join(' | ')); await b.close(); return bad; } };
+  p.setDefaultTimeout(15000); await p.goto('file://' + root + '/index.html'); await T.until(() => window.ZAR?.view.city); return T;
+}
