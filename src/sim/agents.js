@@ -12,6 +12,8 @@ export const TAU = [1, 420, 2400, 2400, 700, 900, 900, 1800, 6000, 110, 260, 600
 export const SRC = { NADA: 0, VIU: 1, OUVIU: 2, CONTARAM: 3, OFICIAL: 4, TELEFONE: 5, DEDUZIU: 6 };
 export const SRC_NAME = ['', 'viu', 'ouviu', 'contaram', 'aviso oficial', 'por telefone', 'deduziu'];
 const PERSON = new Set([MEM.PREY, MEM.FAMILY, MEM.HELPED, MEM.LEFT, MEM.SICK, MEM.LOSS]), PLACE = new Set([MEM.INVADED, MEM.NEST, MEM.CAR, MEM.BLOCK]); // lembranças que se referem a alguém ou a algo, não só a um ponto
+// tipo de ordem oficial, guardado em mN: geral (sirene, abrigo) ou dirigida à pessoa para que saia da cidade
+export const ORD = { GERAL: 1, SAIR: 2 };
 export const REL = { NONE: 0, FAMILIA: 1, AMIGO: 2, VIZINHO: 3, COLEGA: 4, AJUDOU: 5, ABANDONOU: 6, AGREDIU: 7, GRUPO: 8 };
 export const REL_NAME = ['', 'Família', 'Amizade', 'Vizinhança', 'Trabalho', 'Ajudou', 'Abandonou', 'Agrediu', 'Mesmo grupo'];
 export const NMEM = 16, NREL = 8;
