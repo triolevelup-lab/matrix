@@ -4,10 +4,11 @@ import { icon } from './icons.js';
 import { CATALOG } from '../sim/catalog.js';
 import { FLEET, PRI } from '../sim/fleet.js';
 import { VT } from '../sim/vehicles.js';
+import { health } from './health.js';
 
 export const tap = () => matchMedia('(pointer: coarse)').matches ? 'toque' : 'clique';
 export const kv = l => h('dl.kv', {}, l.filter(x => x && x[1] !== '' && x[1] !== undefined && x[1] !== null).map(([a, b]) => [h('dt', {}, a), h('dd', {}, b)]));
-const plu = (n, a, b) => `${num(n)} ${n === 1 ? a : b}`, CR = { helicoptero: ['helicóptero', 'helicópteros'], aviao: ['avião', 'aviões'], barco: ['barco', 'barcos'], capsula: ['cápsula', 'cápsulas'], cabine: ['cabine', 'cabines'] };
+export const plu = (n, a, b) => `${num(n)} ${n === 1 ? a : b}`, CR = { helicoptero: ['helicóptero', 'helicópteros'], aviao: ['avião', 'aviões'], barco: ['barco', 'barcos'], capsula: ['cápsula', 'cápsulas'], cabine: ['cabine', 'cabines'] };
 // lugares ocupados
 export const seats = (n, cap) => h('span.seats', { title: `${n} de ${cap} lugares ocupados` }, h('i', {}, h('b', { style: { width: Math.round(100 * Math.min(1, n / Math.max(1, cap))) + '%' } })), h('em', {}, `${n}/${cap}`));
 export function fleetText(e) { const T = FLEET[e.name]; if (!T) return ''; if (T.m === 'portal') return 'Leva quem estiver junto ao portal em intervalos regulares'; const n = T.n, s = T.seats || VT[T.ty][5] * (1 + (T.tow || 0)), N = T.sp ? CR[T.sp][n > 1 ? 1 : 0] : T.tow ? 'trem' : { Ônibus: 'ônibus', Van: 'vans', Caminhão: 'caminhões', 'Ônibus blindado': 'ônibus blindados', 'Caminhão militar': 'caminhões militares' }[VT[T.ty][0]] || VT[T.ty][0].toLowerCase(); return `${n} ${N}, ${s} lugares${n > 1 ? ' cada' : ''}`; }
@@ -27,7 +28,7 @@ export function lineBox(g, L) {
     h('div.row', {}, L.sq || L.m === 'portal' ? null : h('button.btn.small', { disabled: !L.fleet.some(H => H.s === 'embarque' && H.pax), title: 'Fecha as portas e parte com quem já entrou', onclick: async () => { const r = await set('go'); if (r.ok) toast('O veículo vai partir com quem já embarcou', 'ok'); } }, 'Partir agora'), h('button.btn.small', { 'aria-pressed': String(!!L.hold), onclick: () => set('hold', L.hold ? 0 : 1) }, L.hold ? 'Retomar' : 'Suspender'), h('button.btn.small', { title: 'Pede que os moradores de uma região venham para este ponto', onclick: () => g.setTool({ kind: 'call', id: L.id, drag: true, text: 'Arraste do centro até a borda da região que deve vir para este ponto' }) }, 'Convocar região')),
     L.fleet.length ? h('ul.fleet', {}, L.fleet.map(H => h('li', { 'data-k': H.id }, h('div', {}, h('span', {}, H.n), h('small', {}, H.st + (H.to ? ': ' + H.to.toLowerCase().replace(/^fora/, 'fora') : ''))), seats(H.pax, H.cap), H.s === 'fora' ? h('span') : h('button.link', { onclick: () => watch(g, H) }, 'Ver')))) : null];
 }
-const zoneName = (g, z, i) => { const r = typeof z.id === 'string' ? g.scn?.regions?.[+z.id.slice(1)]?.name : ''; return r || `${CATALOG[z.eq]?.name || 'Área segura'} ${i + 1}`; };
+export const zoneName = (g, z, i) => { const r = typeof z.id === 'string' ? g.scn?.regions?.[+z.id.slice(1)]?.name : ''; return r || `${CATALOG[z.eq]?.name || 'Área segura'} ${i + 1}`; };
 
 // seção Transporte da aba
 export function transport(g, hud, s) {
@@ -39,7 +40,7 @@ export function transport(g, hud, s) {
     car.length ? h('section', { 'data-k': 'tropas' }, h('h3', {}, 'Transporte de tropas e resgate'), h('ul.fleet', {}, car.map(q => h('li', { 'data-k': q.id }, h('div', {}, h('span', {}, q.name), h('small', {}, q.h.st)), seats(q.h.pax, q.h.cap), h('button.link', { onclick: () => { g.selectSquad(q.id); g.goto(q.ax, q.ay, 220); } }, 'Ver'))))) : null];
 }
 
-export const SECTIONS = [['tra', 'Transporte', transport]];
+export const SECTIONS = [['tra', 'Transporte', transport], ['sau', 'Saúde', health]];
 export function cityTab(g, hud, s) {
   if (!s) return; const sec = SECTIONS.find(x => x[0] === hud.sec) || SECTIONS[0], box = h('div.city', {}, SECTIONS.length > 1 ? h('div.seg.wide', { role: 'radiogroup', 'aria-label': 'Assunto' }, SECTIONS.map(([k, n]) => h('button', { role: 'radio', 'aria-checked': String(k === sec[0]), onclick: () => { hud.sec = k; clear(hud.body); cityTab(g, hud, g.st); } }, n))) : null, h('div', { 'data-k': sec[0] }, sec[2](g, hud, s))), old = hud.body.firstElementChild;
   if (old?.className === 'city') morph(old, box); else clear(hud.body, box);

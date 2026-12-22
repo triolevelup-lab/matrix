@@ -148,3 +148,4 @@ input[type="file"]::file-selector-button { background: var(--raise); color: var(
   .menu nav { overflow-y: auto; } .menu nav > button { padding-block: 7px; font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.seg > * + * { margin-top: 0 !important; } .chips { display: flex; flex-wrap: wrap; gap: 6px; } .fleet li .btn.small { white-space: nowrap; } .row.iso { align-items: center; } .row.iso > span:first-child { font-size: 14px; color: var(--soft); }

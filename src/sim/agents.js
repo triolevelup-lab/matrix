@@ -17,9 +17,9 @@ export const ORD = { GERAL: 1, SAIR: 2 };
 export const REL = { NONE: 0, FAMILIA: 1, AMIGO: 2, VIZINHO: 3, COLEGA: 4, AJUDOU: 5, ABANDONOU: 6, AGREDIU: 7, GRUPO: 8 };
 export const REL_NAME = ['', 'Família', 'Amizade', 'Vizinhança', 'Trabalho', 'Ajudou', 'Abandonou', 'Agrediu', 'Mesmo grupo'];
 export const NMEM = 16, NREL = 8;
-const F32 = ['x', 'y', 'z', 'vx', 'vy', 'hd', 'hp', 'mhp', 'hun', 'fat', 'soc', 'fun', 'fear', 'grief', 'inf', 'think', 'stT', 'seen', 'tx', 'ty', 'cd', 'cd2', 'burn', 'slow', 'stun', 'poison', 'conf', 'off', 'stuck', 'air', 'near', 'thi', 'sle', 'pain', 'str', 'sev', 'dt0', 'told'];
-const I32 = ['inb', 'home', 'work', 'fam', 'lead', 'tgt', 'tb', 'sq', 'veh', 'ammo', 'shelter', 'mate', 'last', 'uid', 'sus', 'bk', 'lastN', 'ride'];
-const U8 = ['alive', 'sp', 'fac', 'st', 'step', 'alt', 'prof', 'arm', 'flags', 'kills', 'ini', 'cnt', 'gL', 'gM', 'rer', 'rp', 'age', 'why', 'qn'];
+const F32 = ['x', 'y', 'z', 'vx', 'vy', 'hd', 'hp', 'mhp', 'hun', 'fat', 'soc', 'fun', 'fear', 'grief', 'inf', 'think', 'stT', 'seen', 'tx', 'ty', 'cd', 'cd2', 'burn', 'slow', 'stun', 'poison', 'conf', 'off', 'stuck', 'air', 'near', 'thi', 'sle', 'pain', 'str', 'sev', 'dt0', 'told', 'inf0', 'medT'];
+const I32 = ['inb', 'home', 'work', 'fam', 'lead', 'tgt', 'tb', 'sq', 'veh', 'ammo', 'shelter', 'mate', 'last', 'uid', 'sus', 'bk', 'lastN', 'ride', 'iso'];
+const U8 = ['alive', 'sp', 'fac', 'st', 'step', 'alt', 'prof', 'arm', 'flags', 'kills', 'ini', 'cnt', 'gL', 'gM', 'rer', 'rp', 'age', 'why', 'qn', 'isk', 'med'];
 const MF = ['mX', 'mY', 'mW', 'mAt'], MI = ['mR', 'mB'], MU = ['mT', 'mS', 'mN'], RI = ['rI', 'rU'], RU = ['rK'];
 // quantas posições cada campo ocupa por entidade (1 quando não aparece aqui)
 export const SLOTS = { per: 12, ...Object.fromEntries([...MF, ...MI, ...MU].map(k => [k, NMEM])), ...Object.fromEntries([...RI, ...RU, 'rT'].map(k => [k, NREL])) };
@@ -27,7 +27,7 @@ export const SAVE_KEYS = [...F32, ...I32, ...U8, 'ac', 'eq', 'per', ...MU, ...MF
 export class Agents {
   constructor(cap) {
     this.cap = cap; for (const k of F32) this[k] = new Float32Array(cap); for (const k of I32) this[k] = new Int32Array(cap).fill(-1); for (const k of U8) this[k] = new Uint8Array(cap);
-    this.ride.fill(0); this.ac = new Int16Array(cap).fill(-1); this.eq = new Int16Array(cap).fill(-1); this.per = new Uint8Array(cap * 12);
+    this.ride.fill(0); this.iso.fill(0); this.ac = new Int16Array(cap).fill(-1); this.eq = new Int16Array(cap).fill(-1); this.per = new Uint8Array(cap * 12);
     for (const k of MU) this[k] = new Uint8Array(cap * NMEM); for (const k of MF) this[k] = new Float32Array(cap * NMEM); for (const k of MI) this[k] = new Int32Array(cap * NMEM).fill(-1);
     for (const k of RI) this[k] = new Int32Array(cap * NREL).fill(-1); this.rK = new Uint8Array(cap * NREL); this.rT = new Float32Array(cap * NREL);
     this.pl = new Array(cap).fill(null); this.cz = new Array(cap).fill(null); // plano em andamento e motivo pendente
@@ -40,7 +40,7 @@ export class Population { // operações de vida, morte, transformação e ocupa
   spawn(sp, x, y, o = {}) {
     const A = this.A, i = A.free.pop(); if (i === undefined) { this.stats.capHit++; return -1; } const s = SPECIES[sp], r = this.rng; A.n++; if (i >= A.hi) A.hi = i + 1;
     A.alive[i] = 1; A.sp[i] = sp; A.fac[i] = s.fac; A.x[i] = x; A.y[i] = y; A.z[i] = s.alt || 0; A.vx[i] = A.vy[i] = 0; A.hd[i] = r.next() * 6.28; A.mhp[i] = A.hp[i] = s.hp * r.range(.85, 1.15);
-    for (const k of ['fear', 'grief', 'inf', 'burn', 'slow', 'stun', 'poison', 'conf', 'stuck', 'cd', 'cd2', 'seen', 'stT', 'near', 'thi', 'sle', 'pain', 'str', 'sev', 'dt0', 'gL', 'gM', 'rer', 'rp', 'age', 'why', 'bk', 'ride', 'qn']) A[k][i] = 0; A.told[i] = -99; for (const k of ['inb', 'home', 'work', 'fam', 'lead', 'tgt', 'tb', 'sq', 'veh', 'ammo', 'shelter', 'mate', 'last', 'sus']) A[k][i] = -1; A.uid[i] = ++this.people; A.lastN[i] = this.noiseId; A.pl[i] = A.cz[i] = null;
+    for (const k of ['fear', 'grief', 'inf', 'burn', 'slow', 'stun', 'poison', 'conf', 'stuck', 'cd', 'cd2', 'seen', 'stT', 'near', 'thi', 'sle', 'pain', 'str', 'sev', 'dt0', 'gL', 'gM', 'rer', 'rp', 'age', 'why', 'bk', 'ride', 'qn', 'inf0', 'medT', 'iso', 'isk', 'med']) A[k][i] = 0; A.told[i] = -99; for (const k of ['inb', 'home', 'work', 'fam', 'lead', 'tgt', 'tb', 'sq', 'veh', 'ammo', 'shelter', 'mate', 'last', 'sus']) A[k][i] = -1; A.uid[i] = ++this.people; A.lastN[i] = this.noiseId; A.pl[i] = A.cz[i] = null;
     A.hun[i] = r.next() * .6; A.fat[i] = r.next() * .5; A.soc[i] = r.next() * .6; A.fun[i] = r.next() * .6; A.st[i] = s.grp === 'civil' ? ST.ROT : s.grp === 'unidade' ? ST.UNIT : ST.CRE; A.prof[i] = A.arm[i] = A.flags[i] = A.kills[i] = A.ini[i] = A.step[i] = A.alt[i] = A.cnt[i] = 0; A.ac[i] = -1; A.eq[i] = -1; A.path[i] = null; A.pi[i] = 0; A.think[i] = this.t + r.next() * 2; A.off[i] = (r.next() < .5 ? -1 : 1) * r.range(.8, 1.15);
     for (let k = 0; k < 12; k++) A.per[i * 12 + k] = clamp((r.next() + r.next() + r.next()) / 3 * 1.5 - .25, 0, 1) * 255; if (s.int) A.per[i * 12 + 2] = clamp(A.per[i * 12 + 2] * .5 + s.int * 127, 0, 255);
     A.mT.fill(0, i * NMEM, i * NMEM + NMEM); A.rK.fill(0, i * NREL, i * NREL + NREL); if (s.grp === 'civil') this.temper(i); A.air[i] = s.mv === MV.FLY ? 1 : 0; Object.entries(o).forEach(([k, v]) => { A[k][i] = v; }); this.count[sp]++; this.facN[A.fac[i]]++; return i;
@@ -59,9 +59,9 @@ export class Population { // operações de vida, morte, transformação e ocupa
     this.release(i);
   }
   turn(i, sp) { // humano -> zumbi, preservando lugar, prédio e identidade da entidade
-    this.farewell(i, 'virou'); const A = this.A, r = this.rng.next(), n = sp ?? (r < .62 ? SP.errante : r < .87 ? SP.corredor : r < .92 ? SP.gritador : r < .965 ? SP.bruto : SP.espreitador); if (A.veh[i] >= 0) this.veh.ejectDriver(i); if (A.ride[i] < 0) A.ride[i] = 0; this.count[A.sp[i]]--; this.facN[A.fac[i]]--; const f = this.famM.get(A.fam[i]); if (f) { const k = f.indexOf(i); if (k >= 0) f.splice(k, 1); }
+    this.outbreak(i); this.farewell(i, 'virou'); const A = this.A, r = this.rng.next(), n = sp ?? (r < .62 ? SP.errante : r < .87 ? SP.corredor : r < .92 ? SP.gritador : r < .965 ? SP.bruto : SP.espreitador); if (A.veh[i] >= 0) this.veh.ejectDriver(i); if (A.ride[i] < 0) A.ride[i] = 0; this.count[A.sp[i]]--; this.facN[A.fac[i]]--; const f = this.famM.get(A.fam[i]); if (f) { const k = f.indexOf(i); if (k >= 0) f.splice(k, 1); }
     if (A.sq[i] >= 0) { const q = this.squads.get(A.sq[i]); if (q) q.m.splice(q.m.indexOf(i), 1); A.sq[i] = -1; }
-    A.sp[i] = n; A.fac[i] = FAC.ZOMBIE; this.count[n]++; this.facN[FAC.ZOMBIE]++; A.st[i] = ST.CRE; A.pl[i] = A.cz[i] = null; A.rp[i] = 0; A.flags[i] = 0; A.age[i] = 0; A.mhp[i] = A.hp[i] = SPECIES[n].hp; A.inf[i] = 0; A.ac[i] = -1; A.path[i] = null; A.tgt[i] = -1; A.think[i] = this.t + 1.5; A.stun[i] = this.t + 1.2; A.lead[i] = -1; A.eq[i] = -1; A.arm[i] = 0; this.stats.turned++; this.lastTurn = this.t;
+    A.sp[i] = n; A.fac[i] = FAC.ZOMBIE; this.count[n]++; this.facN[FAC.ZOMBIE]++; A.st[i] = ST.CRE; A.pl[i] = A.cz[i] = null; A.rp[i] = 0; A.flags[i] = 0; A.age[i] = 0; A.mhp[i] = A.hp[i] = SPECIES[n].hp; A.inf[i] = A.inf0[i] = A.isk[i] = A.med[i] = A.iso[i] = A.medT[i] = 0; A.ac[i] = -1; A.path[i] = null; A.tgt[i] = -1; A.think[i] = this.t + 1.5; A.stun[i] = this.t + 1.2; A.lead[i] = -1; A.eq[i] = -1; A.arm[i] = 0; this.stats.turned++; this.lastTurn = this.t;
     if (A.inb[i] >= 0) this.hostB.add(A.inb[i]); if (A.ride[i] > 0) this.turnAboard(i); else this.ev({ t: 'virou', x: A.x[i], y: A.y[i] });
   }
   enter(i, b) { const A = this.A; if (A.inb[i] === b) return true; if (A.inb[i] >= 0) this.leave(i); let l = this.occ.get(b); if (!l) this.occ.set(b, l = []); if (l.length >= this.w.bcap[b] || this.w.bst[b] >= 2) return false; l.push(i); A.inb[i] = b; A.vx[i] = A.vy[i] = 0; A.path[i] = null; if (this.w.bdoorOk[b] > 0) { A.x[i] = this.w.bdx[b]; A.y[i] = this.w.bdy[b]; } if (A.fac[i] > 1) this.hostB.add(b); return true; }

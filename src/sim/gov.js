@@ -4,7 +4,7 @@ export const POLICIES = {
   abrigo: ['Ordem de abrigo', 'Quem sente perigo procura abrigo e zonas seguras e permanece lá.'],
   evacuar: ['Evacuação geral', 'Moradores alcançados pelo aviso vão aos pontos de evacuação ou às saídas da cidade.'],
   marcial: ['Lei marcial', 'Equipamentos 15% mais baratos e prontos na metade do tempo. Aprovação cai continuamente.'],
-  quarentena: ['Quarentena da cidade', 'Fecha as saídas e barra infectados na evacuação.'],
+  quarentena: ['Quarentena da cidade', 'Fecha as saídas e impede o embarque de casos suspeitos ou confirmados.'],
   fogo: ['Fogo restrito', 'Armas de área automáticas não disparam com civis na zona de impacto.'],
 };
 export const RESEARCH = [
