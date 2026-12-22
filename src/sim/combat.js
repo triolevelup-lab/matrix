@@ -6,7 +6,7 @@ import { clamp } from './util.js';
 const ARM = { bala: 1, corte: .8, explosivo: .6, impacto: .5, corpo: .5, fogo: .3, laser: .25, plasma: .2, eletrico: .1, gelo: .2, sonico: 0, gas: 0, acido: -.3, bio: 0, emp: 0, agua: 1, gravidade: 0 };
 const BM = { explosivo: 1, impacto: 1, plasma: .9, gravidade: .8, acido: .5, laser: .35, fogo: .12, sonico: .35, corte: .15, bala: .05, eletrico: .05 };
 export class Combat {
-  initCombat() { this.haz = []; this.noises = []; this.debris = []; this.doorHit = new Map(); this.sos = []; const w = this.w; this.sw = Math.ceil(w.W / 64) + 1; this.sh = Math.ceil(w.H / 64) + 1; this.smoke = new Float32Array(this.sw * this.sh); this.burning = new Set(); this.scars = []; this.deadBridges = []; }
+  initCombat() { this.booms = []; this.haz = []; this.noises = []; this.debris = []; this.doorHit = new Map(); this.sos = []; const w = this.w; this.sw = Math.ceil(w.W / 64) + 1; this.sh = Math.ceil(w.H / 64) + 1; this.smoke = new Float32Array(this.sw * this.sh); this.burning = new Set(); this.scars = []; this.deadBridges = []; }
   noise(x, y, r, pack = 0) { this.noises.push({ x, y, r, t: this.t, pack }); if (this.noises.length > 48) this.noises.shift(); }
   hearNoise(i, civ = 0) { const A = this.A, h = SPECIES[A.sp[i]].hear / 100; let b = null, bd = 1e9; for (let k = this.noises.length - 1; k >= 0; k--) { const z = this.noises[k]; if (this.t - z.t > (civ ? 3 : 12)) break; const R = z.r * h * (civ ? 1.2 : 1), d = Math.hypot(z.x - A.x[i], z.y - A.y[i]); if (d < R && d > 6 && d < bd) { bd = d; b = z; } } return b; }
   vis(x, y) { const s = this.smoke[(y / 64 | 0) * this.sw + (x / 64 | 0)] || 0; return s > .05 ? 1 / (1 + s * 1.5) : 1; }

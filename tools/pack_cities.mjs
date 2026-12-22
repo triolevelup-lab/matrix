@@ -1,0 +1,5 @@
+// Empacota os JSON convertidos (tools/build_city.py) em scripts que funcionam até por file://
+import fs from 'fs'; import zlib from 'zlib'; import path from 'path';
+const [, , src, out = 'dist/cities'] = process.argv; if (!src) throw new Error('uso: node tools/pack_cities.mjs <pasta-dos-json>'); fs.mkdirSync(out, { recursive: true }); const meta = JSON.parse(fs.readFileSync('tools/cities.json')), idx = []; let tot = 0;
+for (const m of meta) { const c = JSON.parse(fs.readFileSync(path.join(src, m.id + '.json'))), z = zlib.gzipSync(JSON.stringify(c), { level: 9 }).toString('base64'); fs.writeFileSync(path.join(out, m.id + '.js'), `ZAR_CITY('${m.id}','${z}');\n`); tot += z.length; idx.push({ id: m.id, name: c.name, country: c.country, size: c.size, env: c.env, w: c.w, h: c.h, pop: c.pop, econ: c.econ, lat: c.lat, lon: c.lon, b: c.bg.length, r: c.r.length }); }
+fs.writeFileSync(path.join(out, 'index.js'), `ZAR_INDEX(${JSON.stringify(idx)});\n`); console.log(idx.length, 'cidades,', (tot / 1e6).toFixed(1), 'MB');

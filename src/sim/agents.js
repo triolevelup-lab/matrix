@@ -38,7 +38,7 @@ export class Population { // operações de vida, morte, transformação e ocupa
       this.stats.dead++; this.stats.causes[cause] = (this.stats.causes[cause] || 0) + 1; if (A.inf[i] > 0 && !s.immune) { this.turn(i); this.stats.dead--; this.stats.causes[cause]--; return; }
       const f = this.famM.get(A.fam[i]); if (f) for (const j of f) if (j !== i) { A.grief[j] = 1; this.remember(j, MEM.LOSS, x, y, 1); }
     } else if (s.grp === 'hostil') { this.stats.killed++; this.stats.bySp[A.sp[i]] = (this.stats.bySp[A.sp[i]] || 0) + 1; this.gov.money += 1.5 + s.hp / 90; } else if (s.grp === 'unidade') this.stats.unitsLost++;
-    if (inb < 0) { this.corpses.push({ x, y, t: this.t, sp: A.sp[i] }); if (this.corpses.length > 700) this.corpses.shift(); this.ev({ t: 'morte', x, y, sp: A.sp[i], s: s.size }); if (s.size >= 4) this.explode(x, y, s.size * 1.5, 40, 'explosivo', { quiet: 1 }); }
+    if (inb < 0) { this.corpses.push({ x, y, t: this.t, sp: A.sp[i] }); if (this.corpses.length > 700) this.corpses.shift(); this.ev({ t: 'morte', x, y, sp: A.sp[i], s: s.size }); if (s.size >= 4) this.booms.push([x, y, s.size * 1.5]); }
     this.release(i);
   }
   turn(i, sp) { // humano -> zumbi, preservando lugar, prédio e identidade da entidade

@@ -48,7 +48,7 @@ export class World {
     this.g = new Uint8Array(gw * gh); this.gb = new Int32Array(gw * gh).fill(-1); this.dirtyCells = 0;
     this.rng = new RNG(hashStr(city.id));
     for (const w of city.wa) this.fillRings(w.slice(1).map(a => decodeRing(a, q)), c => { this.g[c] |= F.WATER; });
-    this.initBuildings(); this.initRoads(); this.classify(); this.trees = genTrees(city); this.treeSt = new Uint8Array(this.trees.length >> 1);
+    this.initBuildings(); this.initRoads(); this.initAccess(); this.classify(); this.trees = genTrees(city); this.treeSt = new Uint8Array(this.trees.length >> 1);
     this.initTreeHash(); this.initTerrain(); this.buildMs = Date.now() - t0;
   }
   cell(x, y) { const cx = clamp(x / this.cs | 0, 0, this.gw - 1), cy = clamp(y / this.cs | 0, 0, this.gh - 1); return cy * this.gw + cx; }
@@ -135,7 +135,7 @@ export class World {
     const lab = (mask) => { const c = new Int32Array(this.nn).fill(-1), sz = []; const st = []; for (let s = 0; s < this.nn; s++) { if (c[s] >= 0) continue; const id = sz.length; let n = 0; c[s] = id; st.push(s); while (st.length) { const u = st.pop(); n++; for (let k = this.aS[u]; k < this.aS[u + 1]; k++) { const e = this.aE[k]; if (this.eF[e] & mask) continue; const v = this.eA[e] === u ? this.eB[e] : this.eA[e]; if (c[v] < 0) { c[v] = id; st.push(v); } } } sz.push(n); } let m = 0; sz.forEach((v, i) => { if (v > sz[m]) m = i; }); return [c, m, sz]; };
     let sz; [this.comp, this.mainComp, sz] = lab(2); this.okc = Uint8Array.from(sz, n => n >= 40 || n === Math.max(...sz.slice(0, 50)) ? 1 : 0); this.okc[this.mainComp] = 1; [this.carComp, this.carMain] = lab(4);
   }
-  revalidate(x, y, r) { const l = []; this.near(this.ehash, x, y, r + 40, e => { this.checkEdge(e); l.push(e); }); this.compDirty = true; return l; }
+  revalidate(x, y, r) { const l = []; this.near(this.ehash, x, y, r + 40, e => { this.checkEdge(e); l.push(e); }); this.compDirty = true; this.reflood(x, y, r + 12); return l; }
   classify() {
     const c = this.city, n = this.nb, W = this.W, r = this.rng, lu = new Uint8Array(this.gw * this.gh), counts = new Int32Array(15), area = this.barea;
     for (const l of c.la) if ([5, 6, 8].includes(l[0])) this.fillRings(l.slice(1).map(a => decodeRing(a, c.q)), k => { lu[k] = l[0]; });
@@ -150,11 +150,19 @@ export class World {
     for (let i = 0; i < n; i++) this.byCls[this.bcls[i]].push(i);
     this.clsHash = this.byCls.map(l => { const X = Float32Array.from(l, i => this.bx[i]), Y = Float32Array.from(l, i => this.by[i]), h = this.hash2(X, Y, l.length, 160); h.map = l; return h; });
   }
-  door(b) { // porta calculada sob demanda: primeira célula livre saindo do prédio na direção da rua
-    if (this.bdoorOk[b]) return this.bdoorOk[b] > 0; const cx = this.bx[b], cy = this.by[b], n = this.nearestNode(cx, cy, 160); if (n < 0) { this.bdoorOk[b] = -1; return false; }
-    const a0 = Math.atan2(this.ny[n] - cy, this.nx[n] - cx), R = this.brad[b] + this.cs * 3;
-    for (let k = 0; k < 16; k++) { const a = a0 + (k & 1 ? -1 : 1) * ((k + 1) >> 1) * Math.PI / 8, ux = Math.cos(a), uy = Math.sin(a); let ins = false; for (let d = 0; d < R; d += this.cs * .5) { const x = cx + ux * d, y = cy + uy * d; if (x < 1 || y < 1 || x >= this.W - 1 || y >= this.H - 1) break; const c = this.cell(x, y); if (this.gb[c] === b) { ins = true; continue; } if (ins || d > this.brad[b] * .4) { if (PASS[0][this.g[c]]) { this.bdx[b] = x; this.bdy[b] = y; this.bnode[b] = n; this.bdoorOk[b] = 1; return true; } if (ins) break; } } }
-    this.bdoorOk[b] = -1; return false;
+  // Malha de acesso: cada célula caminhável sabe em que direção fica a rua mais próxima POR CAMINHO (não em linha reta).
+  initAccess() {
+    const N = this.g.length, gw = this.gw, own = this.own = new Int32Array(N).fill(-1), dir = this.adir = new Uint8Array(N).fill(255), Q = new Int32Array(N); this.adx = [1, 0, -1, 0, 1, -1, -1, 1]; this.ady = [0, 1, 0, -1, 1, 1, -1, -1]; this.dlt = this.adx.map((x, k) => x + this.ady[k] * gw); let t = 0;
+    for (let pass = 0; pass < 2; pass++) for (let e = 0; e < this.ne; e++) { if (this.eF[e] & 10 || (this.eF[e] & 1) !== pass || !this.okc[this.comp[this.eA[e]]]) continue; const L = this.eL[e] / 2, P = this.pts; let d = 0, px = P[this.eP[e]], py = P[this.eP[e] + 1]; this.walkEdge(e, this.cs * .8, (x, y) => { d += Math.hypot(x - px, y - py); px = x; py = y; const c = this.cell(x, y); if (own[c] < 0 && PASS[0][this.g[c]]) { own[c] = d < L ? this.eA[e] : this.eB[e]; dir[c] = 8; Q[t++] = c; } }); }
+    this.flood(Q, 0, t);
+  }
+  flood(Q, h, t) { const { own, adir: dir, g, gw, gh, dlt } = this, P = PASS[0]; while (h < t) { const c = Q[h++], x = c % gw, y = (c - x) / gw; for (let k = 0; k < 8; k++) { if (x + this.adx[k] < 0 || x + this.adx[k] >= gw || y + this.ady[k] < 0 || y + this.ady[k] >= gh) continue; const v = c + dlt[k]; if (own[v] >= 0 || !P[g[v]]) continue; if (k > 3 && !(P[g[c + this.adx[k]]] && P[g[c + this.ady[k] * gw]])) continue; own[v] = own[c]; dir[v] = k < 4 ? k ^ 2 : k === 4 ? 6 : k === 5 ? 7 : k === 6 ? 4 : 5; Q[t++] = v; } } }
+  reflood(x, y, r) { const cs = this.cs, gw = this.gw, x0 = clamp((x - r) / cs | 0, 1, gw - 2), x1 = clamp((x + r) / cs | 0, 1, gw - 2), y0 = clamp((y - r) / cs | 0, 1, this.gh - 2), y1 = clamp((y + r) / cs | 0, 1, this.gh - 2), Q = []; for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) { const c = j * gw + i; if (this.own[c] >= 0 && PASS[0][this.g[c]]) Q.push(c); } this.flood(Q, 0, Q.length); }
+  toRoad(x, y) { let c = this.cell(x, y); const n = this.own[c]; if (n < 0) return null; const o = [], cs = this.cs, gw = this.gw; for (let k = 0; k < 4000 && this.adir[c] < 8; k++) { c += this.dlt[this.adir[c]]; if (k % 2 || this.adir[c] === 8) o.push((c % gw + .5) * cs, ((c / gw | 0) + .5) * cs); } return { n, p: o }; }
+  door(b) { // porta sob demanda: célula da borda com acesso REAL à rua, a mais próxima dela
+    if (this.bdoorOk[b]) return this.bdoorOk[b] > 0; const cs = this.cs, gw = this.gw, r = this.brad[b] + cs * 2, x0 = clamp((this.bx[b] - r) / cs | 0, 1, gw - 2), x1 = clamp((this.bx[b] + r) / cs | 0, 1, gw - 2), y0 = clamp((this.by[b] - r) / cs | 0, 1, this.gh - 2), y1 = clamp((this.by[b] + r) / cs | 0, 1, this.gh - 2); let bs = 1e12, bc = -1;
+    for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) { const c = j * gw + i; if (this.gb[c] !== b) continue; for (let k = 0; k < 4; k++) { const v = c + this.dlt[k]; if (this.own[v] < 0 || !PASS[0][this.g[v]]) continue; const n = this.own[v], s = (this.nx[n] - (v % gw + .5) * cs) ** 2 + (this.ny[n] - ((v / gw | 0) + .5) * cs) ** 2; if (s < bs) { bs = s; bc = v; } } }
+    if (bc < 0) { this.bdoorOk[b] = -1; return false; } this.bdx[b] = (bc % gw + .5) * cs; this.bdy[b] = ((bc / gw | 0) + .5) * cs; this.bnode[b] = this.own[bc]; this.bdoorOk[b] = 1; return true;
   }
   nearestNode(x, y, R = 120, main = true) {
     let best = -1, bd = R * R; for (let r = 40; r <= R + 40; r *= 2) { this.near(this.nhash, x, y, Math.min(r, R), n => { if (main && !this.okc[this.comp[n]]) return; const d = (this.nx[n] - x) ** 2 + (this.ny[n] - y) ** 2; if (d < bd) { bd = d; best = n; } }); if (best >= 0 && bd <= r * r) break; } return best;
