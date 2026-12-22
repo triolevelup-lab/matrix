@@ -1,0 +1,18 @@
+[
+{"id":"hallstatt","name":"Hallstatt","country":"Áustria","size":"minúscula","env":"lago e montanha","lat":47.5605,"lon":13.6480,"rx":420,"ry":620,"typ":8,"pop":220,"econ":1},
+{"id":"paraty","name":"Paraty","country":"Brasil","size":"muito pequena","env":"costa e rio","lat":-23.2195,"lon":-44.7150,"rx":750,"ry":750,"typ":6,"pop":600,"econ":1},
+{"id":"holambra","name":"Holambra","country":"Brasil","size":"pequena","env":"rural","lat":-22.6330,"lon":-47.0560,"rx":1300,"ry":1200,"typ":5,"pop":900,"econ":1},
+{"id":"banff","name":"Banff","country":"Canadá","size":"pequena","env":"floresta e montanha","lat":51.1775,"lon":-115.5710,"rx":1200,"ry":1200,"typ":7,"pop":900,"econ":2},
+{"id":"ouropreto","name":"Ouro Preto","country":"Brasil","size":"pequena","env":"montanha","lat":-20.3860,"lon":-43.5035,"rx":1300,"ry":1000,"typ":6,"pop":1400,"econ":1},
+{"id":"reykjavik","name":"Reykjavík","country":"Islândia","size":"média (capital)","env":"costa e lago","lat":64.1450,"lon":-21.9300,"rx":1900,"ry":1500,"typ":9,"pop":2200,"econ":3},
+{"id":"veneza","name":"Veneza","country":"Itália","size":"média","env":"ilhas, canais e pontes","lat":45.4365,"lon":12.3340,"rx":2100,"ry":1500,"typ":12,"pop":2600,"econ":2},
+{"id":"cubatao","name":"Cubatão","country":"Brasil","size":"média","env":"industrial e rios","lat":-23.8790,"lon":-46.4230,"rx":2400,"ry":2200,"typ":7,"pop":2600,"econ":2},
+{"id":"florianopolis","name":"Florianópolis","country":"Brasil","size":"média (capital)","env":"ilha e pontes","lat":-27.5955,"lon":-48.5590,"rx":2500,"ry":2000,"typ":14,"pop":3500,"econ":3},
+{"id":"brasilia","name":"Brasília","country":"Brasil","size":"grande (capital)","env":"planejada, lago","lat":-15.7990,"lon":-47.8820,"rx":3600,"ry":3200,"typ":18,"pop":4500,"econ":4},
+{"id":"rio","name":"Rio de Janeiro","country":"Brasil","size":"grande","env":"praia, lagoa e morros","lat":-22.9640,"lon":-43.1900,"rx":3400,"ry":3200,"typ":24,"pop":6500,"econ":3},
+{"id":"paris","name":"Paris","country":"França","size":"grande (capital)","env":"rio, ilhas e pontes","lat":48.8570,"lon":2.3420,"rx":3000,"ry":2500,"typ":20,"pop":7000,"econ":4},
+{"id":"londres","name":"Londres","country":"Reino Unido","size":"grande (capital)","env":"rio e pontes","lat":51.5075,"lon":-0.1100,"rx":3400,"ry":2700,"typ":18,"pop":7500,"econ":5},
+{"id":"toquio","name":"Tóquio","country":"Japão","size":"megacidade (capital)","env":"baía, canais, densa","lat":35.6760,"lon":139.7640,"rx":3300,"ry":3300,"typ":22,"pop":10000,"econ":5},
+{"id":"saopaulo","name":"São Paulo","country":"Brasil","size":"megacidade","env":"densa","lat":-23.5570,"lon":-46.6500,"rx":3800,"ry":3600,"typ":26,"pop":12000,"econ":4},
+{"id":"novayork","name":"Nova York","country":"Estados Unidos","size":"megacidade gigante","env":"ilha, rios, pontes","lat":40.7560,"lon":-73.9780,"rx":4800,"ry":7200,"typ":22,"pop":18000,"econ":5}
+]
