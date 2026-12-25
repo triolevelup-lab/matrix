@@ -1,5 +1,5 @@
 // Tropas, veículos militares e aeronaves: entidades reais agrupadas em esquadrões que executam ordens.
-import { SPECIES, SP, HOSTILE, MV } from './species.js';
+import { SPECIES, SP, HOSTILE, MV, NEST } from './species.js';
 import { CATALOG } from './catalog.js';
 import { ST } from './agents.js';
 import { F } from './world.js';
@@ -17,7 +17,7 @@ export class Units {
   nearestUnit(x, y, r) { let b = -1, bd = r * r; if (!this.squads.size) return -1; this.eachNear(x, y, r, 0, j => { if (this.A.fac[j] !== 1) return; const d = (this.A.x[j] - x) ** 2 + (this.A.y[j] - y) ** 2; if (d < bd) { bd = d; b = j; } }); return b; }
   accAt(x, y) { let a = this.gov.fx.acc + (this.buff.acc > this.t ? this.buff.accV : 0); for (const s of this.sensors) if ((s.x - x) ** 2 + (s.y - y) ** 2 < s.r * s.r) a += s.acc; for (const h of this.haz) if (h.k === 'luz' && (h.x - x) ** 2 + (h.y - y) ** 2 < (h.r + 60) ** 2) a += .08; return a; }
   canHit(e, j) { const z = this.A.z[j]; if (z < -1) return false; if (e.x.air === 2) return z > 6; if (z > 8) return !!e.x.air || (e.dt === 'bala' || e.dt === 'laser') && z < 30; return true; }
-  acquire(x, y, z, e, own, r = e.range) { const A = this.A, c = [], V = this.wx.vis * this.wx.vis; const md = e.x.minr || 0; this.eachNear(x, y, r, 1, j => { const d = (A.x[j] - x) ** 2 + (A.y[j] - y) ** 2; if (d < md * md || !this.canHit(e, j) || d > V && A.fun[j] <= this.t) return; /* além da visibilidade, só o que um sensor marcou */ c.push([d * (A.fac[j] === 5 ? 9 : 1) / (1 + SPECIES[A.sp[j]].size * .3), j]); }); if (!c.length) return -1; c.sort((a, b) => a[0] - b[0]); for (let k = 0; k < Math.min(4, c.length); k++) { const j = c[k][1]; if (e.x.minr || this.see(x, y, z, A.x[j], A.y[j], A.z[j] + 1, own)) return j; } return -1; }
+  acquire(x, y, z, e, own, r = e.range) { const A = this.A, c = [], V = this.wx.vis * this.wx.vis; const md = e.x.minr || 0; this.eachNear(x, y, r, 1, j => { const d = (A.x[j] - x) ** 2 + (A.y[j] - y) ** 2; if (d < md * md || !this.canHit(e, j) || d > V && A.fun[j] <= this.t) return; let f = 1; if (NEST[A.sp[j]]) { const N = this.nestBy(j); if (!N || N.known < 2 && d > 3600) return; f = 5; } /* foco: só depois das criaturas próximas */ /* além da visibilidade, só o que um sensor marcou */ c.push([d * f * (A.fac[j] === 5 ? 9 : 1) / (1 + SPECIES[A.sp[j]].size * .3), j]); }); if (!c.length) return -1; c.sort((a, b) => a[0] - b[0]); for (let k = 0; k < Math.min(4, c.length); k++) { const j = c[k][1]; if (e.x.minr || this.see(x, y, z, A.x[j], A.y[j], A.z[j] + 1, own)) return j; } return -1; }
   // disparo comum a tropas e instalações
   fire(e, sx, sy, sz, j, by) {
     this.stats.fired[e.id] = (this.stats.fired[e.id] || 0) + 1;

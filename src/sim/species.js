@@ -35,8 +35,16 @@ export const SPECIES = [
   S('barco', 'Embarcação', 'unidade', 1, 'tropa', 3, { speed: 8, run: 13, hp: 700, sight: 160, int: .7, armor: .35, size: 4, vehicle: 1, color: 0x59c1c9, desc: 'Opera somente na água.' }),
   S('capsula', 'Cápsula de fuga', 'unidade', 1, 'tropa', 2, { speed: 0, run: 0, hp: 300, sight: 40, int: .5, armor: .4, size: 2, vehicle: 1, color: 0xf0f4ff, desc: 'Sobe na vertical com poucos passageiros.' }),
   S('cabine', 'Cabine orbital', 'unidade', 1, 'tropa', 2, { speed: 0, run: 0, hp: 2600, sight: 40, int: .5, armor: .5, size: 6, vehicle: 1, color: 0xbfe3ff, desc: 'Cabine de grande porte que sobe na vertical.' }),
+  // focos: entidades fixas que as próprias ameaças fundam (nests.js). weak = quanto cada tipo de dano rende contra elas
+  S('infestacao', 'Infestação', 'ninho', 2, 'ninho', 1, { speed: 0, run: 0, hp: 800, sight: 0, hear: 0, int: 0, size: 4, armor: .1, nest: 1, color: 0x9be05a, weak: { fogo: 2.4, bio: 1.4, acido: 1.3, bala: .8 }, desc: 'Tecido vivo que toma um prédio e contamina os vizinhos. Queima com facilidade.' }),
+  S('ninho', 'Ninho', 'ninho', 4, 'ninho', 1, { speed: 0, run: 0, hp: 620, sight: 0, hear: 0, int: 0, size: 4, nest: 1, color: 0xffa25a, weak: { fogo: 2.2, sonico: 1.6 }, desc: 'Abrigo de feras na mata, em ruínas ou no alto de um prédio. Fogo e som forte funcionam bem.' }),
+  S('colmeia', 'Colmeia', 'ninho', 4, 'ninho', 1, { speed: 0, run: 0, hp: 1100, sight: 0, hear: 0, int: 0, size: 5, armor: .55, nest: 1, color: 0xe0a53a, weak: { gas: 3, explosivo: 1.5, agua: 5, gelo: 1.4 }, desc: 'Fica sob o chão até amadurecer: só sensor sísmico a encontra cedo. Escava fundações. Gás e explosivos alcançam o interior.' }),
+  S('base', 'Base alienígena', 'ninho', 3, 'ninho', 1, { speed: 0, run: 0, hp: 1500, sight: 0, hear: 0, int: 0, size: 7, armor: .35, nest: 1, emp: 1, color: 0xe07bff, weak: { eletrico: 1.9 }, desc: 'Desmonta prédios vizinhos para crescer e, madura, cala telefones e sensores. Vulnerável a pulso eletromagnético.' }),
+  S('desova', 'Zona de reprodução', 'ninho', 4, 'ninho', 1, { speed: 0, run: 0, hp: 700, sight: 0, hear: 0, int: 0, size: 5, armor: .1, nest: 1, color: 0x4fe0ff, weak: { gelo: 2.4, eletrico: 2, acido: 1.4, fogo: .5 }, desc: 'Bancos de ovos na margem. Cresce com chuva e umidade e para no frio.' }),
+  S('broto', 'Estrutura de expansão', 'ninho', 4, 'ninho', 1, { speed: 0, run: 0, hp: 320, sight: 0, hear: 0, int: 0, size: 2.5, nest: 1, color: 0xff7ad9, weak: { fogo: 1.6, explosivo: 1.3 }, desc: 'Ligada a um foco maior. Se amadurecer, vira um foco completo.' }),
 ];
 export const SP = Object.fromEntries(SPECIES.map((s, i) => [s.key, i]));
 SPECIES.forEach((s, i) => s.i = i);
+export const NEST = Uint8Array.from(SPECIES, s => s.nest ? 1 : 0); // consulta rápida: é um foco fixo?
 // quem ataca quem
 export const HOSTILE = [[0,0,1,1,1,0],[0,0,1,1,1,0],[1,1,0,1,1,1],[1,1,1,0,1,0],[1,1,1,1,0,1],[0,0,0,0,0,0]];

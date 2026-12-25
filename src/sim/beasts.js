@@ -5,11 +5,11 @@ import { MEM, NMEM } from './agents.js';
 import { ACTIONS, BYDOM, score } from './actions.js';
 import { clamp, h01 } from './util.js';
 import { nearDoor } from './brain.js'; import { F as GF } from './world.js';
-const RUN = 0, OK = 1, FAIL = 2, IDLE = /^(roam|rest|sniff|herd|noise|circle|swim|lurk|breach|hunt|search|migrate|tolight|ambush)$/;
+const RUN = 0, OK = 1, FAIL = 2, IDLE = /^(roam|rest|sniff|herd|noise|circle|swim|lurk|breach|hunt|search|migrate|tolight|ambush|nestguard|nesthome|haulbody)$/;
 const still = (S, i) => { S.A.vx[i] = S.A.vy[i] = 0; }, gap = (S, i, x, y) => Math.hypot(x - S.A.x[i], y - S.A.y[i]);
 export class Beasts {
   initBeasts() { this.winC = new Map(); this.winHp = new Map(); }
-  lit() { return 1; } // luz acesa denuncia quem está dentro à noite
+  lit(b) { return this.heldB.has(b) ? 0 : 1; } // luz acesa denuncia quem está dentro à noite
   senseCreature(i) {
     const S = this, A = S.A, s = SPECIES[A.sp[i]], t0 = A.tgt[i], x = A.x[i], y = A.y[i], j = S.nearestPrey(i, s.sight * (S.night && s.fac === FAC.ZOMBIE ? 1.1 : 1) * S.vis(x, y) * (s.fac === FAC.ALIEN ? .5 + .5 * S.wx.see : S.wx.see)); /* sensores alienígenas sofrem metade com a neblina */
     if (j >= 0) {

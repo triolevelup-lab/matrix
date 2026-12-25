@@ -3,7 +3,7 @@
 //   plano: passos em sequência separados por ";". Alternativas dentro do passo com "/": se a primeira falhar tenta a próxima (seletor).
 export const FEAT = ['coragem', 'medo', 'inteligencia', 'curiosidade', 'agressividade', 'sociabilidade', 'lealdade', 'sobrevivencia', 'lideranca', 'adaptacao', 'ajuda', 'experiencia',
   'fome', 'sono', 'solidao', 'tedio', 'noite', 'expediente', 'estudante', 'motorista', 'toque', 'ordemabrigo', 'ordemevac', 'emcasa', 'dentro', 'familia', 'famlonge', 'famperto', 'luto', 'ameaca', 'horda', 'colado', 'abrigo', 'zona', 'evac', 'soldado', 'policia', 'machucado', 'infectado', 'vizinhoferido', 'fogo', 'carro', 'armado', 'grupo', 'lider', 'multidao', 'porta', 'barricada', 'predioperto', 'parque', 'agua', 'destroco', 'lembraperigo', 'cansaco', 'bloqueado',
-  'presa', 'presadentro', 'barulho', 'faro', 'soldadoperto', 'isolada', 'bando', 'comandante', 'longeagua', 'recarga', 'vida', 'corpo', 'sede', 'estresse', 'rastro', 'luz', 'chuva', 'mautempo', 'frio', 'calor', 'neve'];
+  'presa', 'presadentro', 'barulho', 'faro', 'soldadoperto', 'isolada', 'bando', 'comandante', 'longeagua', 'recarga', 'vida', 'corpo', 'sede', 'estresse', 'rastro', 'luz', 'chuva', 'mautempo', 'frio', 'calor', 'neve', 'ninho', 'guarda', 'ninholonge', 'ninhoperigo', 'carga', 'fundar'];
 export const TRAITS = FEAT.slice(0, 12);
 export const DOM = ['rotina', 'alerta', 'panico', 'abrigo', 'evacuacao', 'ferido', 'infectado', 'zumbi', 'espreita', 'alien', 'comando', 'nave', 'tita', 'fera', 'escava', 'voador', 'aquatico', 'fauna'];
 const SRC = `
@@ -224,6 +224,45 @@ rotina|Esperar a chuva passar|chuva*1.6*!dentro+mautempo*1.5*dentro-expediente*.
 rotina|Procurar um lugar fresco|calor*1.35-noite*.5|in:aqui:25-70;fx:beber|viver
 rotina|Aquecer-se em casa|frio*1.25*!emcasa+frio*.7*emcasa|in:home:50-120|viver
 rotina|Brincar na neve|neve*estudante*.8+neve*curiosidade*.25-frio*.5-chuva*.8-noite-toque-mautempo|go:park;wait:20-50;fx:lazer|viver
+zumbi|Defender a infestação|ninhoperigo*2.3|todefend;search:4-8|
+zumbi|Rondar a infestação|ninho*guarda*.75|nestguard:12-24|
+zumbi|Voltar para a infestação|ninholonge*.6|nesthome|
+zumbi|Arrastar um corpo para a infestação|carga*1.75|haulbody|
+zumbi|Amontoar-se e iniciar uma infestação|fundar*1.6-soldadoperto|found|
+espreita|Defender a infestação|ninhoperigo*2|todefend;search:4-8|
+espreita|Vigiar a infestação de longe|ninho*guarda*.9|nestguard:12-24|
+espreita|Voltar para a infestação|ninholonge*.5|nesthome|
+espreita|Arrastar um corpo para a infestação|carga*1.6|haulbody|
+espreita|Escolher um prédio para a infestação|fundar*1.7-soldadoperto*1.2|found|
+fera|Defender o ninho|ninhoperigo*2.6|todefend;search:4-8|
+fera|Vigiar o ninho|ninho*guarda*.9|nestguard:12-24|
+fera|Voltar para o ninho|ninholonge*.9|nesthome|
+fera|Arrastar a presa para o ninho|carga*2.1|haulbody|
+fera|Preparar um ninho|fundar*1.7-soldadoperto|found|
+escava|Defender a colmeia|ninhoperigo*2.4|todefend;search:4-8|
+escava|Escavar em volta da colmeia|ninho*guarda*.7|nestguard:12-24|
+escava|Voltar para a colmeia|ninholonge*.7|nesthome|
+escava|Levar alimento para a colmeia|carga*1.8|haulbody|
+escava|Escavar uma nova colmeia|fundar*1.8|found|
+alien|Defender a base|ninhoperigo*2.4|todefend;search:4-8|
+alien|Proteger o perímetro da base|ninho*guarda*.85|nestguard:12-24|
+alien|Retornar à base|ninholonge*.45+!vida*ninho*.9|nesthome|
+alien|Levar amostras para a base|carga*1.4|haulbody|
+alien|Montar uma base|fundar*1.7-soldadoperto*.8|found|
+comando|Comandar a partir da base|ninho*.85-presa*.3|nestguard:12-24|
+comando|Retornar à base|ninholonge*.8+!vida*ninho|nesthome|
+comando|Escolher o lugar de uma base|fundar*1.9-soldadoperto*.5|found|
+nave|Proteger a base|ninhoperigo*2.2|todefend;search:4-8|
+voador|Defender o ninho|ninhoperigo*2.5|todefend;search:4-8|
+voador|Circular sobre o ninho|ninho*guarda*.85|nestguard:12-24|
+voador|Voltar para o ninho|ninholonge*.8|nesthome|
+voador|Levar a presa para o ninho|carga*2|haulbody|
+voador|Preparar um ninho no telhado|fundar*1.7|found|
+aquatico|Defender a zona de reprodução|ninhoperigo*2.4|todefend;search:4-8|
+aquatico|Rondar a zona de reprodução|ninho*guarda*.8|nestguard:12-24|
+aquatico|Voltar para a zona de reprodução|ninholonge*.7|nesthome|
+aquatico|Arrastar a presa até os ovos|carga*1.9|haulbody|
+aquatico|Desovar na margem|fundar*1.7|found|
 `;
 const FI = Object.fromEntries(FEAT.map((f, i) => [f, i]));
 export function compile(expr) {
