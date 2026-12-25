@@ -26,7 +26,7 @@ export class Infection {
   bite(i, p, by) { const A = this.A; if (!(A.isk[i] & 8)) { A.isk[i] |= 10; if (A.fac[i] === 0) this.life(i, 'mordido', A.x[i], A.y[i]); this.witness(i); } if (this.rng.next() < p * (1 - this.gov.fx.imune) * this.rules.infect) this.infect(i, 'mordida', by); }
   infect(i, via = 'mordida', by = -1, T = 0) {
     const A = this.A, s = SPECIES[A.sp[i]], R = this.rules, r = this.rng; if (!A.alive[i] || s.immune || s.vehicle || A.fac[i] > 1 || A.inf[i] > 0) return false; const k = by >= 0 && BY[SPECIES[A.sp[by]].key] || BY.errante;
-    A.inf[i] = A.inf0[i] = T || clamp(r.range(INCUB[0], INCUB[1]) * k[0] * (R.incub ?? 1), 6, 6000); A.isk[i] = A.isk[i] & 126 | (r.next() < (R.asym ?? .16) * k[1] ? 1 : 0) | (via === 'mordida' || via === 'origem' && r.next() < .35 ? 10 : 16); if (via === 'mordida') this.stats.bitten++; else if (via === 'contato') add(this.stats, 'contact'); return true;
+    A.inf[i] = A.inf0[i] = T || clamp(r.range(INCUB[0], INCUB[1]) * k[0] * (R.incub ?? 1), 6, 6000); A.isk[i] = A.isk[i] & 126 | (r.next() < (R.asym ?? .16) * k[1] ? 1 : 0) | (via === 'mordida' || via === 'origem' && r.next() < .35 ? 10 : 16); this.infAt(A.x[i], A.y[i], 1); if (via === 'mordida') this.stats.bitten++; else if (via === 'contato') add(this.stats, 'contact'); return true;
   }
   prog(i) { const A = this.A; return A.inf[i] > 0 ? clamp(1 - A.inf[i] / Math.max(A.inf0[i], A.inf[i], 20), 0, 1) : 0; }
   // 0 sem infecção, 1 exposição, 2 incubação, 3 sintomas leves, 4 sintomas graves, 5 colapso. Quem é assintomático só mostra sinais no fim

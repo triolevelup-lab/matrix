@@ -75,7 +75,7 @@ export class Story {
   }
   // guarda um ponto; quando a lista enche, a parte antiga perde metade dos pontos e mantém o desenho geral
   pin(i, x, y, t) { const A = this.A, o = i * NT; let n = A.trN[i]; if (n === NT) { let m = 1; for (let k = 2; k < NT; k += k < 27 ? 2 : 1) { A.trX[o + m] = A.trX[o + k]; A.trY[o + m] = A.trY[o + k]; A.trT[o + m] = A.trT[o + k]; m++; } n = m; } A.trX[o + n] = x; A.trY[o + n] = y; A.trT[o + n] = t; A.trN[i] = n + 1; }
-  trackList(i, max = NT) { const A = this.A, o = i * NT, n = A.trN[i], l = [], q = Math.max(1, n / max); for (let k = 0; k < n; k += q) { const j = o + (k | 0); l.push([A.trX[j], A.trY[j], A.trT[j]]); } const e = l[l.length - 1], x = Math.round(A.x[i]), y = Math.round(A.y[i]); if (!e || Math.hypot(e[0] - x, e[1] - y) > 3) l.push([x, y, Math.round(this.t)]); return l; }
+  trackList(i, max = NT) { const A = this.A, o = i * NT, n = A.trN[i], l = [], q = Math.max(1, n / max); for (let k = 0; k < n; k += q) { const j = o + (k | 0); l.push([A.trX[j], A.trY[j], A.trT[j]]); } const e = l[l.length - 1], x = Math.round(A.x[i]), y = Math.round(A.y[i]); const p = [x, y, Math.round(this.t)]; if (!e || Math.hypot(e[0] - x, e[1] - y) > 3) l.push(p); else l[l.length - 1] = p; /* a linha termina exatamente onde a pessoa está */ return l; }
   // tempo em que cada pessoa andou ao lado de quem lidera, só enquanto há perigo na cidade
   together(i, L) {
     const A = this.A; if (!A.alive[L] || A.fac[L] !== 0 || L === i) return; const u = A.uid[L]; if (A.togU[i] !== u) { A.togU[i] = u; A.tog[i] = 0; } const near = A.inb[i] >= 0 ? A.inb[L] === A.inb[i] : A.ride[i] > 0 ? A.ride[L] === A.ride[i] : A.inb[L] === -1 && (A.x[i] - A.x[L]) ** 2 + (A.y[i] - A.y[L]) ** 2 < 2025; if (!near) return;
@@ -139,6 +139,8 @@ export class Story {
   favList() { if (!this.favs.size) return null; const A = this.A, M = this.uidMap(1); return [...this.favs].map(u => { const g = this.gone.get(u), i = g ? -1 : M.get(u) ?? -1; return { u, i, n: g || i < 0 || A.fac[i] === 0 ? this.nm(u) : SPECIES[A.sp[i]].name, f: g ? g.f : '', x: Math.round(g ? g.x : i >= 0 ? A.x[i] : 0), y: Math.round(g ? g.y : i >= 0 ? A.y[i] : 0) }; }); }
   favNote(i, u, e) { if (!PLAIN.has(e[1]) && !this.secret(i, e[1])) this.ev({ t: 'pessoa', u, n: this.nm(u), m: this.lifeText(e), x: e[2], y: e[3] }); }
   favGone(u) { const g = this.gone.get(u); if (g && this.favs.has(u)) this.ev({ t: 'pessoa', u, n: g.n, m: this.endText(g).split('. Causa')[0].replace(/\.$/, ''), x: g.x, y: g.y, bad: g.f === 'saiu' ? 0 : 1 }); }
+  // prédio com mais moradores perto de um ponto (o tutorial mostra um deles)
+  fullest(x, y, R = 90) { const w = this.w, A = this.A; let b = null, n = 0; w.near(w.bhash, x, y, R, k => { if (Math.hypot(w.bx[k] - x, w.by[k] - y) > R) return; const l = this.occ.get(k), m = l ? l.filter(i => A.fac[i] === 0).length : 0; if (m > n) { n = m; b = k; } }); return b === null ? null : { b, n, x: w.bx[b], y: w.by[b] }; }
   dumpStory() { return { chron: this.chron, bands: [...this.bands], favs: [...this.favs], mark: this.mark, goneTr: this.goneTr }; }
   loadStory(d) { if (!d) { for (const l of this.logs) this.chron.push({ t: Math.round(l.t), k: l.k, n: l.m, x: l.x, y: l.y, w: WT[l.k] || 1 }); return; } this.chron = d.chron; this.bands = new Map(d.bands); this.favs = new Set(d.favs); this.mark = d.mark; this.goneTr = d.goneTr || 0; }
 }

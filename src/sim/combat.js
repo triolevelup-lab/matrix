@@ -3,7 +3,7 @@ import { SPECIES, SP, HOSTILE, FAC } from './species.js';
 import { F, ROAD_W } from './world.js';
 import { ST } from './agents.js';
 import { clamp } from './util.js';
-const ARM = { bala: 1, corte: .8, explosivo: .6, impacto: .5, corpo: .5, fogo: .3, laser: .25, plasma: .2, eletrico: .1, gelo: .2, sonico: 0, gas: 0, acido: -.3, bio: 0, emp: 0, agua: 1, gravidade: 0 };
+export const ARM = { bala: 1, corte: .8, explosivo: .6, impacto: .5, corpo: .5, fogo: .3, laser: .25, plasma: .2, eletrico: .1, gelo: .2, sonico: 0, gas: 0, acido: -.3, bio: 0, emp: 0, agua: 1, gravidade: 0 };
 const BM = { explosivo: 1, impacto: 1, plasma: .9, gravidade: .8, acido: .5, laser: .35, fogo: .12, sonico: .35, corte: .15, bala: .05, eletrico: .05 };
 export class Combat {
   initCombat() { this.booms = []; this.haz = []; this.noises = []; this.debris = []; this.doorHit = new Map(); this.sos = []; const w = this.w; this.sw = Math.ceil(w.W / 64) + 1; this.sh = Math.ceil(w.H / 64) + 1; this.smoke = new Float32Array(this.sw * this.sh); this.burning = new Set(); this.scars = []; this.deadBridges = []; }

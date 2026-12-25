@@ -1,0 +1,58 @@
+// Conquistas, estatísticas, recordes e desafio do dia: páginas do menu, avisos durante a partida e resumo no fim dela.
+import { h, clear, more, num, dur, clock, toast, dialog, S } from './dom.js';
+import { FEATS, GROUPS } from '../sim/feats.js';
+import { MODE_NAME, objText } from '../sim/scenarios.js';
+import { daily, dayOf, dayBack, ruleLines } from '../sim/daily.js';
+import { SPECIES } from '../sim/species.js';
+import { W_NAME } from '../sim/weather.js';
+const STAR = S('<path d="M10 2.800l2.200 4.600 5 .7-3.600 3.500.9 5-4.500-2.400-4.500 2.400.9-5L2.800 8.100l5-.7z" fill="currentColor" stroke="none"/>');
+const day = t => new Date(t).toLocaleDateString('pt-BR'), at = id => new Date(id + 'T12:00:00'), dayText = (id, o = { weekday: 'long', day: 'numeric', month: 'long' }) => at(id).toLocaleDateString('pt-BR', o), one = (n, a, b) => `${num(n)} ${n === 1 ? a : b}`;
+const medal = q => h('span.medal', { 'data-on': q.got ? '' : null, style: { background: q.got ? '' : `conic-gradient(var(--amber) ${Math.round(q.v / q.goal * 360)}deg, var(--line) 0)` } }, q.got ? h('i', { html: STAR }) : h('i', {}, q.goal > 1 ? Math.floor(q.v / q.goal * 100) + '%' : ''));
+const kv = l => h('dl.kv', {}, l.filter(Boolean).map(([a, b]) => [h('dt', {}, a), h('dd', {}, b)]));
+const unsaved = g => g.prog.keep ? null : h('p.empty', {}, 'Este navegador não permite guardar dados: o progresso vale só até esta página ser fechada.');
+const seg = (label, l, sel, on) => h('div.seg.fit', { role: 'radiogroup', 'aria-label': label }, l.map(([k, n]) => h('button', { role: 'radio', 'aria-checked': String(k === sel), onclick: () => on(k) }, n)));
+
+// ---------- conquistas, recordes e partidas ----------
+export function awardsPage(menu) {
+  const g = menu.g, P = menu.page, A = menu.aw = menu.aw || { k: 'con', city: '', mode: '' }, re = () => { clear(P); awardsPage(menu); }; g.prog.sync(g.pf.camp); const L = g.prog.list(g.pf.camp), D = g.prog.d, T = g.prog.stats(), got = L.filter(q => q.got).length;
+  more(P, h('h2', {}, 'Conquistas e recordes'), unsaved(g), seg('O que mostrar', [['con', `Conquistas ${got}/${L.length}`], ['rec', 'Recordes'], ['par', 'Partidas']], A.k, k => { A.k = k; re(); }), A.k === 'con' ? feats(g, L, T) : A.k === 'rec' ? records(D, A, re) : games(D));
+}
+function feats(g, L, T) {
+  const seq = g.prog.streak(dayOf(), dayBack), sum = [['Partidas', T.n], ['Vitórias', T.w], ['Pessoas retiradas', T.evac || 0], ['Criaturas eliminadas', T.killed || 0], ['Pessoas curadas', T.cured || 0], ['Ninhos destruídos', T.nestsK || 0], ['Desafios seguidos', seq]];
+  return h('div.aw', {}, h('div.sums', {}, sum.map(([n, v]) => h('div', {}, h('b', {}, num(v)), h('small', {}, n)))), Object.entries(GROUPS).map(([k, n]) => { const l = L.filter(q => q.g === k); return h('section', { 'data-g': k }, h('h3', {}, n, h('small', {}, ` ${l.filter(q => q.got).length} de ${l.length}`)), h('ul.feats', {}, l.map(q => h('li', { 'data-id': q.id, 'data-on': q.got ? '' : null }, medal(q), h('div', {}, h('b', {}, q.n), h('span', {}, q.d), h('small', {}, q.got ? `${day(q.got.at)}, em ${q.got.cn}` : q.goal > 1 ? `${q.g === 'tra' ? 'Até agora' : 'Melhor marca'}: ${num(q.v)} de ${num(q.goal)}` : 'Ainda não')))))); }), h('p.note', {}, 'Tudo é medido durante a partida. O Sandbox e partidas com recursos ilimitados não contam.')); }
+function records(D, A, re) {
+  const R = Object.values(D.rec), cities = [...new Map(R.map(q => [q.city, q.cn]))].sort((a, b) => a[1].localeCompare(b[1])), modes = [...new Set(R.map(q => q.mode))]; if (!R.length) return h('p.empty', {}, 'Nenhum recorde ainda. Eles aparecem quando uma partida com objetivo chega ao fim.');
+  const pick = (label, k, all, l) => h('label.fld', {}, label, h('select', { onchange: e => { A[k] = e.target.value; re(); } }, h('option', { value: '' }, all), l.map(([v, n]) => h('option', { value: v, selected: A[k] === v }, n)))), l = R.filter(q => (!A.city || q.city === A.city) && (!A.mode || q.mode === A.mode)).sort((a, b) => a.cn.localeCompare(b.cn) || b.score - a.score);
+  return h('div.aw', {}, h('div.picks', {}, pick('Cidade', 'city', 'Todas', cities), pick('Modo de jogo', 'mode', 'Todos', modes.map(m => [m, MODE_NAME[m] || m]))), l.length ? h('ul.recs', {}, l.map(q => h('li', { 'data-r': q.city + '|' + q.mode }, h('header', {}, h('div', {}, h('b', {}, q.cn), h('small', {}, MODE_NAME[q.mode] || q.mode)), h('div', {}, h('b', {}, num(q.score)), h('small', {}, `nota ${q.grade}, ${day(q.scoreAt)}`))), kv([['Partidas terminadas', `${num(q.n)}, com ${one(q.w, 'vitória', 'vitórias')}`], q.lost !== undefined && ['Menor perda de moradores', String(q.lost).replace('.', ',') + '%'], q.time !== undefined && ['Contenção mais rápida', dur(q.time)], q.evac && ['Mais pessoas retiradas', num(q.evac)], ['Partida mais longa', dur(q.last)]])))) : h('p.empty', {}, 'Nenhum recorde nesta combinação.'));
+}
+const END = { 1: 'Vitória', 0: 'Derrota', '-1': 'Sem fim' };
+function games(D) { const l = D.games.slice().sort((a, b) => b.at - a.at); return l.length ? h('ul.saves.plays', {}, l.map(q => h('li', { 'data-w': q.win }, h('span', {}, h('b', {}, `${q.cn} · ${MODE_NAME[q.mode] || q.mode}`), h('small', {}, `${day(q.at)} · ${dur(q.t)} · ${num(q.alive)} de ${num(q.pop0)} vivos${q.evac ? ` · ${num(q.evac)} fora da cidade` : ''} · ${one(q.killed, 'criatura eliminada', 'criaturas eliminadas')}`)), h('em', {}, END[q.win] + (q.score !== undefined ? ` · ${num(q.score)}` : ''))))) : h('p.empty', {}, 'Nenhuma partida registrada ainda.'); }
+export async function wipeProgress(menu) { if (await dialog('Apagar conquistas e recordes?', h('p', {}, 'Conquistas, recordes, histórico de partidas e resultados dos desafios deste aparelho. Partidas salvas continuam.'), [['Cancelar', false], ['Apagar', true, 'danger']])) { menu.g.prog.wipe(); toast('Progresso apagado', 'ok'); } }
+
+// ---------- desafio do dia ----------
+const best = q => q ? `${END[q.win]}, ${num(q.score)} pontos (${q.grade})` : '';
+const threats = scn => { const l = [...new Set((scn.threats || []).filter(t => t.from !== 'infeccao').map(t => SPECIES.find(s => s.key === t.sp).name))]; if ((scn.threats || []).some(t => t.from === 'infeccao')) l.unshift('Infecção entre moradores'); if (scn.nests?.length) l.push('Ninhos escondidos'); return l.join(', '); };
+export function dailyPage(menu) {
+  const g = menu.g, P = menu.page, today = dayOf(), id = menu.dayId || today, d = daily(id), D = g.prog.d.days, q = D[id], now = id === today, scn = d.scn, go = i => { menu.dayId = i; clear(P); P.scrollTop = 0; dailyPage(menu); }, seq = g.prog.streak(today, dayBack);
+  const mine = now ? q?.on : q?.on || q?.off, res = q && (q.on || q.off) ? h('div.mine', {}, h('p', {}, q.on ? [h('b', {}, 'Seu resultado do dia'), ' ', best(q.on), ` em ${dur(q.on.t)}`, q.on.ld ? ', com partida recarregada' : ''] : null), q.off ? h('p', {}, h('b', {}, 'Melhor treino'), ' ', best(q.off), ` em ${dur(q.off.t)}`) : null, h('p.note', {}, `${one(q.n, 'partida terminada', 'partidas terminadas')} neste desafio.`), mine ? h('button.btn.small', { onclick: () => share(d, mine) }, 'Copiar resultado') : null) : null;
+  more(P, h('h2', {}, now ? 'Desafio do dia' : 'Desafio de outro dia'), unsaved(g), h('section.daily', {}, h('img', { src: `dist/thumbs/${d.city}.webp`, alt: '', width: 300, height: 200 }), h('div', {}, h('p.note', {}, dayText(id)), h('h3', {}, d.name), h('p', {}, d.brief), h('p.note', {}, `${d.cityName} · ${num(scn.pop)} moradores · código `, h('b.code', {}, d.code)))),
+    h('div.brief', {}, h('section', {}, h('h3', {}, 'Objetivos'), h('ul', {}, scn.objectives.map(o => h('li', {}, objText(o))))), h('section', {}, h('h3', {}, 'Regras'), h('ul', {}, ruleLines(scn).map(t => h('li', {}, t)))), h('section', {}, h('h3', {}, 'Começo'), kv([['Ameaças', threats(scn)], ['Verba inicial', num(scn.money)], ['Hora', clock(scn.hour)], ['Tempo', W_NAME[scn.clima.ini]], ['Prazo', d.limit ? dur(d.limit).replace(' 00 s', '') : 'Sem prazo']]))), res,
+    h('div.row', {}, h('button.btn.main.big', { onclick: () => g.playDaily(id) }, now ? q?.on ? 'Tentar de novo' : 'Começar o desafio' : 'Jogar como treino'), now ? null : h('button.btn', { onclick: () => go(today) }, 'Ver o desafio de hoje')),
+    h('p.note', {}, `${now ? 'O desafio troca à meia-noite. Dá para repetir quantas vezes quiser: vale o melhor resultado do dia.' : 'Jogado em outra data, conta como treino e não muda o resultado do dia.'} ${seq > 1 ? `Você venceu ${seq} dias seguidos.` : ''}`), ranking(g, d),
+    h('h3', {}, 'Dias anteriores'), h('ul.saves.days', {}, Array.from({ length: 14 }, (_, k) => daily(dayBack(today, k + 1))).map(e => { const r = D[e.id]; return h('li', { 'data-d': e.id }, h('span', {}, h('b', {}, e.name), h('small', {}, `${dayText(e.id, { weekday: 'short', day: 'numeric', month: 'short' })} · ${e.cityName}${r?.on ? ` · ${best(r.on)}` : r?.off ? ` · treino: ${best(r.off)}` : ''}`)), h('button.btn', { onclick: () => go(e.id) }, 'Abrir')); })));
+}
+// a lista on-line só existe se houver um servidor configurado em src/rank.js; sem ele, a tela diz isso claramente
+function ranking(g, d) {
+  if (!g.rank.online) return h('p.note', {}, 'Não há classificação on-line: os resultados ficam só neste aparelho. Para comparar com outra pessoa, confiram se o código do desafio é o mesmo.');
+  const box = h('section.box', {}, h('h3', {}, 'Classificação'), h('p.note', {}, 'Buscando resultados')); g.rank.top(d.code).then(l => clear(box, h('h3', {}, 'Classificação'), l.length ? h('ol.top10', {}, l.map(q => h('li', {}, h('span', {}, q.nome), h('b', {}, num(q.pontos))))) : h('p.note', {}, 'Ninguém enviou resultado ainda.'))).catch(e => clear(box, h('h3', {}, 'Classificação'), h('p.note', {}, 'O servidor não respondeu: ' + e.message))); return box;
+}
+async function share(d, r) { const t = `Z.A.R. · ${d.name}, ${d.cityName} (${at(d.id).toLocaleDateString('pt-BR')}): ${END[r.win].toLowerCase()} com ${num(r.score)} pontos, nota ${r.grade}, em ${dur(r.t)}. Código ${d.code}`; try { await navigator.clipboard.writeText(t); toast('Resultado copiado', 'ok'); } catch { dialog('Resultado', h('textarea.share', { rows: 4, readOnly: true, 'aria-label': 'Texto do resultado' }, t)); } } // sem permissão para copiar, o texto aparece para ser selecionado
+
+// ---------- durante a partida ----------
+export function award(g, q) { toast(`Conquista: ${q.n}`, 'ok', 6500); g.snd.play('certo', null); }
+// resumo na janela de fim de partida
+export function overAwards(g, r) {
+  const l = g.won || [], day = r?.day, R = r?.rec || []; if (r && !r.ok) return h('p.note', {}, 'Partidas no Sandbox ou com recursos ilimitados não contam para conquistas e recordes.'); if (!l.length && !day && !R.length) return null;
+  return h('section.gain', {}, day ? h('p', {}, h('b', {}, day.on ? 'Desafio do dia: ' : 'Treino: '), day.best ? day.n > 1 ? 'novo melhor resultado' : 'resultado registrado' : `o melhor continua ${best(g.prog.d.days[g.scn.day.id][day.on ? 'on' : 'off'])}`) : null, l.length ? [h('h3', {}, l.length > 1 ? 'Conquistas desta partida' : 'Conquista desta partida'), h('ul.feats', {}, l.map(q => h('li', { 'data-on': '' }, medal({ got: 1 }), h('div', {}, h('b', {}, q.n), h('span', {}, q.d)))))] : null, R.length ? [h('h3', {}, 'Recordes nesta cidade e modo'), h('ul.news', {}, R.map(q => h('li', {}, h('span', {}, q.name), h('b', {}, q.txt === 's' ? dur(q.v) : String(q.v).includes('.') ? String(q.v).replace('.', ',') + (q.txt || '') : num(q.v) + (q.txt || '')))))] : null);
+}
+export function rulesDialog(g) { const d = g.scn.day; dialog(d.name, h('div', {}, h('ul.rules', {}, ruleLines(g.scn).map(t => h('li', {}, t))), h('p.note', {}, `Desafio de ${dayText(d.id)}, código ${d.code}.`))); }

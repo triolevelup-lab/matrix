@@ -3,14 +3,14 @@ import { CATALOG } from './catalog.js';
 import { SPECIES, SP, NEST } from './species.js';
 import { F, PASS } from './world.js';
 import { ST, MEM, ORD } from './agents.js';
-import { clamp } from './util.js'; import { needOf } from './blackout.js';
+import { clamp } from './util.js'; import { needOf } from './blackout.js'; import { banned, overLimit } from './daily.js';
 const SQ = ['esquadra', 'veiculo', 'blindado', 'tanque', 'heli', 'aviao', 'drone', 'barco'], STK = ['ataque', 'barragem', 'bombardeio'], LINE = ['barreira', 'ponte'];
 export class Equip {
   initEquip() { this.inst = []; this.zones = []; this.evacPts = []; this.sensors = []; this.stock = new Map(); this.cool = new Map(); this.buff = { acc: 0, accV: 0, rof: 0, rofV: 0 }; this.rain = 0; this.dark = 0; }
   available(e) { if (this.rules.unlockAll) return true; return e.tier <= this.gov.tier(); }
   price(e, len = 0) { let c = e.cost; if (LINE.includes(e.kind)) c *= Math.max(1, len / 20); return Math.round(c * this.gov.fx.cost * (this.gov.pol.marcial ? .85 : 1)); }
   deploy(id, x, y, X, Y) {
-    const e = CATALOG[id], w = this.w; if (!e) return { err: 'Equipamento inexistente' }; if (!this.available(e)) return { err: `Requer nível ${e.tier} (atual ${this.gov.tier()})` }; if (!(x > 1 && y > 1 && x < w.W - 1 && y < w.H - 1)) return { err: 'Fora do mapa' }; const cd = this.cool.get(id) || 0; if (cd > this.t) return { err: `Recarregando: ${Math.ceil(cd - this.t)} s` };
+    const e = CATALOG[id], w = this.w; if (!e) return { err: 'Equipamento inexistente' }; const no = banned(this.scn, e) || overLimit(this, e); if (no) return { err: no }; if (!this.available(e)) return { err: `Requer nível ${e.tier} (atual ${this.gov.tier()})` }; if (!(x > 1 && y > 1 && x < w.W - 1 && y < w.H - 1)) return { err: 'Fora do mapa' }; const cd = this.cool.get(id) || 0; if (cd > this.t) return { err: `Recarregando: ${Math.ceil(cd - this.t)} s` };
     let len = 0; if (e.kind === 'cabo') { const k = this.cableEnds(x, y, X, Y, e.range); if (k.err) return k; ({ x, y, X, Y } = k); } if (LINE.includes(e.kind)) { if (X === undefined) { X = x + 14; Y = y; } len = Math.hypot(X - x, Y - y); if (len > e.range && e.kind !== 'cabo') { X = x + (X - x) * e.range / len; Y = y + (Y - y) * e.range / len; len = e.range; } } const cost = this.price(e, len); if (cost > this.gov.money && !this.rules.freeMoney) return { err: `Custa ${cost}, há ${Math.floor(this.gov.money)}` };
     const c = w.cell(x, y), g = w.g[c], delay = e.deploy * (this.gov.pol.marcial ? .5 : 1) * this.gov.fx.deploy; let o = {};
     if (e.kind === 'barco' || (e.x.aqua && e.kind !== 'ataque' && e.kind !== 'evac' && e.kind !== 'artilharia' && e.kind !== 'sensor' && e.kind !== 'barreira' && e.kind !== 'torre')) { if (!(g & F.WATER)) { const f = this.freeSpot(x, y, 3, 60); if (!f) return { err: 'Precisa ser colocado na água' }; x = f.x; y = f.y; } } else if (e.x.aqua && !this.nearWater(x, y, 90)) return { err: 'Precisa ficar perto da água' };
