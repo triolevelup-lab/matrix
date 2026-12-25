@@ -8,8 +8,8 @@ import { OPS } from './brain.js';
 import { B, OPR } from './options.js';
 import { clamp, h01 } from './util.js';
 const RUN = 0, OK = 1, FAIL = 2;
-export const GOALS = ['rotina', 'fugir', 'defender', 'abrigo', 'ficar', 'familia', 'entender', 'avisar', 'ajudar', 'medico', 'comida', 'agua', 'descansar', 'evacuar', 'grupo', 'evitar', 'adulto', 'fogo', 'sintoma', 'cuidar', 'denunciar'];
-export const GOAL_NAME = { rotina: 'Seguir a vida normal', fugir: 'Fugir da ameaça', defender: 'Enfrentar a ameaça', abrigo: 'Encontrar abrigo', ficar: 'Permanecer em lugar seguro', familia: 'Encontrar a família', entender: 'Entender o que está acontecendo', avisar: 'Avisar outras pessoas', ajudar: 'Ajudar alguém', medico: 'Conseguir atendimento médico', comida: 'Conseguir comida', agua: 'Conseguir água', descansar: 'Descansar', evacuar: 'Sair da cidade', grupo: 'Reunir um grupo', evitar: 'Afastar-se de uma pessoa', adulto: 'Ficar com um adulto da família', fogo: 'Escapar do fogo', sintoma: 'Resolver um problema de saúde', cuidar: 'Levar alguém para atendimento', denunciar: 'Avisar as autoridades' };
+export const GOALS = ['rotina', 'fugir', 'defender', 'abrigo', 'ficar', 'familia', 'entender', 'avisar', 'ajudar', 'medico', 'comida', 'agua', 'descansar', 'evacuar', 'grupo', 'evitar', 'adulto', 'fogo', 'sintoma', 'cuidar', 'denunciar', 'luz'];
+export const GOAL_NAME = { rotina: 'Seguir a vida normal', fugir: 'Fugir da ameaça', defender: 'Enfrentar a ameaça', abrigo: 'Encontrar abrigo', ficar: 'Permanecer em lugar seguro', familia: 'Encontrar a família', entender: 'Entender o que está acontecendo', avisar: 'Avisar outras pessoas', ajudar: 'Ajudar alguém', medico: 'Conseguir atendimento médico', comida: 'Conseguir comida', agua: 'Conseguir água', descansar: 'Descansar', evacuar: 'Sair da cidade', grupo: 'Reunir um grupo', evitar: 'Afastar-se de uma pessoa', adulto: 'Ficar com um adulto da família', fogo: 'Escapar do fogo', sintoma: 'Resolver um problema de saúde', cuidar: 'Levar alguém para atendimento', denunciar: 'Avisar as autoridades', luz: 'Resolver a falta de luz' };
 export const LONGS = ['viver', 'sobreviver', 'reunir', 'sair', 'proteger'];
 export const LONG_NAME = ['Levar a vida normalmente', 'Sobreviver', 'Manter a família unida', 'Deixar a cidade', 'Proteger os outros'];
 const GI = Object.fromEntries(GOALS.map((g, i) => [g, i])), STG = { rotina: ST.ROT, fugir: ST.PANIC, defender: ST.PANIC, abrigo: ST.ALERT, ficar: ST.SHELT, evacuar: ST.EVAC, medico: ST.INJ, fogo: ST.PANIC };
@@ -27,7 +27,7 @@ export class Mind {
   tell(i, j, ch = 'voz') {
     const A = this.A; if (i === j || !A.alive[j] || A.fac[j] !== 0) return 0; const tr = this.trust(j, i); if (tr < -.15) return 0; const f = (.45 + .55 * tr) * (ch === 'grito' ? .85 : 1), by = A.uid[i]; let n = 0, worst = 0, wx = 0, wy = 0, wk = 0;
     for (let k = i * NMEM; k < i * NMEM + NMEM; k++) {
-      const T = A.mT[k]; if (!T || T === MEM.RUN || T === MEM.HELPED || T === MEM.DARK || T === MEM.PREY || T === MEM.FAMILY && !(this.relOf(j, i) >= 0) || T === MEM.LOSS) continue; if (ch === 'grito' && T !== MEM.THREAT && T !== MEM.INVADED && T !== MEM.FIRE && T !== MEM.NEST && T !== MEM.SAFE) continue;
+      const T = A.mT[k]; if (!T || T === MEM.RUN || T === MEM.HELPED || T === MEM.DARK && A.mR[k] < 0 || T === MEM.PREY || T === MEM.FAMILY && !(this.relOf(j, i) >= 0) || T === MEM.LOSS) continue; if (ch === 'grito' && T !== MEM.THREAT && T !== MEM.INVADED && T !== MEM.FIRE && T !== MEM.NEST && T !== MEM.SAFE) continue;
       if (T === MEM.LEFT || T === MEM.SICK) { if (A.per[i * 12 + 5] < 110 || A.mR[k] === A.uid[j]) continue; } if (T === MEM.FAMILY && A.mR[k] === A.uid[j]) continue; const v = this.sure(k); if (v < .16) continue;
       const q = this.remember(j, T, A.mX[k], A.mY[k], v * f, { s: ch === 'tel' ? SRC.TELEFONE : SRC.CONTARAM, by, r: A.mR[k], n: A.mN[k], at: A.mAt[k] }); if (q < 0) continue; n++; if (T === MEM.LEFT) this.sour(j, A.mR[k], -.15);
       if (T === MEM.THREAT || T === MEM.INVADED || T === MEM.NEST || T === MEM.FIRE) { const d = Math.hypot(A.mX[k] - A.x[j], A.mY[k] - A.y[j]), s = v * f * clamp(1.25 - d / 420, .1, 1); if (s > worst) { worst = s; wx = A.mX[k]; wy = A.mY[k]; wk = T; } }
@@ -45,7 +45,6 @@ export class Mind {
     const A = this.A; if (!this.phoneOk(i)) return 0; if (j < 0 || !A.alive[j] || A.fac[j] !== 0) return 0; if (!this.phoneOk(j) || A.near[j] < 9 && A.seen[j] > this.t - 2 || this.rng.next() < .08) return 0;
     const at = (a, b) => this.remember(a, MEM.FAMILY, A.x[b], A.y[b], 1, { s: SRC.TELEFONE, r: A.uid[b], n: A.inb[b] >= 0 ? 2 : 1 }); at(i, j); at(j, i); this.tell(i, j, 'tel'); this.tell(j, i, 'tel'); A.soc[i] *= .5; A.soc[j] *= .6; A.str[i] = Math.max(0, A.str[i] - .08); if (A.sev[i] > .15 && A.sev[j] < .1 && !A.rp[j]) this.alert(j, { c: 'avisaram', by: A.uid[i], ch: 'tel' }, 2); return 1;
   }
-  phoneOk(i) { return !(this.A.age[i] > 0 && this.A.age[i] < 9) && !(this.nests.length && this.jam(this.A.x[i], this.A.y[i])); } // a rede elétrica passa a decidir isso (power.js)
   // ---------- emoções ----------
   // gravidade percebida: soma do que a pessoa acredita, pesando distância e certeza
   gauge(i) {
@@ -94,7 +93,7 @@ export class Mind {
     if (A.hp[i] < A.mhp[i] * .55 && A.gM[i] !== GI.medico && !A.rp[i] && t - A.dt0[i] > 6) S.alert(i, { c: 'ferido' }, 1);
     if (P) S.watchPlan(i, P, news); else if (A.st[i] === ST.ROT) S.bodyCall(i);
   }
-  eyes(x, y, i) { return (this.night ? .7 : 1) * this.vis(x, y) * this.wx.see; } // clima e escuridão entram aqui (weather.js, power.js)
+  eyes(x, y, i) { return (this.night ? this.nightEye(x, y, i) : 1) * this.vis(x, y) * this.wx.see; } // clima e escuridão entram aqui (weather.js, power.js)
   // lugares lembrados que agora estão à vista: se não há nada lá, a certeza despenca
   recheck(i, x, y, R) { const A = this.A; for (let k = i * NMEM; k < i * NMEM + NMEM; k++) { const T = A.mT[k]; if (T !== MEM.THREAT && T !== MEM.NOISE && T !== MEM.RUN && T !== MEM.FIRE) continue; if (this.t - A.mAt[k] < 5 || A.mW[k] < .12 || !near2(A.mX[k], A.mY[k], x, y, R)) continue; if (!this.nav.los(x, y, A.mX[k], A.mY[k])) continue; if (T === MEM.FIRE && this.fireNear(A.mX[k], A.mY[k], 12)) continue; A.mW[k] *= .3; } }
   survey(i, x, y, inb, sight) {
@@ -147,13 +146,13 @@ export class Mind {
     const od = S.recall(i, MEM.ORDER, .2), bo = S.recall(i, MEM.BOARD, .15); C.gv = S.gov.approval; C.evk = S.gov.pol.evacuar && h01(A.uid[i] * 3 + 1) < S.gov.reach ? .8 : 0; if (od >= 0 && (S.gov.pol.evacuar || A.mN[od] === ORD.SAIR)) C.evk = Math.max(C.evk, S.sure(od)); /* a ordem dirigida a esta pessoa vale mesmo sem evacuação geral */ C.bo = bo >= 0 ? S.sure(bo) : 0; C.shel = S.gov.pol.abrigo && h01(A.uid[i] * 11 + 3) < S.gov.reach ? 1 : 0; C.bad = S.weatherBad(C.x, C.y, i); C.night = S.night ? 1 : 0; C.crowd = b < 0 ? S.crowdAt(C.x, C.y) : 0; C.netw = S.phoneOk(i);
     C.ownN = 0; if (C.lead < 0 && C.d > .45 && b < 0) S.eachNear(C.x, C.y, 26, 0, q => { if (A.lead[q] === i) C.ownN++; }); C.avoid = -1; for (let k = i * NREL; k < i * NREL + NREL; k++) if (A.rK[k] && A.rT[k] < -.25 && A.alive[A.rI[k]] && A.uid[A.rI[k]] === A.rU[k] && b < 0 && A.inb[A.rI[k]] === -1 && near2(A.x[A.rI[k]], A.y[A.rI[k]], C.x, C.y, 20)) C.avoid = A.rI[k]; if (C.avoid < 0 && b < 0) { const q = S.recall(i, MEM.SICK, .3); if (q >= 0 && near2(A.mX[q], A.mY[q], C.x, C.y, 11)) C.avoid = -2; }
     // apetite por risco e pressa
-    C.nst = this.nestMemory(i); C.sk = S.sickNear(C); C.skT = C.sk >= 0 ? S.trust(i, C.sk) : 0; C.wr = clamp(.5 + .75 * C.m + .35 * C.v - .5 * C.c + .25 * C.F - (C.kidNear >= 0 ? -.15 : 0), .22, 1.7); C.wt = .22 + .12 * C.im + (b < 0 ? .5 * C.bad : 0); return C;
+    C.dark = this.inDark(i, b, C.x, C.y); C.nst = this.nestMemory(i); C.sk = S.sickNear(C); C.skT = C.sk >= 0 ? S.trust(i, C.sk) : 0; C.wr = clamp(.5 + .75 * C.m + .35 * C.v - .5 * C.c + .25 * C.F - (C.kidNear >= 0 ? -.15 : 0), .22, 1.7); C.wt = .22 + .12 * C.im + (b < 0 ? .5 * C.bad : 0); return C;
   }
   // quanto alguém naquele ponto correria perigo, pelo que esta pessoa sabe (alcance maior que o do risco de caminho)
   peril(i, x, y) { const A = this.A; let m = 0; for (let k = i * NMEM; k < i * NMEM + NMEM; k++) { const T = A.mT[k], q = T === MEM.THREAT ? .8 + .03 * Math.min(8, A.mN[k]) : T === MEM.INVADED ? .7 : T === MEM.NEST ? .8 : T === MEM.FIRE ? .5 : T === MEM.NOISE ? .5 * NOISES[A.mR[k]]?.[2] || 0 : 0; if (q) m = Math.max(m, q * this.sure(k) * clamp(1.25 - Math.hypot(A.mX[k] - x, A.mY[k] - y) / 260, 0, 1)); } return m; }
   // ---------- objetivos: quanto cada um vale agora ----------
   wants(C) {
-    const A = this.A, i = C.i, G = [], add = (g, u, w, T) => { if (u > .05) G.push({ g, u, w, T }); }, { c, m, n, u, g, s, l, v, d, a, j, e, sev, im } = C, hun = C.need * A.hun[i], thi = C.need * A.thi[i], sle = C.need * A.sle[i], fat = A.fat[i], L = A.gL[i], calm = 1 - Math.min(1, im * 1.6);
+    const A = this.A, i = C.i, G = [], add = (g, u, w, T) => { if (u > .05) G.push({ g, u, w, T }); }, { c, m, n, u, g, s, l, v, d, a, j, e, sev, im } = C, hun = C.need * A.hun[i], thi = C.need * A.thi[i], sle = C.need * A.sle[i], fat = A.fat[i], L = A.gL[i], calm = 1 - Math.min(1, im * 1.6), b0 = C.inb;
     if (C.fire || C.r0 > .2 && this.fireNear(C.x, C.y, 5)) add('fogo', 1.5, B.SEMFOGO, 20);
     if (im > 0 && !C.safe) add('fugir', .74 + .62 * im + .2 * m - .14 * c - .3 * c * Math.max(0, 1 - im * 2.5), B.LONGE, 25); if (C.see && C.tn <= 3 && !C.kid && C.ts < 3) add('defender', .02 + .5 * c + .5 * g + .3 * C.arm + .12 * e - .62 * m - .2 * (C.tn - 1) + (C.fam ? .3 * l : 0) + (C.td < 4 ? .22 : -.1), B.VENCEU, 15);
     if (C.kid && C.adult >= 0 && (sev > .06 || im)) add('adulto', 1 + .3 * im, B.GRUPO, 40);
@@ -171,6 +170,7 @@ export class Mind {
     const K = A.isk[i]; if (K & 2 && !(K & 100) && !A.iso[i] && im < .35) add('sintoma', .42 + .3 * v + .25 * m - .3 * im + (this.stage(i) > 2 ? .2 : 0), B.RESOLVEU, 320); // foi mordido ou se sente mal
     if (C.sk >= 0 && !C.kid && im < .3 && !A.iso[i]) { const bt = A.mN[C.skm] === 2 ? .15 : 0, md = A.prof[i] === 5 ? .3 : 0; if (C.skT > .3 || j > .62 || md) add('cuidar', (.08 + .5 * j + .5 * Math.max(0, C.skT) + md + bt) * (1 - .5 * m), B.CUIDOU, 60); add('denunciar', .14 + .28 * v + .2 * n + .25 * C.gv - .55 * Math.max(0, C.skT - .3) + .1 * m + bt, B.DENUNCIOU, 90); }
     if (C.nst >= 0 && !C.kid && im < .35 && !A.iso[i]) add('denunciar', .36 + .3 * j + .2 * v + .22 * C.gv - .1 * m - .3 * im, B.DENUNCIOU, 90); // sabe onde há um ninho e ninguém foi avisado
+    if (C.dark && im < .3 && !C.fire && !C.inv && !A.iso[i]) add('luz', .5 + .32 * m + .12 * v - .14 * c + (b0 < 0 ? .12 : 0) + (C.kidNear >= 0 ? .06 : 0) - .3 * im + (this.trade(C) >= .6 ? .28 * j + .16 * c : 0), B.CLARO, 90); // ficou no escuro; quem entende do assunto sente que pode ajudar
     if (C.avoid !== -1 && im < .1) add('evitar', .42 + .3 * m, B.EVITOU, 20);
     if (im < .3 && !C.fire && !C.inv && !C.below) add('rotina', .66 + .1 * c - .06 * m - sev * (1.2 + .3 * m) - C.unk * .42 * (.6 + .4 * u) - .35 * im - C.shel * .3 * C.gv - (C.evk ? .25 : 0) - .6 * C.worry, 0, 1); return G;
   }
@@ -195,7 +195,7 @@ export class Mind {
     if (C.hurt >= 0 && best.g !== 'ajudar' && best.g !== 'medico' && best.g !== 'rotina' && C.im > .1 && (C.ht > .35 || A.lead[C.hurt] === i)) S.forsake(i, C.hurt);
     const al = [], seen = new Set(), rep = {}; for (const a of alts) { const s = S.brief(a), lb = a.g + s.k.join(), k = lb + (s.b ?? s.j ?? Math.round((s.x || 0) / 40) + '.' + Math.round((s.y || 0) / 40)); if (seen.has(k) || (rep[lb] = (rep[lb] || 0) + 1) > 2) continue; seen.add(k); al.push(s); if (al.length >= 7) break; }
     if (best.g === 'rotina') { const since = t - A.stT[i]; S.endPlan(i); A.gM[i] = GI.rotina; A.st[i] = ST.ROT; A.stT[i] = t; A.fear[i] *= .7; S.minds.set(i, { t, c: cause, al, g: 'rotina', id: ++S.planId }); if (A.sus[i] >= 0 && since < 150 && !(C.bad > .3 && C.inb >= 0)) { /* com o tempo ruim, quem já está dentro escolhe outra coisa para fazer */ A.ac[i] = A.sus[i]; A.step[i] = A.alt[i] = A.ini[i] = 0; A.path[i] = null; } A.sus[i] = -1; return true; }
-    const chain = []; for (let n = best.n; n.op; n = n.up) chain.push(n); chain.reverse(); const st = []; for (const n of chain) for (const s of n.op.s(S, C, n.c)) { s.k = n.op.k; st.push(s); } const z = best.n.c, sig = best.g + '|' + chain.map(n => n.op.k).join() + '|' + (z.b ?? z.j ?? z.v ?? ''), P = { g: best.g, s: st, c: cause, al, x: best.n.x, y: best.n.y, j: z.uid, b: z.b, v: z.v, sig, V: best.V, n: alts.length, cp: chain.map(n => [n.op.k, S.slim(n.c)]) };
+    const chain = []; for (let n = best.n; n.op; n = n.up) chain.push(n); chain.reverse(); const st = []; for (const n of chain) for (const s of n.op.s(S, C, n.c)) { s.k = n.op.k; st.push(s); } const z = best.n.c, sig = best.g + '|' + chain.map(n => n.op.k).join() + '|' + (z.b ?? z.j ?? z.v ?? ''), P = { g: best.g, s: st, c: cause, al, x: best.n.x, y: best.n.y, j: z.uid, b: z.b, v: z.v, sig, V: best.V, n: alts.length, cp: chain.map(n => [n.op.k, S.slim(n.c)]) }, vw = Math.max(0, ...chain.map(n => n.op.vow || 0)); if (vw) P.vow = vw; // tarefa assumida: só larga se surgir algo mais forte
     if (P0 && P0.sig === sig && near2(P0.x, P0.y, P.x, P.y, 24) && (cause.c !== 'falhou' || P0.k > 0) && A.ini[i]) { P0.al = al; P0.V = P.V; P0.c2 = cause; P0.t = t; P0.td = C.see ? C.td : 0; return true; } S.setPlan(i, P, C); return true;
   }
   // gosto pessoal: número fixo por encadeamento de ações e destino, para não mudar de ideia sem motivo

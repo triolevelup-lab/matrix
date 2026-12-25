@@ -3,7 +3,7 @@
 //   plano: passos em sequência separados por ";". Alternativas dentro do passo com "/": se a primeira falhar tenta a próxima (seletor).
 export const FEAT = ['coragem', 'medo', 'inteligencia', 'curiosidade', 'agressividade', 'sociabilidade', 'lealdade', 'sobrevivencia', 'lideranca', 'adaptacao', 'ajuda', 'experiencia',
   'fome', 'sono', 'solidao', 'tedio', 'noite', 'expediente', 'estudante', 'motorista', 'toque', 'ordemabrigo', 'ordemevac', 'emcasa', 'dentro', 'familia', 'famlonge', 'famperto', 'luto', 'ameaca', 'horda', 'colado', 'abrigo', 'zona', 'evac', 'soldado', 'policia', 'machucado', 'infectado', 'vizinhoferido', 'fogo', 'carro', 'armado', 'grupo', 'lider', 'multidao', 'porta', 'barricada', 'predioperto', 'parque', 'agua', 'destroco', 'lembraperigo', 'cansaco', 'bloqueado',
-  'presa', 'presadentro', 'barulho', 'faro', 'soldadoperto', 'isolada', 'bando', 'comandante', 'longeagua', 'recarga', 'vida', 'corpo', 'sede', 'estresse', 'rastro', 'luz', 'chuva', 'mautempo', 'frio', 'calor', 'neve', 'ninho', 'guarda', 'ninholonge', 'ninhoperigo', 'carga', 'fundar', 'escala', 'alto', 'salto', 'telhado', 'presaalta'];
+  'presa', 'presadentro', 'barulho', 'faro', 'soldadoperto', 'isolada', 'bando', 'comandante', 'longeagua', 'recarga', 'vida', 'corpo', 'sede', 'estresse', 'rastro', 'luz', 'chuva', 'mautempo', 'frio', 'calor', 'neve', 'ninho', 'guarda', 'ninholonge', 'ninhoperigo', 'carga', 'fundar', 'escala', 'alto', 'salto', 'telhado', 'presaalta', 'rede', 'escuro'];
 export const TRAITS = FEAT.slice(0, 12);
 export const DOM = ['rotina', 'alerta', 'panico', 'abrigo', 'evacuacao', 'ferido', 'infectado', 'zumbi', 'espreita', 'alien', 'comando', 'nave', 'tita', 'fera', 'escava', 'voador', 'aquatico', 'fauna', 'trepa'];
 const SRC = `
@@ -178,7 +178,7 @@ tita|Marchar para o centro|faro*.9+.3|sniff|
 tita|Rugir|recarga*.7|scream|
 fera|Cercar a presa|presa*bando*2|surround|
 fera|Atacar em matilha|presa*bando*1.7+presa*.3|chase|
-fera|Recuar por estar sozinho|!bando*1.1+!vida*.8-presa*isolada*.5|retreat|
+fera|Recuar por estar sozinho|!bando*1.1+!vida*.8-presa*isolada*.5|rejoin/retreat/lurk:12-26|
 fera|Perseguir isolado|presa*isolada*1.9|chase|
 fera|Seguir a matilha|bando*.8|herd:8-16|
 fera|Farejar|faro*.9|sniff|
@@ -296,6 +296,9 @@ trepa|Vigiar o ninho|ninho*guarda*.9|nestguard:12-24|
 trepa|Voltar para o ninho|ninholonge*.9|nesthome|
 trepa|Arrastar a presa para o ninho|carga*2.1|haulbody|
 trepa|Preparar um ninho|fundar*3.2-presa*1.5-soldadoperto|found|
+alien|Cortar a energia da região|rede*1.05+rede*noite*.5-presa*1.1-soldadoperto*.5|sabota|
+nave|Atacar a rede elétrica|rede*1.05-presa*.5-soldadoperto*.6|sabota|
+tita|Destruir a subestação|rede*1.75-presadentro*.25-presa*.6|sabota|
 `;
 const FI = Object.fromEntries(FEAT.map((f, i) => [f, i]));
 export function compile(expr) {

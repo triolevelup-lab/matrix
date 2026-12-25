@@ -20,7 +20,7 @@ window.ZAR_INDEX = l => { INDEX = l; };
 window.ZAR_CITY = (id, gz) => { packed.set(id, gz); waiting.get(id)?.ok(gz); waiting.delete(id); };
 const cityData = id => packed.has(id) ? Promise.resolve(packed.get(id)) : new Promise((ok, no) => { waiting.set(id, { ok }); const s = document.createElement('script'); s.src = `dist/cities/${id}.js`; s.onerror = () => { waiting.delete(id); no(new Error('Não foi possível abrir o arquivo da cidade ' + id)); }; document.head.append(s); });
 
-const LINE = ['barreira', 'ponte'], DIR = ['bombardeio'];
+const LINE = ['barreira', 'ponte', 'cabo'], DIR = ['bombardeio'];
 export class Game {
   constructor(root) {
     this.root = root; this.store = new Store(); this.pf = prefs.get(); this.view = new View(); this.stage = h('div.stage'); this.snd = new Sound(this); this.hud = new Hud(this); this.hud.sound(); this.menu = new Menu(this); this.load = h('div.loading', { hidden: true }, h('b'), h('span'), h('i')); root.append(this.stage, this.hud.el, this.menu.el, this.load);

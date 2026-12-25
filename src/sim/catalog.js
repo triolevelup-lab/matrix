@@ -533,7 +533,7 @@ Projetor de gelo seco;torre;300;45;4;8;1.4;300;.94;300;6;3;gelo;slow=4,fire=1
 `, `
 Suprimentos aéreos;suprimento;80;5000;0;0;60;3;1;0;4;1;nenhum;money=220
 Pacote de munição;suprimento;70;5000;0;60;40;4;1;0;2;1;nenhum;ammo=1
-Gerador de emergência;pesquisa;260;30;0;0;1;0;1;420;7;2;nenhum;income=1.2
+Gerador de emergência;energia;260;140;0;0;1;0;1;420;7;2;nenhum;gen=3200,fuel=900
 Reforços nacionais;esquadra;600;75;18;0;.5;240;.72;0;10;3;bala;n=14
 Ajuda internacional;suprimento;300;99999;0;0;300;1;1;0;20;3;nenhum;money=1100
 Equipe de demolição;limpeza;100;22;0;0;12;5;1;0;3;1;nenhum;
@@ -553,7 +553,7 @@ Kit de barricadas para moradores;ataque;90;3000;0;45;25;4;1;0;2;1;nenhum;barr=70
 Distribuição de armas a civis;ataque;170;3000;0;40;45;3;1;0;3;2;nenhum;arm=1
 Último recurso;ataque;5000;99999;2600;95;600;1;.99;0;20;5;explosivo;push=30,haz=20
 `];
-export const KIND = { torre: 'Instalação de tiro direto', esquadra: 'Tropa a pé', artilharia: 'Instalação de tiro curvo', morteiro: 'Instalação de tiro curvo', ataque: 'Ataque sob demanda', barragem: 'Barragem sob demanda', bombardeio: 'Passagem aérea', barreira: 'Barreira (arraste)', armadilha: 'Armadilha', sensor: 'Sensor', alerta: 'Comunicação', campo: 'Campo de efeito', zona: 'Zona segura murada', veiculo: 'Veículo', blindado: 'Blindado', tanque: 'Tanque', heli: 'Helicóptero', aviao: 'Avião', drone: 'Drone', barco: 'Embarcação (na água)', evac: 'Ponto de evacuação', medico: 'Instalação médica', isca: 'Isca', suprimento: 'Apoio imediato', reparo: 'Reparo', limpeza: 'Remoção de destroços', vacina: 'Campanha de vacinação', triagem: 'Posto de triagem', isolamento: 'Tenda de isolamento', pesquisa: 'Instalação de apoio', fabrica: 'Fábrica', ponte: 'Ponte (arraste)', clima: 'Efeito regional' };
+export const KIND = { torre: 'Instalação de tiro direto', esquadra: 'Tropa a pé', artilharia: 'Instalação de tiro curvo', morteiro: 'Instalação de tiro curvo', ataque: 'Ataque sob demanda', barragem: 'Barragem sob demanda', bombardeio: 'Passagem aérea', barreira: 'Barreira (arraste)', armadilha: 'Armadilha', sensor: 'Sensor', alerta: 'Comunicação', campo: 'Campo de efeito', zona: 'Zona segura murada', veiculo: 'Veículo', blindado: 'Blindado', tanque: 'Tanque', heli: 'Helicóptero', aviao: 'Avião', drone: 'Drone', barco: 'Embarcação (na água)', evac: 'Ponto de evacuação', medico: 'Instalação médica', isca: 'Isca', suprimento: 'Apoio imediato', reparo: 'Reparo', limpeza: 'Remoção de destroços', vacina: 'Campanha de vacinação', triagem: 'Posto de triagem', isolamento: 'Tenda de isolamento', energia: 'Energia de emergência', cabo: 'Cabo elétrico (arraste)', pesquisa: 'Instalação de apoio', fabrica: 'Fábrica', ponte: 'Ponte (arraste)', clima: 'Efeito regional' };
 // itens criados depois da primeira versão: ficam no fim para não mudar os números guardados em jogos salvos
 const EXTRA = [[21, `
 Posto de triagem;triagem;90;14;0;0;1;0;0;420;8;1;nenhum;staff=2,beds=8
@@ -565,6 +565,14 @@ Grades nas janelas altas;ataque;100;3000;0;45;25;4;1;0;2;1;nenhum;topb=80
 Película antiescalada;ataque;140;3000;0;40;30;3;1;0;3;2;nenhum;coat=300
 Arame farpado de cobertura;ataque;95;3000;0;40;25;4;1;0;2;1;nenhum;spike=150
 Muro com concertina;barreira;120;55;11;0;1;0;1;760;7;2;corte;cut=1
+`], [24, `
+Equipe de eletricistas;esquadra;140;14;0;0;0;999;1;0;6;1;nenhum;n=3,role=ele
+Gerador móvel a diesel;energia;130;100;0;0;1;0;1;240;5;1;nenhum;gen=1400,fuel=600
+Banco de baterias;energia;190;90;0;0;1;0;1;220;5;2;nenhum;gen=1000,fuel=240,bat=1
+Torre de iluminação;energia;55;70;0;0;1;0;1;150;4;1;nenhum;luz=70,fuel=900
+Painéis solares com bateria;energia;170;80;0;0;1;0;1;180;7;2;nenhum;gen=600,fuel=320,sol=1
+Subestação móvel;energia;420;300;0;0;1;0;1;700;14;3;nenhum;sub=1
+Cabo provisório;cabo;70;420;0;0;1;0;1;120;6;1;nenhum;
 `]];
 export const CATALOG = []; [...T.map((t, c) => [c, t]), ...EXTRA].forEach(([c, t]) => t.trim().split('\n').forEach(l => { const p = l.split(';'), x = {}; if (p[13]) for (const e of p[13].split(',')) { const [k, v] = e.split('='); x[k] = v === undefined ? 1 : isNaN(+v) ? v : +v; } CATALOG.push({ id: CATALOG.length, name: p[0], cat: c, kind: p[1], cost: +p[2], range: +p[3], dmg: +p[4], aoe: +p[5], reload: +p[6], ammo: +p[7], acc: +p[8], hp: +p[9], deploy: +p[10], tier: +p[11], dt: p[12], x }); }));
 export const dps = e => e.dmg ? Math.round(e.dmg * (e.x.count || e.x.salvo || 1) * (e.x.n || 1) / Math.max(.05, ['ataque', 'barragem', 'bombardeio'].includes(e.kind) ? 1 : e.reload || 1)) : 0;

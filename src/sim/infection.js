@@ -41,10 +41,10 @@ export class Infection {
     if (A.inf[i] <= 0) { const P = A.iso[i] > 0 ? this.posts.find(p => p.id === A.iso[i]) : null, held = P && P.staff > 0 && r.next() < .85, x = A.x[i], y = A.y[i]; this.turn(i); if (held) { this.kill(i, 'contenção'); add(this.stats, 'contained'); this.log('aviso', 'Uma pessoa em isolamento se transformou e a equipe conteve o caso', x, y); } return; }
     const q = this.stage(i); if (q > 2 && a < 3) { A.isk[i] = A.isk[i] & ~100 | 2; this.life(i, 'adoeceu', A.x[i], A.y[i]); this.alert(i, { c: 'sintoma' }, 1); } // sente que algo mudou: reavalia o que fazer
     if (q === 3) A.fat[i] = Math.min(1, A.fat[i] + d * .004); else if (q > 3) { A.fat[i] = Math.min(1, A.fat[i] + d * .01); A.str[i] = Math.min(1, A.str[i] + d * .01); A.pain[i] = Math.max(A.pain[i], .35); if (A.hp[i] > A.mhp[i] * .45) A.hp[i] -= d * .25; if (b === -1 && r.next() < d * .12) { this.ev({ t: 'tosse', x: A.x[i], y: A.y[i] }); this.noise(A.x[i], A.y[i], 14, 0, 10); } }
-    if (b >= 0 && this.w.bcls[b] === BC.MED && (A.med[i] === 2 || this.signs(i) > 0) && r.next() < d * (.012 + this.gov.fx.cura * .02)) { this.cureInf(i); return; } if (this.rules.via) this.spreadBy(i, q, d);
+    if (b >= 0 && this.w.bcls[b] === BC.MED && (A.med[i] === 2 || this.signs(i) > 0) && r.next() < d * (.012 + this.gov.fx.cura * .02) * this.medPw(b)) { this.cureInf(i); return; } if (this.rules.via) this.spreadBy(i, q, d);
   }
   // sob cuidados (ambulância, hospital funcionando ou isolamento com equipe) a doença avança mais devagar
-  cared(i) { const A = this.A, b = A.inb[i]; if (b >= 0) return this.w.bcls[b] === BC.MED && this.w.bst[b] < 2; if (A.ride[i] > 0) { const H = this.hauls.get(A.ride[i]); return !!H && H.k === 'ambulancia'; } if (A.iso[i] > 0) { const P = this.posts.find(p => p.id === A.iso[i]); return !!P && P.staff > 0; } return false; }
+  cared(i) { const A = this.A, b = A.inb[i]; if (b >= 0) return this.w.bcls[b] === BC.MED && this.w.bst[b] < 2 && this.medPw(b) > .5; if (A.ride[i] > 0) { const H = this.hauls.get(A.ride[i]); return !!H && H.k === 'ambulancia'; } if (A.iso[i] > 0) { const P = this.posts.find(p => p.id === A.iso[i]); return !!P && P.staff > 0; } return false; }
   // contágio sem mordida, só quando a regra do cenário permite: 1 contato próximo, 2 também pelo ar em lugares fechados
   spreadBy(i, q, d) {
     const A = this.A, r = this.rng, v = this.rules.via | 0, b = A.inb[i], p = d * (q > 2 ? .02 : A.isk[i] & 1 && q === 2 ? .008 : 0) * (1 - this.gov.fx.imune) * this.rules.infect * (A.iso[i] > 0 ? .1 : 1); if (!p) return; const f = (j, m) => { if (j !== i && A.fac[j] === 0 && A.inf[j] <= 0 && r.next() < p * m) this.infect(j, 'contato', i); };
@@ -96,7 +96,7 @@ export class Infection {
   }
   // consulta no hospital: trata ferimentos; a infecção só é tratada se for descoberta
   treat(i) {
-    const A = this.A; A.hp[i] = A.mhp[i]; A.pain[i] = 0; this.stats.treated++; A.isk[i] |= 64; if (A.inf[i] <= 0) { A.isk[i] = 0; if (A.med[i] === 1) { A.med[i] = 3; A.medT[i] = this.t; } return; }
+    const A = this.A, pw = A.inb[i] >= 0 ? this.medPw(A.inb[i]) : 1; A.hp[i] = pw > .5 ? A.mhp[i] : Math.max(A.hp[i], A.mhp[i] * .65); A.pain[i] *= pw > .5 ? 0 : .4; this.stats.treated++; /* sem energia só dá para fazer o básico */ A.isk[i] |= 64; if (A.inf[i] <= 0) { A.isk[i] = 0; if (A.med[i] === 1) { A.med[i] = 3; A.medT[i] = this.t; } return; }
     const k = A.isk[i]; if (A.med[i] !== 2 && this.rng.next() > (k & 8 ? k & 4 ? .5 : 1 : 0) + this.signs(i) * .9 + (A.med[i] === 1 ? .35 : .06)) return; this.confirm(i); if (this.rng.next() < .5 + this.gov.fx.cura) { this.cureInf(i); return; } /* ainda não respondeu: fica em observação e recebe outra dose */ const P = A.pl[i]; if (P && P.s.length < 11 && P.s[P.k] && P.s[P.k].sel === 'tratar') P.s.push({ op: 'wait', lo: 14, hi: 24, k: 'Ficar em observação' }, { op: 'fx', sel: 'tratar', k: 'Continuar o tratamento' });
   }
   // ---------- postos de triagem ----------
@@ -183,7 +183,7 @@ export class Infection {
   }
   postTick(P) {
     const A = this.A, t = this.t, r = this.rng, q = this.squads.get(P.sq); let n = 0; if (P.let.length) P.let = P.let.filter(e => t - e[1] < 120); if (q) for (const j of q.m) if (A.alive[j] && A.stun[j] < t && Math.hypot(A.x[j] - P.x, A.y[j] - P.y) < 25) n++; if (P.mv && q && n === q.m.length) { P.mv = 0; q.order = 'posicao'; } if (!n && P.staff && P.on && !P.mv) this.log('alerta', 'Posto de triagem sem profissionais: a entrada ficou sem controle', P.gx, P.gy); P.staff = n; if (q && !q.m.length) P.sq = 0;
-    if (P.k === 'ponto' && !this.evacPts.some(l => l.id === P.ref) || P.k === 'zona' && !this.zones.some(z => z.id === P.ref)) { P.k = 'livre'; P.ref = 0; } P.dry = P.ex.sangue && !this.rules.freeMoney && this.gov.money < EXAMS.sangue[2] ? 1 : 0;
+    if (P.k === 'ponto' && !this.evacPts.some(l => l.id === P.ref) || P.k === 'zona' && !this.zones.some(z => z.id === P.ref)) { P.k = 'livre'; P.ref = 0; } P.dry = P.ex.sangue && (!this.rules.freeMoney && this.gov.money < EXAMS.sangue[2] || !this.postPw(P)) ? 1 : 0;
     // isolados: tratamento, novo exame e saída
     for (const e of P.in.slice()) { const i = e.i; if (!A.alive[i] || A.uid[i] !== e.u || A.fac[i] !== 0 || A.iso[i] !== P.id) { const k = P.in.indexOf(e); if (k >= 0) P.in.splice(k, 1); continue; } A.hun[i] = Math.min(A.hun[i], .55); A.thi[i] = Math.min(A.thi[i], .5); if (!n) continue; if (A.inf[i] > 0 && r.next() < .004 * Math.min(4, n) + this.gov.fx.cura * .02) { this.cureInf(i); continue; } if (t < e.nx) continue; e.nx = t + 45; if (P.ex.sangue && !P.dry) { this.pay(EXAMS.sangue[2]); const R = this.exam({ ex: { temperatura: 1, sangue: 1 } }, i); if (R.conf) this.confirm(i); if (R.hit.length) { e.neg = 0; continue; } if (++e.neg < 2) continue; } else { const R = this.exam({ ex: { temperatura: 1 } }, i); if (R.hit.length) { e.t0 = t; continue; } if (t - e.t0 < 150 * (this.rules.incub ?? 1)) continue; } A.med[i] = 3; A.medT[i] = t; A.isk[i] &= 1; this.life(i, 'libertado', A.x[i], A.y[i]); this.freeIso(i); }
     if (!P.on) { P.q.length = 0; P.now.length = 0; this.freeCars(P); return; }
