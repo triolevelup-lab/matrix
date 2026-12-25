@@ -24,7 +24,11 @@ export class Beasts {
   // perto da água o anfíbio dá um bote: arranca bem mais rápido do que em terra firme
   shore(x, y) { const w = this.w; for (let r = 0; r < 25; r += 8) for (let k = 0; k < 8; k++) { const X = x + Math.cos(k * .785) * r, Y = y + Math.sin(k * .785) * r; if (X > 0 && Y > 0 && X < w.W && Y < w.H && w.g[w.cell(X, Y)] & GF.WATER) return true; if (!r) break; } return false; }
   // faro: 0 a 1, conforme a distância pelas ruas até gente e o alcance da espécie; multidões são percebidas de mais longe
-  scent(i, s) { const n = this.w.own[this.w.cell(this.A.x[i], this.A.y[i])], D = n >= 0 ? this.nav.fields[s.climb ? 'preyC' : 'prey'][n] : 1e9; return D > 1e8 ? 0 : clamp(1.4 - D / (s.smell * (1 - .5 * this.wet())), 0, 1); }
+  scent(i, s, peek = 0) { const n = this.w.own[this.w.cell(this.A.x[i], this.A.y[i])], D = s.mv === 2 ? this.openPrey(i, s.smell, peek).d : n >= 0 ? this.nav.fields[s.climb ? 'preyC' : s.out ? 'preyO' : 'prey'][n] : 1e9; return D > 1e8 ? 0 : clamp(1.4 - D / (s.smell * (1 - .5 * this.wet())), 0, 1); }
+  // quem voa não segue as ruas: percebe do alto a gente ao ar livre, de preferência o grupo maior e mais próximo
+  openPrey(i, R, peek = 0) { const A = this.A, x = A.x[i], y = A.y[i], G = this.flock(i, peek); let b = -1, bs = 0, bd = 1e9; for (const j of this.preyNear(x, y, R)) { if (A.inb[j] !== -1 || A.flags[j] & 1) continue; const d = hyp(A.x[j] - x, A.y[j] - y), v = (2 + this.crowdAt(A.x[j], A.y[j])) / (90 + d + (G ? .8 * hyp(A.x[j] - G.x, A.y[j] - G.y) : 0)); /* caça onde o bando está caçando */ if (v > bs) { bs = v; b = j; bd = d; } } return { j: b, d: bd }; }
+  // bando no ar: onde estão as companheiras ao alcance do grito e quem vai à frente
+  flock(i, peek = 0) { const A = this.A, l = this.packOf(i, peek); if (!l.length) return null; let x = 0, y = 0, h = i; for (const j of l) { x += A.x[j]; y += A.y[j]; if (A.uid[j] < A.uid[h]) h = j; } return { x: x / l.length, y: y / l.length, n: l.length, h }; }
   // gente dentro de prédios: percebida por barulho, luz acesa, porta sendo forçada ou proximidade. Quem fica em silêncio quase não é notado
   senseInside(i, x, y, s) {
     const S = this, w = S.w, A = S.A, R = clamp(s.hear / 3.6, 14, 40), wet = S.wet(); let b = -1, bs = 0; w.near(w.bhash, x, y, R + 12, k => {

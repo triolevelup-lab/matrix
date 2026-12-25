@@ -5,7 +5,7 @@ const WN = 96; // janela da busca local
 export class Nav {
   constructor(w) {
     this.w = w; const n = w.nn; this.gs = new Float32Array(n); this.from = new Int32Array(n); this.stamp = new Int32Array(n); this.sid = 0; this.heap = new Heap();
-    this.fields = { threat: new Float32Array(n).fill(1e9), prey: new Float32Array(n).fill(1e9), safe: new Float32Array(n).fill(1e9), bus: new Float32Array(n).fill(1e9), preyC: new Float32Array(n).fill(1e9) }; // preyC: presas para quem passa por cima de muros
+    this.fields = { threat: new Float32Array(n).fill(1e9), prey: new Float32Array(n).fill(1e9), safe: new Float32Array(n).fill(1e9), bus: new Float32Array(n).fill(1e9), preyC: new Float32Array(n).fill(1e9), preyO: new Float32Array(n).fill(1e9) }; // preyC: presas para quem passa por cima de muros; preyO: só quem está ao ar livre, para as espécies que não entram em prédios
     this.lg = new Float32Array(WN * WN); this.lf = new Int32Array(WN * WN); this.ls = new Int32Array(WN * WN); this.lid = 0; this.stats = { route: 0, local: 0, field: 0, exp: 0 };
   }
   // ---------- mapa mental: perigos e bloqueios em que UMA pessoa acredita, marcados nos cruzamentos por perto ----------
@@ -17,18 +17,18 @@ export class Nav {
   edgeD(e, x, y) { const w = this.w, P = w.pts, t = w.eP[e + 1] - 2; let b = 1e12; for (let i = w.eP[e]; i < t; i += 2) { const ax = P[i], ay = P[i + 1], dx = P[i + 2] - ax, dy = P[i + 3] - ay, l = dx * dx + dy * dy || 1; let q = ((x - ax) * dx + (y - ay) * dy) / l; q = q < 0 ? 0 : q > 1 ? 1 : q; const u = ax + dx * q - x, v = ay + dy * q - y, d = u * u + v * v; if (d < b) b = d; } return Math.sqrt(b); }
   penAt(v) { return this.ps[v] === this.pid ? this.pen[v] : 0; }
   // o que dá para alcançar a pé a partir de um cruzamento, pelo mapa mental marcado antes: distância, pior perigo do caminho e por onde se vai
-  reach(a, R, N, dg) {
-    const w = this.w, { nx, aS, aE, eA, eB, eL, eF0 } = w, { rs, rf, rd, rm, rr, rk, pen, ps, pe, pc, pid, heap, es, ep } = this, id = ++this.rid, L = this.rl; L.length = 0; if (a < 0) return L; heap.clear(); rs[a] = id; rf[a] = -1; rd[a] = rm[a] = 0; rr[a] = ps[a] === pid ? pen[a] : 0; heap.push(0, a);
+  reach(src, R, N, dg) { // src: pontos de partida em trios (nó, metros até ele, risco no caminho)
+    const w = this.w, { nx, aS, aE, eA, eB, eL, eF0 } = w, { rs, rf, rd, rm, rr, rk, pen, ps, pe, pc, pid, heap, es, ep } = this, id = ++this.rid, L = this.rl; L.length = 0; heap.clear(); for (let k = 0; k < src.length; k += 3) { const a = src[k], m = src[k + 1], d = m * (1 + dg * src[k + 2]); if (a < 0 || rs[a] === id && rd[a] <= d) continue; rs[a] = id; rf[a] = -1; rd[a] = d; rm[a] = m; rr[a] = Math.max(src[k + 2], ps[a] === pid ? pen[a] : 0); heap.push(d, a); }
     while (heap.n && L.length < N) { const u = heap.pop(); if (rk[u] === id) continue; rk[u] = id; L.push(u); for (let k = aS[u]; k < aS[u + 1]; k++) { const e = aE[k]; if (eF0[e] & 2 || pe[e] === pid && pc[e] > 200) continue; const v = eA[e] === u ? eB[e] : eA[e], m = rm[u] + eL[e] + (pe[e] === pid ? pc[e] : 0); if (m > R) continue; let p = ps[v] === pid ? pen[v] : 0; if (es[e] === pid && ep[e] > p) p = ep[e]; const d = rd[u] + eL[e] * (1 + dg * p) + (pe[e] === pid ? pc[e] : 0); if (rs[v] !== id || d < rd[v] - 1e-3) { rs[v] = id; rd[v] = d; rm[v] = m; rr[v] = Math.max(rr[u], p); rf[v] = e; heap.push(d, v); } } }
     this.stats.reach = (this.stats.reach || 0) + 1; return L;
   }
   // rota pelo mapa mental: só evita o que a pessoa sabe. Trecho fechado que ela desconhece entra na rota e será descoberto no caminho;
   // o que ela acredita estar fechado tem custo próprio: pouco para quem consegue passar por cima, muito para quem teria de ir conferir, e intransponível se acabou de ver
-  mental(a, b, dg, max = 9000, shut = 2) {
+  mental(a, b, dg, max = 9000, shut = 2, src = null) {
     const { nx, ny, aS, aE, eA, eB, eL, eF0 } = this.w, { gs, from, stamp, heap, pen, ps, pe, pc, pid, es, ep } = this, id = ++this.sid, C0 = this.w.comp0; if (a < 0 || b < 0 || shut === 2 && C0 && C0[a] !== C0[b]) return null; /* sem ligação nenhuma no mapa que todos conhecem */ this.stats.route++; const done = this.done || (this.done = new Int32Array(this.w.nn));
-    heap.clear(); gs[a] = 0; stamp[a] = id; from[a] = -1; const X = nx[b], Y = ny[b]; heap.push(0, a); let exp = 0;
+    heap.clear(); const X = nx[b], Y = ny[b]; if (!src) { gs[a] = 0; stamp[a] = id; from[a] = -1; heap.push(0, a); } else for (let k = 0; k < src.length; k += 3) { const v = src[k], g = src[k + 1] * (1 + dg * src[k + 2]); if (stamp[v] === id && gs[v] <= g) continue; gs[v] = g; stamp[v] = id; from[v] = -1; heap.push(g + hyp(nx[v] - X, ny[v] - Y), v); } let exp = 0;
     while (heap.n) { const u = heap.pop(); if (u === b) break; if (done[u] === id) continue; done[u] = id; if (++exp > max) return null; const g = gs[u]; for (let k = aS[u]; k < aS[u + 1]; k++) { const e = aE[k]; if (eF0[e] & shut || pe[e] === pid && pc[e] > 1e6) continue; const v = eA[e] === u ? eB[e] : eA[e]; if (done[v] === id) continue; const p = es[e] === pid ? (ps[v] === pid && pen[v] > ep[e] ? pen[v] : ep[e]) : ps[v] === pid ? pen[v] : 0, d = g + eL[e] * (1 + dg * p) + (pe[e] === pid ? pc[e] : 0); if (stamp[v] !== id || d < gs[v] - 1e-3) { stamp[v] = id; gs[v] = d; from[v] = e; heap.push(d + hyp(nx[v] - X, ny[v] - Y), v); } } }
-    this.stats.exp += exp; if (stamp[b] !== id) return null; const r = []; for (let u = b; u !== a;) { const e = from[u]; r.push(e); u = eA[e] === u ? eB[e] : eA[e]; if (r.length > 5000) return null; } return r.reverse();
+    this.stats.exp += exp; if (stamp[b] !== id) return null; const r = []; let u = b; while (from[u] !== -1) { const e = from[u]; r.push(e); u = eA[e] === u ? eB[e] : eA[e]; if (r.length > 5000) return null; } r.reverse(); r.src = u; return r;
   }
   // A* na malha; danger pondera trechos perto de ameaças conhecidas; known (opcional) = bloqueios já comunicados: sem ele, vale o estado real
   route(a, b, car, danger, max = 30000, known = null, climb = 0) {

@@ -16,11 +16,11 @@ export const SPECIES = [
   S('disco', 'Disco voador', 'hostil', 3, 'nave', 2, { speed: 12, run: 20, hp: 800, dmg: 60, reach: 70, rof: 2.2, sight: 160, int: .7, bdmg: 90, size: 5, armor: .3, alt: 45, splash: 5, color: 0xd07bff, ranged: 1, emp: 1, desc: 'Nave que sobrevoa a cidade e dispara feixes em prédios e tropas.' }),
   S('cerebral', 'Cerebral', 'hostil', 3, 'comando', 1, { speed: 1.5, run: 3, hp: 180, dmg: 12, reach: 50, rof: 2, sight: 95, int: 1, armor: .1, color: 0xff9bf0, ranged: 1, mind: 1, emp: 1, desc: 'Coordena o ataque alienígena e domina a mente de quem chega perto.' }),
   S('marchador', 'Marchador', 'hostil', 3, 'tita', 6, { speed: 3, run: 5, hp: 2600, dmg: 90, reach: 85, rof: 3, sight: 130, int: .6, bdmg: 220, size: 6, armor: .45, splash: 7, color: 0xa04bff, ranged: 1, emp: 1, desc: 'Trípode pesado que derruba prédios.' }),
-  S('matilha', 'Caçador de matilha', 'hostil', 4, 'fera', 1, { speed: 2.4, run: 7, hp: 85, dmg: 18, sight: 70, hear: 100, smell: 900, int: .5, bdmg: 3, color: 0xff7a45, desc: 'Caça em grupo, cerca a presa e recua quando fica sozinho.' }),
+  S('matilha', 'Caçador de matilha', 'hostil', 4, 'fera', 1, { speed: 2.4, run: 7, hp: 85, dmg: 18, sight: 70, hear: 100, smell: 900, int: .5, bdmg: 3, out: 1, color: 0xff7a45, desc: 'Caça em grupo, cerca a presa e recua quando fica sozinho.' }),
   S('escavador', 'Escavador', 'hostil', 4, 'escava', 5, { speed: 2, run: 3.6, hp: 420, dmg: 55, reach: 3, sight: 20, hear: 180, int: .35, bdmg: 70, size: 2, armor: .3, color: 0xc98a4b, desc: 'Cava por baixo de prédios e muros e emerge embaixo do barulho.' }),
   S('colosso', 'Colosso', 'hostil', 4, 'tita', 6, { speed: 2.2, run: 4, hp: 6500, dmg: 160, reach: 9, rof: 2.4, sight: 110, int: .25, bdmg: 420, size: 9, armor: .5, splash: 8, color: 0xff3d3d, desc: 'Monstro gigante que abre caminho pela cidade.' }),
-  S('harpia', 'Harpia', 'hostil', 4, 'voador', 2, { speed: 6, run: 13, hp: 65, dmg: 20, reach: 2.4, sight: 110, smell: 900, int: .4, bdmg: 0, size: 1.3, alt: 18, color: 0xffc43d, desc: 'Voa sobre obstáculos, mergulha em quem está na rua e não entra em prédios.' }),
-  S('abissal', 'Abissal', 'hostil', 4, 'aquatico', 4, { speed: 2.4, run: 5, hp: 240, dmg: 34, reach: 2.4, sight: 55, smell: 1200, int: .35, bdmg: 14, size: 1.7, armor: .2, color: 0x2fc4ff, desc: 'Nada rápido, ataca nas margens e perde força longe da água.' }),
+  S('harpia', 'Harpia', 'hostil', 4, 'voador', 2, { speed: 6, run: 13, hp: 65, dmg: 20, reach: 2.4, sight: 110, smell: 900, int: .4, bdmg: 0, out: 1, size: 1.3, alt: 18, color: 0xffc43d, desc: 'Voa sobre obstáculos, mergulha em quem está na rua e não entra em prédios.' }),
+  S('abissal', 'Abissal', 'hostil', 4, 'aquatico', 4, { speed: 2.4, run: 5, hp: 240, dmg: 34, reach: 2.4, sight: 55, smell: 1200, int: .35, bdmg: 14, out: 1, size: 1.7, armor: .2, color: 0x2fc4ff, desc: 'Nada rápido, ataca nas margens e perde força longe da água.' }),
   S('cervo', 'Animais silvestres', 'neutro', 5, 'fauna', 0, { speed: 1.2, run: 6.5, hp: 45, sight: 50, int: .2, color: 0xcaa27a, desc: 'Fauna neutra. Foge de qualquer perigo e não toma partido.' }),
   // unidades de defesa (também são entidades com corpo e vida próprios)
   S('soldado', 'Infantaria', 'unidade', 1, 'tropa', 0, { speed: 2.2, run: 4.6, hp: 130, sight: 90, int: .8, armor: .2, color: 0x4da3ff, desc: 'Tropa a pé.' }),
@@ -50,6 +50,7 @@ export const SPECIES = [
 export const SP = Object.fromEntries(SPECIES.map((s, i) => [s.key, i]));
 SPECIES.forEach((s, i) => s.i = i);
 export const CLIMBERS = SPECIES.filter(s => s.climb).map(s => s.i); // quem escala: característica própria da espécie
+export const OUTERS = SPECIES.map((s, k) => s.out ? k : -1).filter(k => k >= 0); // não entram em prédios: só se interessam por quem está do lado de fora
 export const NEST = Uint8Array.from(SPECIES, s => s.nest ? 1 : 0); // consulta rápida: é um foco fixo?
 // quem ataca quem
 export const HOSTILE = [[0,0,1,1,1,0],[0,0,1,1,1,0],[1,1,0,1,1,1],[1,1,1,0,1,0],[1,1,1,1,0,1],[0,0,0,0,0,0]];

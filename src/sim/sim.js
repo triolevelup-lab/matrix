@@ -2,7 +2,7 @@
 import { RNG, clamp, hashStr, h01, hyp } from './util.js';
 import { World, F, BC, BCLS, decodeRing, inRing } from './world.js';
 import { Nav } from './nav.js';
-import { SPECIES, SP, HOSTILE, FAC_NAME, NEST, MV } from './species.js';
+import { SPECIES, SP, HOSTILE, FAC_NAME, NEST, MV, OUTERS } from './species.js';
 import { Population, ST, ST_NAME, PROF, MEM, MEM_NAME, SRC, REL, NMEM, NREL, nameOf, lifeAge } from './agents.js';
 import { Brain } from './brain.js';
 import { Mind } from './mind.js';
@@ -157,7 +157,7 @@ export class Sim {
   }
   threatField() { const A = this.A, src = [], srcC = [], seen = new Set(); this.hadThreat = 1; for (const k of this.tH) { let i = this.hH[k], n = 0; for (; i >= 0 && n < 2; i = this.nxt[i], n++) { if (A.z[i] > 30 || !A.alive[i] || NEST[A.sp[i]]) continue; if (this.nCl && SPECIES[A.sp[i]].climb) { const q = this.w.nearestNode(A.x[i], A.y[i], 60); if (q >= 0 && srcC.length < 400) srcC.push(q, hyp(this.w.nx[q] - A.x[i], this.w.ny[q] - A.y[i])); n--; continue; } const q = this.w.nearestNode(A.x[i], A.y[i], 60); if (q >= 0 && !seen.has(q)) { seen.add(q); src.push(q, hyp(this.w.nx[q] - A.x[i], this.w.ny[q] - A.y[i])); } } if (seen.size > 900) break; } this.nav.field('threat', src, 700); if (srcC.length) this.nav.field('threat', srcC, 700, false, null, 16, 1); }
   preyField() { // multidões são percebidas de mais longe que uma pessoa sozinha
-    const A = this.A, src = [], w = this.w; for (const j of this.preySample) { if (!A.alive[j] || A.fac[j] > 1) continue; const b = A.inb[j]; if (b >= 0) { if (w.bdoorOk[b] > 0) src.push(w.bnode[b], 45 + 150 / (1 + (this.occ.get(b)?.length || 1) * .25)); } else { const q = w.nearestNode(A.x[j], A.y[j], 60); if (q >= 0) src.push(q, 130 / (1 + this.crowdAt(A.x[j], A.y[j]) * .22)); } } this.nav.field('prey', src, 6000); if (this.nCl) this.nav.field('preyC', src, 6000, false, null, 16); }
+    const A = this.A, src = [], open = [], w = this.w; for (const j of this.preySample) { if (!A.alive[j] || A.fac[j] > 1) continue; const b = A.inb[j]; if (b >= 0) { if (w.bdoorOk[b] > 0) src.push(w.bnode[b], 45 + 150 / (1 + (this.occ.get(b)?.length || 1) * .25)); } else { const q = w.nearestNode(A.x[j], A.y[j], 60); if (q >= 0) { const c = 130 / (1 + this.crowdAt(A.x[j], A.y[j]) * .22); src.push(q, c); if (b === -1 && !A.cs[j]) open.push(q, c); } } } this.nav.field('prey', src, 6000); if (OUTERS.some(k => this.count[k])) this.nav.field('preyO', open, 6000); if (this.nCl) this.nav.field('preyC', src, 6000, false, null, 16); }
   sample() {
     const A = this.A, r = this.rng; this.preySample = []; this.threatSample = []; const n = A.hi, sp = Math.max(1, (this.facN[0] + this.facN[1]) / 700 | 0), so = (this.tick / 10 | 0) % sp; let c = 0; for (let i = 0; i < n; i++) { if (!A.alive[i]) continue; const f = A.fac[i]; if (f < 2) { if (c++ % sp === so) this.preySample.push(i); } else if (f < 5 && (this.threatSample.length < 600 || r.next() < .2) && (!NEST[A.sp[i]] || this.nestBy(i)?.known === 2)) this.threatSample.push(i); }
   }

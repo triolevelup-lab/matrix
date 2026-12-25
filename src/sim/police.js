@@ -15,7 +15,7 @@ export class Police {
   policeUp() { return !this.scn.noGuard && this.w.byCls[BC.POLICE].some(b => this.w.bst[b] < 2); }
   // a lembrança que vale uma ligação: ameaça ou prédio invadido, recente, que esta pessoa ainda não contou à polícia
   toReport(i) {
-    const A = this.A, u = A.uid[i]; let b = -1, bt = this.t - 70; for (let k = i * NMEM; k < i * NMEM + NMEM; k++) if ((A.mT[k] === MEM.THREAT || A.mT[k] === MEM.INVADED) && A.mAt[k] > bt && this.sure(k) > .35 && A.mS[k] <= 2 && !this.sos.some(c => (c.who.includes(u) || c.done > A.mAt[k]) && hyp(c.x - A.mX[k], c.y - A.mY[k]) < JUNTO)) { b = k; bt = A.mAt[k]; } return b;
+    const A = this.A, u = A.uid[i]; let b = -1, bt = this.t - 70; for (const c of this.sos) { const q = c.who.indexOf(u); if (q >= 0) bt = Math.max(bt, c.wt?.[q] ?? c.t0); } /* o que já sabia quando ligou, já contou */ for (let k = i * NMEM; k < i * NMEM + NMEM; k++) if ((A.mT[k] === MEM.THREAT || A.mT[k] === MEM.INVADED) && A.mAt[k] > bt && this.sure(k) > .35 && A.mS[k] <= 2 && !this.sos.some(c => (c.who.includes(u) || c.done > A.mAt[k]) && hyp(c.x - A.mX[k], c.y - A.mY[k]) < JUNTO)) { b = k; bt = A.mAt[k]; } return b;
   }
   callPolice(i) {
     const A = this.A, k = this.toReport(i); if (k < 0 || !this.policeUp()) return false; this.sosAt(A.mX[k], A.mY[k], A.uid[i], A.mT[k] === MEM.THREAT ? Math.max(1, A.mN[k]) : 1); A.told[i] = this.t; A.str[i] = Math.max(0, A.str[i] - .05); add(this.stats, 'sosCalls'); this.life(i, 'policia', A.x[i], A.y[i]); return true;
@@ -23,7 +23,7 @@ export class Police {
   // registra o aviso; a informação mais nova corrige o lugar
   sosAt(x, y, u, n) {
     const t = this.t; let c = this.sos.find(c => hyp(c.x - x, c.y - y) < JUNTO); if (!c) { if (this.sos.length > 40) this.sos.shift(); this.sos.push(c = { id: ++this.sosId, x, y, t, t0: t, n: 0, hos: 0, who: [], to: 0 }); add(this.stats, 'sosNew'); if (t - this.sosSaid > 40) { this.sosSaid = t; this.log('aviso', `Chamado à polícia: ${n > 1 ? 'criaturas' : 'uma criatura'}${this.near1({ x, y })}`, x, y); } }
-    if (c.done) { c.done = c.to = c.n = 0; c.t0 = t; } c.x = x; c.y = y; c.p = this.placeName(x, y); c.t = t; c.n++; c.hos = Math.max(c.hos * .8 | 0, n); if (!c.who.includes(u) && c.who.length < 14) c.who.push(u); const q = c.to && this.squads.get(c.to); if (q && q.base) { q.x = x; q.y = y; } return c;
+    if (c.done) { c.done = c.to = c.n = 0; c.t0 = t; } c.x = x; c.y = y; c.p = this.placeName(x, y); c.t = t; c.n++; c.hos = Math.max(c.hos * .8 | 0, n); { const q = c.who.indexOf(u); if (q >= 0) (c.wt || (c.wt = []))[q] = t; else if (c.who.length < 14) { c.who.push(u); (c.wt || (c.wt = []))[c.who.length - 1] = t; } } const q = c.to && this.squads.get(c.to); if (q && q.base) { q.x = x; q.y = y; } return c;
   }
   // grupo armado a pé, em ronda, sem combate e sem outro chamado
   canAnswer(q) { const A = this.A, j = q.m[0], e = CATALOG[q.eq], T = this.tacs.get(q.id); if (j === undefined || q.base || q.post || q.tr || q.lift || q.end || q.order !== 'patrulhar' || !e.dmg || A.ride[j] || A.inb[j] !== -1) return false; const s = SPECIES[A.sp[j]]; return !s.vehicle && s.mv !== MV.FLY && !(T && T.n); }

@@ -10,7 +10,7 @@ export const TAC_NAME = { segurar: 'Atirando da posição', recuar: 'Recuando e 
 const TURN = Array.from({ length: 12 }, (_, k) => [Math.cos(k * Math.PI / 6), Math.sin(k * Math.PI / 6)]), FREE = { defender: 1, patrulhar: 1, perseguir: 1, proteger: 1, avancar: 1 };
 
 export class Tactics {
-  initTactics() { this.tacs = new Map(); } // conduta de cada grupo; é refeita em instantes, por isso não vai para o arquivo salvo
+  initTactics() { this.tacs = new Map(); this.off = new Map(); } // conduta de cada grupo; é refeita em instantes, por isso não vai para o arquivo salvo
   // o que o grupo vê agora e o que isso significa para ele
   assess(q, e) {
     const S = this, A = S.A, t = S.t; let T = S.tacs.get(q.id); if (!T) { T = { foes: [], n: 0, k: '', x: 0, y: 0, v: 0, tb: 0, wait: 0, help: -99, aid: 0, aidT: 0, go: new Map(), tc: 99, need: 0, late: -99, js: 0, said: -99, seek: null, bl: 0 }; S.tacs.set(q.id, T); } T.at = t + .6;
@@ -65,6 +65,18 @@ export class Tactics {
     if (T.k === 'segurar' && T.bl && t - T.bl > .8 && T.late < 0 && FREE[o] && e.dmg) { const f = T.foes[0], X = A.x[f.j], Y = A.y[f.j]; if (A.alive[f.j] && A.inb[f.j] === -1 && (o === 'perseguir' || o === 'avancar' || hyp(X - q.x, Y - q.y) < q.r + e.range * .9)) { if (Math.abs(X - T.x) + Math.abs(Y - T.y) > 12) { T.x = X; T.y = Y; T.v++; } return go(T.x, T.y, run * .85, e.range * .3); } }
     return 0;
   }
+  // arma de tiro curvo não acerta quem está perto demais: quem a leva sobre rodas recua até a distância em que volta a poder atirar
+  standOff(i, q, e, dt, mv) {
+    const S = this, A = S.A, w = S.w, t = S.t, m = e.x.minr, x = A.x[i], y = A.y[i]; let Z = S.off.get(i); if (!Z) S.off.set(i, Z = { at: 0, go: 0, x: 0, y: 0 });
+    if (t >= Z.at) {
+      Z.at = t + .8; const N = []; S.eachNear(x, y, m * 1.1, 1, j => { if (NEST[A.sp[j]] || A.fac[j] === 5 || A.z[j] < -1) return; const d = hyp(A.x[j] - x, A.y[j] - y); if (d < 14 || S.see(x, y, 2, A.x[j], A.y[j], A.z[j] + 1)) N.push([A.x[j], A.y[j]]); }); if (!N.length) { if (Z.go) A.path[i] = null; Z.go = 0; return 0; }
+      if (!Z.go || !A.path[i] || hyp(Z.x - x, Z.y - y) < 9) {
+        const R = m * 2.4 + 30; let b = -1, bs = -1e9; w.near(w.nhash, x, y, R, n => { const X = w.nx[n], Y = w.ny[n], d = hyp(X - x, Y - y); if (d < 18 || d > R || w.comp[n] !== w.mainComp) return; let v = -d * .12, lo = 1e9; for (const [a, c] of N) { const k = clamp(((a - x) * (X - x) + (c - y) * (Y - y)) / (d * d), 0, 1), s = hyp(x + (X - x) * k - a, y + (Y - y) * k - c); lo = Math.min(lo, hyp(X - a, Y - c)); if (s < 14) v -= (14 - s) * 5; } v += Math.min(lo, m * 1.7) - .1 * Math.max(0, hyp(X - q.x, Y - q.y) - q.r - m); if (S.threatAt(X, Y)) v -= 8; if (v > bs) { bs = v; b = n; } });
+        Z.go = 0; if (b < 0) return 0; A.path[i] = null; S.plan(i, w.nx[b], w.ny[b]); if (!A.path[i]) return 0; Z.go = 1; Z.x = w.nx[b]; Z.y = w.ny[b]; S.stats.standoff = (S.stats.standoff || 0) + 1;
+      }
+    }
+    if (!Z.go || !A.path[i]) return 0; A.step[i] = 1; if (S.follow(i, SPECIES[A.sp[i]].run * (e.x.spm || 1), dt, mv)) { A.path[i] = null; Z.go = 0; Z.at = t; } return 1;
+  }
   // o grupo anda junto: quem não puxa a fila segue o caminho de quem puxa, em equipes de cinco
   fileIn(i, q, gx, gy) {
     const S = this, A = S.A, c = q.m.indexOf(i); if (c < 1) return 0; const L = q.m[c % 5 ? c - c % 5 : 0], p = A.path[L]; if (!p || hyp(A.x[L] - A.x[i], A.y[L] - A.y[i]) > 24) return 0; const n = p.length; if (hyp(p[n - 2] - gx, p[n - 1] - gy) > Math.max(30, q.r)) return 0; const k = Math.min(A.pi[L], n - 2), mv = SPECIES[A.sp[i]].mv; if (!S.nav.clearWalk(A.x[i], A.y[i], p[k], p[k + 1], mv)) return 0; const o = p.slice(k); if (o.length > 2 && S.nav.clearWalk(o[o.length - 4], o[o.length - 3], gx, gy, mv)) { o[o.length - 2] = gx; o[o.length - 1] = gy; } A.path[i] = o; A.pi[i] = 0; return 1;
@@ -75,6 +87,7 @@ export class Tactics {
   }
   // explicação para o painel de seleção
   tacText(q) {
+    if (CATALOG[q.eq].x.minr && this.off.get(q.m[0])?.go) return { n: 'Abrindo distância para poder atirar', x: `Este armamento não acerta quem está a menos de ${CATALOG[q.eq].x.minr} m.` };
     if (q.as && this.t - q.as.t < 9) return { n: AS_NAME[q.as.k][0], x: AS_NAME[q.as.k][1] };
     const T = this.tacs.get(q.id), c = q.base && this.sos.find(c => c.id === q.base.c); if (!T || !T.k) return q.base ? { n: TAC_NAME.chamado, x: q.base.a ? 'Chegou ao lugar e confere se ainda há perigo' : c ? `${c.n} ${c.n === 1 ? 'pessoa avisou' : 'avisos'} sobre ${c.hos > 1 ? 'criaturas' : 'uma criatura'}${this.near1(c)}` : 'A caminho do lugar indicado' } : null; const n = T.n, s = v => v < 1 ? 'menos de 1 s' : `${Math.round(v)} s`, who = `${n} ${n === 1 ? 'criatura à vista' : 'criaturas à vista'}`; let x = ''; if (T.k === 'segurar') x = `${who}. O fogo do grupo derruba todas em cerca de ${s(T.need)}, antes de encostarem`; if (T.k === 'segurar' && T.late > .4) x = `${who}. São mais rápidas: correr delas seria pior do que atirar junto do grupo`; if (T.k === 'recuar') x = `${who}, a primeira a ${s(T.tc)}. O grupo precisa de uns ${s(T.need)} para derrubar todas e recua para ganhar esse tempo`; if (T.k === 'romper') x = T.dps ? T.shot ? `${who}. O grupo perderia esta troca de tiros e sai da linha de visão` : `${who}. São demais para a munição e o fogo do grupo` : `${who}. Sem armas, a equipe se afasta até o caminho ficar livre`; if (T.k === 'juntar') x = 'Parte do grupo ficou para trás; quem está na frente espera antes de avançar'; if (T.k === 'espera') x = 'Mantém distância e volta quando houver chance'; if (T.k === 'buscar') x = 'Viu uma criatura há pouco e vai conferir onde ela sumiu'; if (T.k === 'ajudar') x = `${this.squads.get(T.aid)?.name || 'Outro grupo'} pediu ajuda pelo rádio`; return { n: TAC_NAME[T.k], x };
   }

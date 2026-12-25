@@ -24,8 +24,8 @@ rotina|Ir a um lugar de lazer|tedio*.9+sociabilidade*.2+noite*.1-toque|in:fun:50
 rotina|Encontrar amigos à noite|noite*solidao*.9+noite*sociabilidade*.35-sono*.6-toque|in:fun:60-160;fx:social|viver
 rotina|Conversar com alguém na rua|genteperto*solidao*.8+genteperto*sociabilidade*.35-toque-chuva*.8-mautempo*.7-frio*.3|talk:12-30;fx:social|viver
 rotina|Visitar um amigo|solidao*1+sociabilidade*.25-noite*.3-toque|in:amigo:60-150;fx:social|viver
-rotina|Visitar a família|famlonge*.4+lealdade*.4+solidao*.4-toque|in:familia:60-150;fx:social|viver
-rotina|Telefonar para a família|familia*lealdade*.45+solidao*.3|fx:telefonar;wait:6-14|viver
+rotina|Visitar a família|famlonge*.4+famlonge*lealdade*.4+famlonge*solidao*.4-toque|in:familia:60-150;fx:social|viver
+rotina|Telefonar para a família|familia*lealdade*.45+familia*solidao*.3|fx:telefonar;wait:6-14|viver
 rotina|Ir à escola|estudante*expediente*1.4-toque*2|in:school:160-340|viver
 rotina|Ir ao templo|solidao*.3+luto*.7+medo*.1-toque|in:church:40-100;fx:social|viver
 rotina|Resolver algo em órgão público|expediente*.25+curiosidade*.1-toque*2|in:civic:25-70|viver
@@ -195,8 +195,8 @@ voador|Fugir da antiaérea|soldadoperto*!vida*2.4|retreat|
 voador|Voar até a aglomeração|faro*1.1|sniff|
 aquatico|Atacar na margem|presa*2-longeagua*.8|chase|
 aquatico|Voltar para a água|longeagua*1.6+!vida*.5|towater|
-aquatico|Rondar a margem|.5|swim|
-aquatico|Espreitar submerso|.35|lurk:10-30|
+aquatico|Rondar a margem|.5+fome*.4|swim|
+aquatico|Espreitar submerso|.4-fome*.8|lurk:10-30|
 aquatico|Invadir a orla|faro*1-longeagua|sniff|
 fauna|Fugir do perigo|ameaca*3|flee:run|
 fauna|Pastar|.5|rest:10-30|
@@ -257,7 +257,7 @@ voador|Defender o ninho|ninhoperigo*2.5|todefend;search:4-8|
 voador|Circular sobre o ninho|ninho*guarda*.85|nestguard:12-24|
 voador|Voltar para o ninho|ninholonge*.8|nesthome|
 voador|Levar a presa para o ninho|carga*2|haulbody|
-voador|Preparar um ninho no telhado|fundar*1.7|found|
+voador|Preparar um ninho no telhado|fundar*2.9-presa*.8|found|
 aquatico|Defender a zona de reprodução|ninhoperigo*2.4|todefend;search:4-8|
 aquatico|Rondar a zona de reprodução|ninho*guarda*.8|nestguard:12-24|
 aquatico|Voltar para a zona de reprodução|ninholonge*.7|nesthome|
@@ -272,7 +272,7 @@ alien|Infiltrar-se pelo alto|presadentro*escala*2.2|scale|
 alien|Alcançar quem está no telhado|presaalta*1.6|uphunt|
 alien|Atirar do alto|alto*presa*2.6|roofshoot:8-14|
 alien|Ocupar um ponto alto|telhado*.7+telhado*soldadoperto*1.4-alto-fome*.25|perch:20-45|
-alien|Observar do alto|alto*.8-alto*fome*.5|perch:14-30|
+alien|Observar do alto|alto*.8-alto*fome*.9|perch:14-30|
 alien|Passar pelos telhados|alto*faro*1.05|rooftrail:16-30|
 alien|Recuar para o alto|telhado*!vida*1.9|hideup:8-16|
 trepa|Saltar sobre a presa|salto*3.4|pounce;chase|
@@ -282,8 +282,8 @@ trepa|Escalar e invadir pelo alto|presadentro*escala*2.5|scale|
 trepa|Arrombar a porta|presadentro*1.2-alto*.4|breach|
 trepa|Entrar pela porta aberta|presadentro*porta*1.7|enter|
 trepa|Alcançar quem está no telhado|presaalta*3.1|uphunt|
-trepa|Subir para emboscar|telhado*.75+telhado*noite*.2-presa*.5-fome*.25|perch:18-40|
-trepa|Esperar no alto|alto*.85-alto*fome*.5|perch:14-30|
+trepa|Subir para emboscar|telhado*.75+telhado*noite*.2-presa*.5-telhado*fome*.42|perch:18-40|
+trepa|Esperar no alto|alto*.85-alto*fome*.95|perch:14-30|
 trepa|Seguir pelos telhados|alto*faro*1.15|rooftrail:20-40|
 trepa|Recuar para o alto|telhado*!vida*1.9+telhado*soldadoperto*.8|hideup:8-16|
 trepa|Procurar a presa perdida|rastro*1.5|hunt|
