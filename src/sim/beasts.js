@@ -5,7 +5,7 @@ import { MEM, NMEM } from './agents.js';
 import { ACTIONS, BYDOM, score } from './actions.js';
 import { clamp, h01 } from './util.js';
 import { nearDoor } from './brain.js'; import { F as GF } from './world.js';
-const RUN = 0, OK = 1, FAIL = 2, IDLE = /^(roam|rest|sniff|herd|noise|circle|swim|lurk|breach|hunt|search|migrate|tolight|ambush|nestguard|nesthome|haulbody)$/;
+const RUN = 0, OK = 1, FAIL = 2, IDLE = /^(roam|rest|sniff|herd|noise|circle|swim|lurk|breach|hunt|search|migrate|tolight|ambush|nestguard|nesthome|haulbody|perch|rooftrail|hideup|descend)$/;
 const still = (S, i) => { S.A.vx[i] = S.A.vy[i] = 0; }, gap = (S, i, x, y) => Math.hypot(x - S.A.x[i], y - S.A.y[i]);
 export class Beasts {
   initBeasts() { this.winC = new Map(); this.winHp = new Map(); }
@@ -18,14 +18,14 @@ export class Beasts {
     } else if (t0 >= 0 && (!A.alive[t0] || S.t - A.seen[i] > 4 || A.inb[t0] >= 0)) { if (A.alive[t0] && A.inb[t0] >= 0 && S.t - A.seen[i] < 4) A.tb[i] = A.inb[t0]; A.tgt[i] = -1; } // viu por onde a presa entrou
     // som novo enquanto não faz nada importante: para e decide de novo
     if (A.tgt[i] < 0 && S.noiseId > A.lastN[i]) { const n0 = A.lastN[i], c = ACTIONS[A.ac[i]], op = c && c.steps[0][0].op; A.lastN[i] = S.noiseId; if (c && IDLE.test(op) && op !== 'breach' && op !== 'noise' && op !== 'ambush') { const z = S.hearNoise(i); if (z && z.id > n0 && S.rng.next() < .75) S.interrupt(i); } }
-    if (A.tgt[i] < 0 && ((S.tick / 6 | 0) + i) % 10 === 0) S.reconsider(i, s);
+    if (S.nRoof && A.tgt[i] < 0 && A.tb[i] < 0 && ((S.tick / 6 | 0) + i) % 4 === 0) { const b = S.roofPrey(i, s); if (b >= 0) { A.tb[i] = b; const c = ACTIONS[A.ac[i]]; if (c && IDLE.test(c.steps[0][0].op)) S.interrupt(i); } } /* vê gente no telhado: vai forçar a porta */ if (A.tgt[i] < 0 && ((S.tick / 6 | 0) + i) % 10 === 0) S.reconsider(i, s);
   }
   // a cada 6 s, enquanto vaga ou procura: se algo ao redor vale bem mais do que o que está fazendo, muda de ideia
   reconsider(i, s) { const A = this.A, c = ACTIONS[A.ac[i]], op = c && c.steps[0][0].op; if (!c || !IDLE.test(op) || op === 'breach' || op === 'hunt' || op === 'ambush') return; const V = this.featCreature(i); let cur = 0, b = null, bs = -9; for (const a of BYDOM[s.dom]) { const v = score(a.terms, V) + this.quirk(i, a.id); if (a === c) cur = v; if (v > bs) { bs = v; b = a; } } if (b !== c && bs > cur + .3) this.interrupt(i); }
   // perto da água o anfíbio dá um bote: arranca bem mais rápido do que em terra firme
   shore(x, y) { const w = this.w; for (let r = 0; r < 25; r += 8) for (let k = 0; k < 8; k++) { const X = x + Math.cos(k * .785) * r, Y = y + Math.sin(k * .785) * r; if (X > 0 && Y > 0 && X < w.W && Y < w.H && w.g[w.cell(X, Y)] & GF.WATER) return true; if (!r) break; } return false; }
   // faro: 0 a 1, conforme a distância pelas ruas até gente e o alcance da espécie; multidões são percebidas de mais longe
-  scent(i, s) { const n = this.w.own[this.w.cell(this.A.x[i], this.A.y[i])], D = n >= 0 ? this.nav.fields.prey[n] : 1e9; return D > 1e8 ? 0 : clamp(1.4 - D / (s.smell * (1 - .5 * this.wet())), 0, 1); }
+  scent(i, s) { const n = this.w.own[this.w.cell(this.A.x[i], this.A.y[i])], D = n >= 0 ? this.nav.fields[s.climb ? 'preyC' : 'prey'][n] : 1e9; return D > 1e8 ? 0 : clamp(1.4 - D / (s.smell * (1 - .5 * this.wet())), 0, 1); }
   // gente dentro de prédios: percebida por barulho, luz acesa, porta sendo forçada ou proximidade. Quem fica em silêncio quase não é notado
   senseInside(i, x, y, s) {
     const S = this, w = S.w, A = S.A, R = clamp(s.hear / 3.6, 14, 40), wet = S.wet(); let b = -1, bs = 0; w.near(w.bhash, x, y, R + 12, k => {
@@ -66,7 +66,7 @@ export const BOPS = {
   },
   // porta primeiro; se ela não cede, há fila ou a criatura é esperta, procura uma janela
   breach: (S, i, o, dt) => {
-    const A = S.A, w = S.w, b = A.tb[i], s = SPECIES[A.sp[i]], t = S.t; if (b < 0 || w.bst[b] >= 2 || !S.occ.get(b)?.length) { A.tb[i] = -1; A.flags[i] &= ~8; return FAIL; }
+    const A = S.A, w = S.w, b = A.tb[i], s = SPECIES[A.sp[i]], t = S.t; if (b < 0 || w.bst[b] >= 2 || !S.occ.get(b)?.length && !S.roofN.has(b)) { A.tb[i] = -1; A.flags[i] &= ~8; return FAIL; }
     if (!(A.flags[i] & 8)) {
       const r = nearDoor(S, i, b, dt); if (r !== OK) return r; still(S, i); if (w.bbarr[b] <= 0 && w.bdoorHp[b] <= 0) return S.enter(i, b) ? OK : FAIL; if (t < A.cd[i]) return RUN;
       A.cd[i] = t + s.rof; const d = s.bdmg * S.rng.range(.7, 1.3); if (w.bbarr[b] > 0) w.bbarr[b] -= d; else w.bdoorHp[b] -= d; S.doorHit.set(b, t); S.noise(A.x[i], A.y[i], 30, 0, 5); A.cnt[i]++;

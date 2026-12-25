@@ -558,6 +558,13 @@ export const KIND = { torre: 'Instalação de tiro direto', esquadra: 'Tropa a p
 const EXTRA = [[21, `
 Posto de triagem;triagem;90;14;0;0;1;0;0;420;8;1;nenhum;staff=2,beds=8
 Tenda de isolamento;isolamento;70;10;0;0;1;0;0;300;6;1;nenhum;beds=20
+`], [3, `
+Sensor de fachada;sensor;110;170;0;0;1.5;0;1;70;3;2;nenhum;esc=1
+`], [4, `
+Grades nas janelas altas;ataque;100;3000;0;45;25;4;1;0;2;1;nenhum;topb=80
+Película antiescalada;ataque;140;3000;0;40;30;3;1;0;3;2;nenhum;coat=300
+Arame farpado de cobertura;ataque;95;3000;0;40;25;4;1;0;2;1;nenhum;spike=150
+Muro com concertina;barreira;120;55;11;0;1;0;1;760;7;2;corte;cut=1
 `]];
 export const CATALOG = []; [...T.map((t, c) => [c, t]), ...EXTRA].forEach(([c, t]) => t.trim().split('\n').forEach(l => { const p = l.split(';'), x = {}; if (p[13]) for (const e of p[13].split(',')) { const [k, v] = e.split('='); x[k] = v === undefined ? 1 : isNaN(+v) ? v : +v; } CATALOG.push({ id: CATALOG.length, name: p[0], cat: c, kind: p[1], cost: +p[2], range: +p[3], dmg: +p[4], aoe: +p[5], reload: +p[6], ammo: +p[7], acc: +p[8], hp: +p[9], deploy: +p[10], tier: +p[11], dt: p[12], x }); }));
 export const dps = e => e.dmg ? Math.round(e.dmg * (e.x.count || e.x.salvo || 1) * (e.x.n || 1) / Math.max(.05, ['ataque', 'barragem', 'bombardeio'].includes(e.kind) ? 1 : e.reload || 1)) : 0;

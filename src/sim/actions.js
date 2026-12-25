@@ -3,9 +3,9 @@
 //   plano: passos em sequência separados por ";". Alternativas dentro do passo com "/": se a primeira falhar tenta a próxima (seletor).
 export const FEAT = ['coragem', 'medo', 'inteligencia', 'curiosidade', 'agressividade', 'sociabilidade', 'lealdade', 'sobrevivencia', 'lideranca', 'adaptacao', 'ajuda', 'experiencia',
   'fome', 'sono', 'solidao', 'tedio', 'noite', 'expediente', 'estudante', 'motorista', 'toque', 'ordemabrigo', 'ordemevac', 'emcasa', 'dentro', 'familia', 'famlonge', 'famperto', 'luto', 'ameaca', 'horda', 'colado', 'abrigo', 'zona', 'evac', 'soldado', 'policia', 'machucado', 'infectado', 'vizinhoferido', 'fogo', 'carro', 'armado', 'grupo', 'lider', 'multidao', 'porta', 'barricada', 'predioperto', 'parque', 'agua', 'destroco', 'lembraperigo', 'cansaco', 'bloqueado',
-  'presa', 'presadentro', 'barulho', 'faro', 'soldadoperto', 'isolada', 'bando', 'comandante', 'longeagua', 'recarga', 'vida', 'corpo', 'sede', 'estresse', 'rastro', 'luz', 'chuva', 'mautempo', 'frio', 'calor', 'neve', 'ninho', 'guarda', 'ninholonge', 'ninhoperigo', 'carga', 'fundar'];
+  'presa', 'presadentro', 'barulho', 'faro', 'soldadoperto', 'isolada', 'bando', 'comandante', 'longeagua', 'recarga', 'vida', 'corpo', 'sede', 'estresse', 'rastro', 'luz', 'chuva', 'mautempo', 'frio', 'calor', 'neve', 'ninho', 'guarda', 'ninholonge', 'ninhoperigo', 'carga', 'fundar', 'escala', 'alto', 'salto', 'telhado', 'presaalta'];
 export const TRAITS = FEAT.slice(0, 12);
-export const DOM = ['rotina', 'alerta', 'panico', 'abrigo', 'evacuacao', 'ferido', 'infectado', 'zumbi', 'espreita', 'alien', 'comando', 'nave', 'tita', 'fera', 'escava', 'voador', 'aquatico', 'fauna'];
+export const DOM = ['rotina', 'alerta', 'panico', 'abrigo', 'evacuacao', 'ferido', 'infectado', 'zumbi', 'espreita', 'alien', 'comando', 'nave', 'tita', 'fera', 'escava', 'voador', 'aquatico', 'fauna', 'trepa'];
 const SRC = `
 rotina|Trabalhar|.1+expediente*1.25-toque*2-fome*.3|in:work:180-420|viver
 rotina|Voltar para casa|noite*.6+sono*.5+toque*1.6-emcasa*1.5|in:home:80-200|viver
@@ -263,6 +263,39 @@ aquatico|Rondar a zona de reprodução|ninho*guarda*.8|nestguard:12-24|
 aquatico|Voltar para a zona de reprodução|ninholonge*.7|nesthome|
 aquatico|Arrastar a presa até os ovos|carga*1.9|haulbody|
 aquatico|Desovar na margem|fundar*1.7|found|
+zumbi|Escalar até a janela de cima|presadentro*escala*2.5|scale|
+zumbi|Alcançar quem está no telhado|presaalta*2.9|uphunt|
+zumbi|Cair sobre a presa|salto*3.2|pounce;chase|
+zumbi|Avançar pelos telhados|alto*faro|rooftrail:12-24|
+zumbi|Descer para a rua|alto*.55|descend|
+alien|Infiltrar-se pelo alto|presadentro*escala*2.2|scale|
+alien|Alcançar quem está no telhado|presaalta*1.6|uphunt|
+alien|Atirar do alto|alto*presa*2.6|roofshoot:8-14|
+alien|Ocupar um ponto alto|telhado*.7+telhado*soldadoperto*1.4-alto|perch:20-45|
+alien|Observar do alto|alto*.8|perch:14-30|
+alien|Passar pelos telhados|alto*faro*1.05|rooftrail:16-30|
+alien|Recuar para o alto|telhado*!vida*1.9|hideup:8-16|
+trepa|Saltar sobre a presa|salto*3.4|pounce;chase|
+trepa|Acompanhar a presa pelo alto|alto*presa*!salto*1.9|rooftrail:12-20|
+trepa|Perseguir a presa|presa*1.7-alto*.5|chase|
+trepa|Escalar e invadir pelo alto|presadentro*escala*2.5|scale|
+trepa|Arrombar a porta|presadentro*1.2-alto*.4|breach|
+trepa|Entrar pela porta aberta|presadentro*porta*1.7|enter|
+trepa|Alcançar quem está no telhado|presaalta*3.1|uphunt|
+trepa|Subir para emboscar|telhado*.75+telhado*noite*.2-presa*.5|perch:18-40|
+trepa|Esperar no alto|alto*.85|perch:14-30|
+trepa|Seguir pelos telhados|alto*faro*1.15|rooftrail:20-40|
+trepa|Recuar para o alto|telhado*!vida*1.9+telhado*soldadoperto*.8|hideup:8-16|
+trepa|Procurar a presa perdida|rastro*1.5|hunt|
+trepa|Investigar o barulho|barulho*.9|noise|
+trepa|Farejar|faro*.8|sniff|
+trepa|Explorar o território|.34+!faro*.25|migrate|
+trepa|Comer|corpo*!vida*1.4|feed:6-10|
+trepa|Defender o ninho|ninhoperigo*2.6|todefend;search:4-8|
+trepa|Vigiar o ninho|ninho*guarda*.9|nestguard:12-24|
+trepa|Voltar para o ninho|ninholonge*.9|nesthome|
+trepa|Arrastar a presa para o ninho|carga*2.1|haulbody|
+trepa|Preparar um ninho|fundar*3.2-presa*1.5-soldadoperto|found|
 `;
 const FI = Object.fromEntries(FEAT.map((f, i) => [f, i]));
 export function compile(expr) {

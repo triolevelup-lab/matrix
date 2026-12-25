@@ -2,7 +2,7 @@
 import { RNG, hashStr, h01, clamp } from './util.js';
 export const F = { BUILD: 1, WATER: 2, BRIDGE: 4, RUBBLE: 8, WALL: 16, OBST: 32, ROAD: 64, GATE: 128 };
 // tabela de passagem por tipo de locomoção (ver MV em species.js)
-export const PASS = Array.from({ length: 7 }, (_, mv) => Uint8Array.from({ length: 256 }, (_, f) => {
+export const PASS = Array.from({ length: 8 }, (_, mv) => Uint8Array.from({ length: 256 }, (_, f) => {
   const solid = f & (F.BUILD | F.WALL | F.OBST), wet = (f & F.WATER) && !(f & F.BRIDGE);
   switch (mv) {
     case 0: return !solid && !wet ? 1 : 0;
@@ -11,6 +11,7 @@ export const PASS = Array.from({ length: 7 }, (_, mv) => Uint8Array.from({ lengt
     case 3: return (f & F.WATER) && !solid ? 1 : 0;
     case 4: return !solid && !(f & F.GATE) ? 1 : 0;
     case 5: return !wet ? 1 : 0;
+    case 7: return !(f & F.BUILD) && !wet ? 1 : 0; // quem escala passa por cima de muros, portões e obstáculos
     default: return !(f & (F.BUILD | F.WALL)) && !wet ? 1 : 0;
   }
 }));
@@ -121,20 +122,36 @@ export class World {
       for (let k = -m; k <= m; k++) { const o = k * w / m, px = x - uy * o, py = y + ux * o; if (px < 0 || py < 0 || px >= this.W || py >= this.H) continue; const d = this.cell(px, py); if (g[d] & F.WATER) g[d] |= F.BRIDGE; if (!foot && !(g[d] & F.BUILD)) g[d] |= F.ROAD; }
     });
   }
-  // eF: 1 ponte · 2 bloqueada p/ pedestres · 4 bloqueada p/ carros · 8 destruída
+  // eF: 1 ponte · 2 bloqueada p/ pedestres · 4 bloqueada p/ carros · 8 destruída · 16 bloqueada até para quem escala
   checkEdge(e) {
-    const g = this.g, P0 = PASS[0]; let ped = 0, car = 0;
-    if (this.eF[e] & 8) { this.eF[e] |= 6; return; }
+    const g = this.g, P0 = PASS[0]; let car = 0, hit = 0;
+    if (this.eF[e] & 8) { this.eF[e] |= 22; return; }
     this.walkEdge(e, this.cs * .4, (x, y, ux, uy) => {
-      if (x < 0 || y < 0 || x >= this.W || y >= this.H) return; if (P0[g[this.cell(x, y)]]) return;
-      let ok = 0; for (let k = 1; k <= 4 && !ok; k++) for (const s of [-k, k]) { const px = x - uy * s * this.cs, py = y + ux * s * this.cs; if (this.pass(px, py, 0)) { ok = k; break; } }
-      if (!ok) ped = 1; if (!ok || ok > 1) car = 1;
+      if (x < 0 || y < 0 || x >= this.W || y >= this.H) return; if (P0[g[this.cell(x, y)]]) return; hit = 1; if (car) return;
+      let ok = 0; for (const s of [-1, 1]) if (this.pass(x - uy * s * this.cs, y + ux * s * this.cs, 0)) ok = 1; if (!ok) car = 1;
     });
-    this.eF[e] = (this.eF[e] & 9) | (ped ? 2 : 0) | (car || this.eC[e] > 7 ? 4 : 0);
+    const ped = hit && this.sealed(e, 0), cl = ped && this.sealed(e, 7); if (ped) car = 1;
+    this.eF[e] = (this.eF[e] & 9) | (ped ? 2 : 0) | (car || this.eC[e] > 7 ? 4 : 0) | (cl ? 16 : 0);
+  }
+  // há um trecho da rua que não dá para contornar? cada parte bloqueada passa por uma busca local de até quatro células para os lados:
+  // assim um muro em diagonal fecha a rua de verdade, e um monte de entulho no meio dela não
+  sealed(e, mv) {
+    const T = PASS[mv], g = this.g, S = []; this.walkEdge(e, this.cs * .4, (x, y) => { if (x < 0 || y < 0 || x >= this.W || y >= this.H) return; const c = this.cell(x, y); if (S[S.length - 1] !== c) S.push(c); });
+    for (let k = 0; k < S.length; k++) { if (T[g[S[k]]]) continue; const a = k - 1; while (k < S.length && !T[g[S[k]]]) k++; if (!this.around(S, a, k, T)) return 1; } return 0;
+  }
+  anchor(c, T) { const gw = this.gw, X = c % gw, Y = c / gw | 0; let r = -1, bd = 99; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const x = X + i, y = Y + j, d = i * i + j * j; if (d < bd && x >= 0 && y >= 0 && x < gw && y < this.gh && T[this.g[y * gw + x]]) { bd = d; r = y * gw + x; } } return r; }
+  around(S, a, b, T) {
+    const gw = this.gw, gh = this.gh, g = this.g, M = 4, n = S.length, i0 = Math.max(0, a), i1 = Math.min(n - 1, b); let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1; for (let k = i0; k <= i1; k++) { const x = S[k] % gw, y = S[k] / gw | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    x0 = Math.max(0, x0 - M); y0 = Math.max(0, y0 - M); x1 = Math.min(gw - 1, x1 + M); y1 = Math.min(gh - 1, y1 + M); const w = x1 - x0 + 1, h = y1 - y0 + 1, seen = new Uint8Array(w * h), Q = [];
+    const put = (x, y) => { if (x < x0 || y < y0 || x > x1 || y > y1) return; const q = (y - y0) * w + x - x0; if (!seen[q] && T[g[y * gw + x]]) { seen[q] = 1; Q.push(q); } };
+    // esquina coberta por um muro: todas as ruas dela usam o mesmo ponto livre mais próximo, senão os dois lados do muro se encontrariam nela
+    const c0 = a >= 0 ? S[a] : this.anchor(S[0], T), c1 = b < n ? S[b] : this.anchor(S[n - 1], T); if (c0 < 0 || c1 < 0) return false; put(c0 % gw, c0 / gw | 0); const goal = (c1 / gw | 0) * w - y0 * w + c1 % gw - x0;
+    for (let k = 0; k < Q.length; k++) { const q = Q[k]; if (q === goal) return true; const x = q % w + x0, y = (q / w | 0) + y0, L = x > 0 && T[g[y * gw + x - 1]], R = x < gw - 1 && T[g[y * gw + x + 1]], U = y > 0 && T[g[(y - 1) * gw + x]], D = y < gh - 1 && T[g[(y + 1) * gw + x]]; put(x - 1, y); put(x + 1, y); put(x, y - 1); put(x, y + 1); if (L && U) put(x - 1, y - 1); if (R && U) put(x + 1, y - 1); if (L && D) put(x - 1, y + 1); if (R && D) put(x + 1, y + 1); }
+    return false;
   }
   components() {
     const lab = (mask) => { const c = new Int32Array(this.nn).fill(-1), sz = []; const st = []; for (let s = 0; s < this.nn; s++) { if (c[s] >= 0) continue; const id = sz.length; let n = 0; c[s] = id; st.push(s); while (st.length) { const u = st.pop(); n++; for (let k = this.aS[u]; k < this.aS[u + 1]; k++) { const e = this.aE[k]; if (this.eF[e] & mask) continue; const v = this.eA[e] === u ? this.eB[e] : this.eA[e]; if (c[v] < 0) { c[v] = id; st.push(v); } } } sz.push(n); } let m = 0; sz.forEach((v, i) => { if (v > sz[m]) m = i; }); return [c, m, sz]; };
-    let sz; [this.comp, this.mainComp, sz] = lab(2); this.okc = Uint8Array.from(sz, n => n >= 40 || n === Math.max(...sz.slice(0, 50)) ? 1 : 0); this.okc[this.mainComp] = 1; [this.carComp, this.carMain] = lab(4);
+    let sz; [this.comp, this.mainComp, sz] = lab(2); this.okc = Uint8Array.from(sz, n => n >= 40 || n === Math.max(...sz.slice(0, 50)) ? 1 : 0); this.okc[this.mainComp] = 1; /* a rede que já valia no começo continua valendo mesmo quando um muro a separa do resto */ if (!this.ok0) { this.ok0 = new Uint8Array(this.nn); for (let n = 0; n < this.nn; n++) this.ok0[n] = this.okc[this.comp[n]]; } else for (let n = 0; n < this.nn; n++) if (this.ok0[n]) this.okc[this.comp[n]] = 1; [this.carComp, this.carMain] = lab(4);
   }
   revalidate(x, y, r) { const l = []; this.near(this.ehash, x, y, r + 40, e => { this.checkEdge(e); l.push(e); }); this.compDirty = true; this.reflood(x, y, r + 12); return l; }
   classify() {

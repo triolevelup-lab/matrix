@@ -1,5 +1,5 @@
 // Catálogo de espécies. "fac" é a facção (independente da cor); "dom" é o domínio de comportamento; "mv" o tipo de locomoção.
-export const MV = { CITY: 0, HOSTILE: 1, FLY: 2, WATER: 3, AMPHIB: 4, BURROW: 5, CRUSH: 6 };
+export const MV = { CITY: 0, HOSTILE: 1, FLY: 2, WATER: 3, AMPHIB: 4, BURROW: 5, CRUSH: 6, CLIMB: 7 };
 export const FAC = { CITY: 0, ARMY: 1, ZOMBIE: 2, ALIEN: 3, MONSTER: 4, WILD: 5 };
 export const FAC_NAME = ['População', 'Defesa', 'Zumbis', 'Alienígenas', 'Monstros', 'Fauna neutra'];
 const S = (key, name, grp, fac, dom, mv, o) => ({ key, name, grp, fac, dom, mv, speed: 1.6, run: 4, hp: 100, dmg: 0, reach: 1.6, rof: 1, sight: 45, hear: 60, infect: 0, int: .5, size: 1, armor: 0, bdmg: 0, color: 0xffffff, desc: '', ...o });
@@ -42,9 +42,14 @@ export const SPECIES = [
   S('base', 'Base alienígena', 'ninho', 3, 'ninho', 1, { speed: 0, run: 0, hp: 1500, sight: 0, hear: 0, int: 0, size: 7, armor: .35, nest: 1, emp: 1, color: 0xe07bff, weak: { eletrico: 1.9 }, desc: 'Desmonta prédios vizinhos para crescer e, madura, cala telefones e sensores. Vulnerável a pulso eletromagnético.' }),
   S('desova', 'Zona de reprodução', 'ninho', 4, 'ninho', 1, { speed: 0, run: 0, hp: 700, sight: 0, hear: 0, int: 0, size: 5, armor: .1, nest: 1, color: 0x4fe0ff, weak: { gelo: 2.4, eletrico: 2, acido: 1.4, fogo: .5 }, desc: 'Bancos de ovos na margem. Cresce com chuva e umidade e para no frio.' }),
   S('broto', 'Estrutura de expansão', 'ninho', 4, 'ninho', 1, { speed: 0, run: 0, hp: 320, sight: 0, hear: 0, int: 0, size: 2.5, nest: 1, color: 0xff7ad9, weak: { fogo: 1.6, explosivo: 1.3 }, desc: 'Ligada a um foco maior. Se amadurecer, vira um foco completo.' }),
+  // escaladoras (climb.js): v = m/s na fachada, max = altura que alcançam, min = apoio de que precisam (0 a 1, ver facade.js), jump = vão entre telhados, drop = queda sem se ferir
+  S('trepador', 'Zumbi trepador', 'hostil', 2, 'zumbi', 7, { speed: 1.4, run: 4, hp: 75, dmg: 15, sight: 48, hear: 130, smell: 640, infect: .5, int: .32, bdmg: 6, color: 0x35c98a, climb: { v: 1.4, max: 26, min: .45, jump: 2.6, drop: 5 }, desc: 'Sobe por tijolo, reboco, pedra e madeira até 26 m, pula muros e entra pelas janelas de cima. Não se firma em vidro, metal ou parede encharcada.' }),
+  S('aranha', 'Aranha de fachada', 'hostil', 4, 'trepa', 7, { speed: 2.3, run: 6, hp: 210, dmg: 30, reach: 2.2, rof: 1.1, sight: 75, hear: 120, smell: 800, int: .5, bdmg: 16, size: 1.7, armor: .15, color: 0xe8567f, climb: { v: 3.2, max: 130, min: .24, jump: 7, drop: 14 }, desc: 'Caça sozinha. Espera no alto, salta sobre quem passa e atravessa a cidade de telhado em telhado. Só escorrega no vidro.' }),
+  S('infiltrador', 'Infiltrador alienígena', 'hostil', 3, 'alien', 7, { speed: 2, run: 4.2, hp: 120, dmg: 17, reach: 34, rof: 1.2, sight: 85, smell: 900, int: .85, bdmg: 10, armor: .15, color: 0xc9a0ff, ranged: 1, emp: 1, climb: { v: 2.6, max: 420, min: 0, jump: 9, drop: 20, emp: 1 }, desc: 'Anda em qualquer parede, até vidro, com pinças gravitacionais. Choque ou pulso eletromagnético o derruba.' }),
 ];
 export const SP = Object.fromEntries(SPECIES.map((s, i) => [s.key, i]));
 SPECIES.forEach((s, i) => s.i = i);
+export const CLIMBERS = SPECIES.filter(s => s.climb).map(s => s.i); // quem escala: característica própria da espécie
 export const NEST = Uint8Array.from(SPECIES, s => s.nest ? 1 : 0); // consulta rápida: é um foco fixo?
 // quem ataca quem
 export const HOSTILE = [[0,0,1,1,1,0],[0,0,1,1,1,0],[1,1,0,1,1,1],[1,1,1,0,1,0],[1,1,1,1,0,1],[0,0,0,0,0,0]];
