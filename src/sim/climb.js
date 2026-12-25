@@ -201,7 +201,7 @@ export const COPS = {
     const A = S.A, w = S.w, s = SPECIES[A.sp[i]], C = s.climb; if (!C) return FAIL; if (!A.ini[i]) { if (A.cs[i] === CS.TELHADO && w.bh[A.cb[i] - 1] <= C.drop * 1.35) A.tx[i] = A.cb[i] - 1; else { const b = S.perchNear(i, s); if (b < 0) return FAIL; A.tx[i] = b; } A.ini[i] = 1; }
     const b = A.tx[i]; if (A.ini[i] === 1) { const r = S.ascend(i, b, 0, dt); if (r !== OK) return r; A.ini[i] = 2; }
     if (A.ini[i] === 2) { const n = w.nearestNode(A.x[i], A.y[i], 90), p = n >= 0 && S.roofSpot(b, w.nx[n], w.ny[n]); if (p && gap(S, i, p.x, p.y) > 1) { const r = S.roofGo(i, b, p.x, p.y, S.spd(i, 0), dt); if (r === RUN) return RUN; } A.ini[i] = 3; A.stT[i] = S.t + o.lo + (o.hi - o.lo) * S.rng.next(); if (n >= 0) A.hd[i] = Math.atan2(w.ny[n] - A.y[i], w.nx[n] - A.x[i]); still(S, i); S.stats.perches = (S.stats.perches || 0) + 1; }
-    still(S, i); return S.t > A.stT[i] ? OK : RUN;
+    still(S, i); A.hun[i] = clamp(A.hun[i] + (A.tgt[i] < 0 ? dt / 130 : -dt / 8), 0, 1); /* tocaia sem presa cansa: com fome, procura outro lugar */ return S.t > A.stT[i] ? OK : RUN;
   },
   // avança de telhado em telhado, na direção da presa vista ou do faro
   rooftrail: (S, i, o, dt) => {

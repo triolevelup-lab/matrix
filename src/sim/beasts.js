@@ -68,7 +68,7 @@ export const BOPS = {
   // avança pelas ruas mantendo o rumo; é assim que uma horda sem pista nenhuma percorre a cidade
   migrate: (S, i, o, dt) => {
     const A = S.A, w = S.w, s = SPECIES[A.sp[i]]; if (!A.ini[i]) { const x = A.x[i], y = A.y[i], c = S.core || { x: w.W / 2, y: w.H / 2 }, dc = Math.hypot(c.x - x, c.y - y), ac = Math.atan2(c.y - y, c.x - x); let a = A.hd[i]; const da = Math.atan2(Math.sin(ac - a), Math.cos(ac - a)); a += da * (dc > 350 ? .6 : .1) + S.rng.range(-.7, .7); for (const e of [0, .7, -.7, 1.6, -1.6, 3]) { const d = S.rng.range(130, 300), n = w.nearestNode(clamp(x + Math.cos(a + e) * d, 4, w.W - 4), clamp(y + Math.sin(a + e) * d, 4, w.H - 4), 110); if (n < 0 || Math.hypot(w.nx[n] - x, w.ny[n] - y) < 40) continue; const p = S.plan(i, w.nx[n], w.ny[n]); if (p === null) return RUN; if (p) { A.ini[i] = 1; break; } } if (!A.ini[i]) return FAIL; A.stT[i] = S.t + 110; }
-    const r = S.follow(i, S.spd(i, 0) * 1.3, dt, s.mv); return S.t > A.stT[i] ? OK : r;
+    const r = S.follow(i, S.spd(i, 0) * 1.3, dt, s.mv), end = S.t > A.stT[i] ? OK : r; if (end) A.hun[i] *= .25; return end;
   },
   tolight: (S, i, o, dt) => { const A = S.A; if (!A.ini[i]) { const g = S.glow(A.x[i], A.y[i]); if (!g) return FAIL; const p = S.plan(i, g.x + S.rng.range(-9, 9), g.y + S.rng.range(-9, 9)); if (p === null) return RUN; if (!p) return FAIL; A.ini[i] = 1; } return S.follow(i, S.spd(i, 0) * 1.4, dt, SPECIES[A.sp[i]].mv); },
   // variante inteligente: espera do lado de fora de um abrigo até alguém sair

@@ -1,11 +1,12 @@
 // Robô que joga uma partida só com ordens de jogador (nada de mexer no estado): usado para conferir desafios, conquistas e integração.
+// opção ritmo: segundos mínimos entre duas ordens, para imitar uma pessoa, que pensa e clica devagar
 import { CATALOG } from '../src/sim/catalog.js';
 import { SPECIES, NEST } from '../src/sim/species.js';
 import { banned } from '../src/sim/daily.js';
 const by = n => CATALOG.find(e => e.name === n), FOOT = ['Forças especiais', 'Infantaria mecanizada', 'Esquadrão de fuzileiros', 'Patrulha urbana'].map(by), BUS = by('Ponto de ônibus de emergência'), AA = by('Lançador antiaéreo portátil'), POST = by('Posto de triagem'), TENT = by('Tenda de isolamento'), HOSP = by('Hospital de campanha');
 export class Robo {
   constructor(S, o = {}) { this.S = S; this.o = o; this.last = -99; this.sent = new Map(); this.n = 0; this.bus = 0; this.eyes = 0; }
-  cmd(c) { const r = this.S.command(c); this.S.hash(); if (!r?.err) this.n++; return r; }
+  cmd(c) { const t = this.S.t; if (this.o.ritmo && t > 3) { if (t - (this.lc ?? -99) < this.o.ritmo) return { err: 'ritmo' }; this.lc = t; } const r = this.S.command(c); this.S.hash(); if (!r?.err) this.n++; return r; }
   buy(e, x, y) { const S = this.S; if (!e || banned(S.scn, e) || !S.available(e) || S.price(e) > S.gov.money && !S.rules.freeMoney) return 0; const r = this.cmd({ c: 'deploy', e: e.id, x, y }); return r?.err ? 0 : 1; }
   // criaturas que o jogador consegue localizar: na rua, ou dentro de prédio com moradores
   seen() { const S = this.S, A = S.A, l = []; for (let i = 0; i < A.hi; i++) if (A.alive[i] && A.fac[i] > 1 && A.fac[i] < 5 && !NEST[A.sp[i]] && A.z[i] > -1) l.push(i); return l; }

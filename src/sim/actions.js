@@ -148,7 +148,7 @@ espreita|Seguir a presa de longe|presa*!isolada*1.7|stalk:8-16|
 espreita|Recuar para longe dos soldados|soldadoperto*2.2+!vida*.8|retreat|
 espreita|Contornar as defesas|faro*.8+soldadoperto*.4|flank|
 espreita|Entrar em prédio pouco protegido|presadentro*1.6-soldadoperto|breach|
-espreita|Esperar no escuro|noite*.4+.2|lurk:15-40|
+espreita|Esperar no escuro|noite*.4+.2-fome*.4|lurk:15-40|
 espreita|Guiar a horda|bando*.9*faro|scream;sniff|
 alien|Atirar em posição coberta|presa*1.9|shoot:8|
 alien|Avançar com o esquadrão|faro*1+bando*.3|sniff|
@@ -178,7 +178,7 @@ tita|Marchar para o centro|faro*.9+.3|sniff|
 tita|Rugir|recarga*.7|scream|
 fera|Cercar a presa|presa*bando*2|surround|
 fera|Atacar em matilha|presa*bando*1.7+presa*.3|chase|
-fera|Recuar por estar sozinho|!bando*1.1+!vida*.8-presa*isolada*.5|rejoin/retreat/lurk:12-26|
+fera|Recuar por estar sozinho|!bando*1.1+!vida*.8-presa*isolada*.5-!bando*fome*1.1|rejoin/retreat/lurk:12-26|
 fera|Perseguir isolado|presa*isolada*1.9|chase|
 fera|Seguir a matilha|bando*.8|herd:8-16|
 fera|Farejar|faro*.9|sniff|
@@ -271,8 +271,8 @@ zumbi|Descer para a rua|alto*.55|descend|
 alien|Infiltrar-se pelo alto|presadentro*escala*2.2|scale|
 alien|Alcançar quem está no telhado|presaalta*1.6|uphunt|
 alien|Atirar do alto|alto*presa*2.6|roofshoot:8-14|
-alien|Ocupar um ponto alto|telhado*.7+telhado*soldadoperto*1.4-alto|perch:20-45|
-alien|Observar do alto|alto*.8|perch:14-30|
+alien|Ocupar um ponto alto|telhado*.7+telhado*soldadoperto*1.4-alto-fome*.25|perch:20-45|
+alien|Observar do alto|alto*.8-alto*fome*.5|perch:14-30|
 alien|Passar pelos telhados|alto*faro*1.05|rooftrail:16-30|
 alien|Recuar para o alto|telhado*!vida*1.9|hideup:8-16|
 trepa|Saltar sobre a presa|salto*3.4|pounce;chase|
@@ -282,8 +282,8 @@ trepa|Escalar e invadir pelo alto|presadentro*escala*2.5|scale|
 trepa|Arrombar a porta|presadentro*1.2-alto*.4|breach|
 trepa|Entrar pela porta aberta|presadentro*porta*1.7|enter|
 trepa|Alcançar quem está no telhado|presaalta*3.1|uphunt|
-trepa|Subir para emboscar|telhado*.75+telhado*noite*.2-presa*.5|perch:18-40|
-trepa|Esperar no alto|alto*.85|perch:14-30|
+trepa|Subir para emboscar|telhado*.75+telhado*noite*.2-presa*.5-fome*.25|perch:18-40|
+trepa|Esperar no alto|alto*.85-alto*fome*.5|perch:14-30|
 trepa|Seguir pelos telhados|alto*faro*1.15|rooftrail:20-40|
 trepa|Recuar para o alto|telhado*!vida*1.9+telhado*soldadoperto*.8|hideup:8-16|
 trepa|Procurar a presa perdida|rastro*1.5|hunt|
@@ -299,6 +299,7 @@ trepa|Preparar um ninho|fundar*3.2-presa*1.5-soldadoperto|found|
 alien|Cortar a energia da região|rede*1.05+rede*noite*.5-presa*1.1-soldadoperto*.5|sabota|
 nave|Atacar a rede elétrica|rede*1.05-presa*.5-soldadoperto*.6|sabota|
 tita|Destruir a subestação|rede*1.75-presadentro*.25-presa*.6|sabota|
+escava|Procurar alimento em outro bairro|.3+!faro*.25-presa|migrate|
 `;
 const FI = Object.fromEntries(FEAT.map((f, i) => [f, i]));
 export function compile(expr) {
