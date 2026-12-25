@@ -79,6 +79,8 @@ export class Infection {
   canCall() { return !this.scn.noGuard && this.w.byCls[BC.MED].length > 0 && this.calls.length < 5; }
   callAid(i) { const A = this.A; if (!this.canCall()) { A.why[i] = 10; return false; } if (!this.calls.some(c => c.u === A.uid[i])) this.calls.push({ i, u: A.uid[i], x: A.x[i], y: A.y[i], t: this.t }); add(this.stats, 'calls'); return true; }
   answer() { const A = this.A; while (this.calls.length) { const c = this.calls[0]; if (!A.alive[c.i] || A.uid[c.i] !== c.u || A.fac[c.i] !== 0 || A.inb[c.i] === -2 || this.t - c.t > 150) { this.calls.shift(); continue; } const H = this.dispatch(BC.MED, 3, A.x[c.i], A.y[c.i]); this.calls.shift(); if (H) H.fu = c.u; else if (this.t - c.t < 100) this.calls.push(c); return; } }
+  // a ambulância pedida por esta pessoa já saiu, ou o pedido ainda está na fila
+  aidComing(i) { const u = this.A.uid[i]; if (this.calls.some(c => c.u === u)) return true; for (const H of this.hauls.values()) if (H.fu === u && H.st === 'indo') return true; return false; }
   // lugares vazios onde ficar longe dos outros
   aloneSpots(C, n) {
     const w = this.w, A = this.A, out = [], i = C.i, put = (b, q) => { if (w.bst[b] >= 2 || !w.door(b) || w.bfire[b] > 0) return; const l = this.occ.get(b), o = l ? l.length - (A.inb[i] === b ? 1 : 0) : 0; if (o > 0) return; const bad = this.belief(i, b); this.trip(C, n, w.bdx[b], w.bdy[b], b); out.push({ x: w.bdx[b], y: w.bdy[b], b, t: this.em / C.walk + 20, r: this.er, p: .9 * (1 - bad), q }); };

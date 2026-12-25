@@ -80,7 +80,7 @@ export class Population { // operações de vida, morte, transformação e ocupa
     const A = this.A, s = i * NMEM, ref = o.r ?? -1, at = o.at ?? this.t, who = PERSON.has(type), what = PLACE.has(type), R = type === MEM.THREAT || type === MEM.NOISE || type === MEM.RUN ? 2500 : 900; let k = -1, lo = 9, hit = 0;
     for (let j = s; j < s + NMEM; j++) { const T = A.mT[j]; if (T === type && (who || what && ref >= 0 && A.mR[j] >= 0 ? A.mR[j] === ref : (A.mX[j] - x) ** 2 + (A.mY[j] - y) ** 2 < R)) { k = j; hit = 1; break; } const v = T ? this.sure(j) * (T === type ? .8 : 1) * (T === MEM.LOSS || T === MEM.HELPED || T === MEM.LEFT ? 1.5 : 1) : -1; if (v < lo) { lo = v; k = j; } }
     if (hit && at < A.mAt[k] - 1 && this.sure(k) >= w * Math.exp(-(this.t - at) / TAU[type])) return -1; if (!hit && lo > w * 1.6) return -1;
-    A.mT[k] = type; A.mX[k] = x; A.mY[k] = y; A.mW[k] = hit ? Math.min(1, Math.max(w, this.sure(k) * .5 + w * .7)) : w; A.mAt[k] = at; A.mR[k] = ref; A.mS[k] = o.s ?? SRC.VIU; A.mB[k] = o.by ?? -1; A.mN[k] = Math.min(255, o.n ?? 1); return k;
+    A.mT[k] = type; A.mX[k] = x; A.mY[k] = y; A.mW[k] = hit ? Math.min(1, Math.max(w, this.sure(k) * .5 + w * .7)) : w; A.mAt[k] = at; A.mR[k] = ref; A.mS[k] = o.s ?? SRC.VIU; A.mB[k] = o.by ?? -1; A.mN[k] = Math.min(255, o.n ?? 1); if (w > .34 && A.fac[i] === 0) this.heard(i, type, x, y, A.mS[k] === SRC.VIU); return k;
   }
   recall(i, type, min = .08) { const A = this.A, s = i * NMEM; let b = -1, bw = min; for (let j = s; j < s + NMEM; j++) if (A.mT[j] === type) { const v = this.sure(j); if (v > bw) { bw = v; b = j; } } return b; }
   forget(k) { this.A.mT[k] = 0; }

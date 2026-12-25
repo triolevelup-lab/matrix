@@ -12,9 +12,16 @@ const T = {
     ok(!bad.length, `sem presa à vista, ninguém fica parado: maior espera no mesmo lugar, em segundos: ${all.join(', ')}${bad.length ? ' · PARADAS: ' + bad.join(', ') : ''}`);
   },
   tocaia() { // a espera no telhado existe, mas acaba
-    const S = new Sim(loadCity('paraty'), { pop: 12, seed: 4, noGuard: 1, threats: [] }), A = S.A, w = S.w; for (let k = 0; k < 10; k++) S.step(); const L = []; for (let k = 0; k < 40 && L.length < 12; k++) { const n = S.rng.int(w.nx.length), i = S.spawn(SP.aranha, w.nx[n], w.ny[n]); if (i >= 0) L.push({ i, u: A.uid[i], b: 0, t: 0, mx: 0, R: new Set() }); }
+    let up = 0, mx = 0, roofs = 0, n = 0; for (const seed of [4, 5, 6]) { const S = new Sim(loadCity('paraty'), { pop: 12, seed, noGuard: 1, threats: [] }), A = S.A, w = S.w; for (let k = 0; k < 10; k++) S.step(); const L = []; for (let k = 0; k < 40 && L.length < 12; k++) { const n = S.rng.int(w.nx.length), i = S.spawn(SP.aranha, w.nx[n], w.ny[n]); if (i >= 0) L.push({ i, u: A.uid[i], b: 0, t: 0, mx: 0, R: new Set() }); }
     for (let k = 0; k < 5000; k++) { S.step(); S.events.length = 0; if (k % 10) continue; for (const q of L) { if (!A.alive[q.i] || A.uid[q.i] !== q.u) continue; const b = A.cs[q.i] === 2 ? A.cb[q.i] : 0; if (b) q.R.add(b); if (b !== q.b) { q.b = b; q.t = S.t; } else if (b) q.mx = Math.max(q.mx, S.t - q.t); } }
-    const up = L.filter(q => q.mx > 15).length, mx = Math.max(...L.map(q => q.mx)), roofs = L.reduce((a, q) => a + q.R.size, 0); ok(up >= 6 && mx < 240 && roofs >= 20, `aranhas esperam no alto e depois trocam de lugar: ${up} de ${L.length} ficaram de tocaia, no máximo ${mx | 0} s no mesmo telhado, ${roofs} telhados ocupados ao todo`);
+    n += L.length; up += L.filter(q => q.mx > 15).length; mx = Math.max(mx, ...L.map(q => q.mx)); roofs += L.reduce((a, q) => a + q.R.size, 0); } ok(up >= n / 2 && mx < 240 && roofs >= n * 1.7, `aranhas esperam no alto e depois trocam de lugar: ${up} de ${n} ficaram de tocaia, no máximo ${mx | 0} s no mesmo telhado, ${roofs} telhados ocupados ao todo`);
+  },
+  fora() { // matilhas não entram em prédios: não perdem tempo rondando quem está trancado
+    let near = 0, t = 0, hid = 0; for (const seed of [4, 5, 6]) {
+      const S = new Sim(loadCity('ouropreto'), { pop: 40, seed, noGuard: 1, threats: [], clima: CLEAR, hour: 14, rules: { nests: 0 } }), A = S.A, w = S.w; run(S, 1); const n = w.nearestNode(w.W / 2, w.H / 2, 900); let B = -1; for (let q = 0; q < w.nb && B < 0; q++) if (w.bcap[q] >= 44 && w.door(q) && Math.hypot(w.bx[q] - w.nx[n], w.by[q] - w.ny[n]) < 500) B = q; const keep = [];
+      for (let i = 0; i < A.hi; i++) if (A.alive[i] && A.fac[i] === 0) { if (A.inb[i] >= 0) S.leave(i); if (A.veh[i] >= 0) { S.release(i); continue; } A.x[i] = w.bdx[B]; A.y[i] = w.bdy[B]; if (S.enter(i, B)) keep.push(i); else S.release(i); } const l = []; for (let q = 0; q < 6; q++) { const f = S.freeSpot(w.bdx[B] + 60 + q * 3, w.bdy[B], 0, 60); if (f) l.push(S.spawn(SP.matilha, f.x, f.y)); }
+      for (let s = 0; s < 150; s++) { run(S, 1, () => { for (const i of keep) if (A.alive[i] && A.inb[i] >= 0) A.think[i] = S.t + 5; }); if (s > 29) for (const i of l) if (A.alive[i]) { t++; if (Math.hypot(A.x[i] - w.bx[B], A.y[i] - w.by[B]) < 50) near++; } } hid += keep.filter(i => A.alive[i] && A.inb[i] === B).length;
+    } ok(hid > 80 && near / t < .35, `com ${hid} pessoas trancadas em três prédios, as matilhas passam só ${(near / t * 100).toFixed(0)}% do tempo por perto`);
   },
   escava() { // escavadores: sentem passos, atacam pelo piso, sobem de verdade e não correm atrás do tremor uns dos outros
     let up = 0, near = 0, floor = 0, shut = 0, dead = 0, stay = 0, late = 0, own = 0, noise = 0; const games = [];

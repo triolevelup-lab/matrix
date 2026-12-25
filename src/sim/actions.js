@@ -300,6 +300,10 @@ alien|Cortar a energia da região|rede*1.05+rede*noite*.5-presa*1.1-soldadoperto
 nave|Atacar a rede elétrica|rede*1.05-presa*.5-soldadoperto*.6|sabota|
 tita|Destruir a subestação|rede*1.75-presadentro*.25-presa*.6|sabota|
 escava|Procurar alimento em outro bairro|.3+!faro*.25-presa|migrate|
+rotina|Voltar para casa por precaução|lembraperigo*1.7+lembraperigo*medo*.8+lembraperigo*familia*.4-emcasa*3-dentro*lembraperigo*1.2-dentro*.05|in:home:50-120/drive:home|sobreviver
+rotina|Acompanhar as notícias em casa|emcasa*lembraperigo*2.2+emcasa*lembraperigo*curiosidade*.8+emcasa*lembraperigo*medo|in:aqui:35-90;fx:noticias|sobreviver
+rotina|Esperar notícias sem sair dali|dentro*lembraperigo*1.7+dentro*lembraperigo*medo-emcasa*2|in:aqui:30-70;fx:noticias|sobreviver
+rotina|Entrar em algum lugar e esperar notícias|lembraperigo*1.2+lembraperigo*medo*.6-dentro*3|in:perto:40-90;fx:noticias|sobreviver
 `;
 const FI = Object.fromEntries(FEAT.map((f, i) => [f, i]));
 export function compile(expr) {

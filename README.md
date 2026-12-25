@@ -31,6 +31,9 @@ No celular, use o jogo por um link: abrir o `index.html` de dentro de um ZIP nã
 
 - Cada morador só sabe o que viu, ouviu ou alguém contou. Lembra de perigos, abrigos, comida e família, e pode estar errado.
 - Tem personalidade, necessidades, medo, laços e um objetivo. Compara alternativas, monta um plano de vários passos e muda de ideia quando a situação muda.
+- Quem vê um perigo e consegue se proteger manda mensagem a parentes e amigos. A notícia corre pela cidade, perde certeza a cada repasse e para quando falta sinal de telefone.
+- Quem sabe de criaturas por perto muda o dia: evita passeio, volta para casa, espera notícias. Quem tem mais coragem arrisca mais.
+- Quem dirige desvia do perigo de que ficou sabendo, dá meia-volta ao ver criaturas na rua e só dirige mal quando está com medo. Quem chama uma ambulância espera por ela.
 - Clique em alguém para ver o que a pessoa sente, lembra, pretende fazer, por que escolheu aquilo e o que descartou.
 - Acompanhe a história de cada um: de onde saiu, o que viveu e como terminou.
 

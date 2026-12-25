@@ -43,6 +43,13 @@ export class Nav {
     }
     this.stats.exp += exp; if (stamp[b] !== id) return null; const r = []; for (let u = b; u !== a;) { const e = from[u]; r.push(e); u = eA[e] === u ? eB[e] : eA[e]; if (r.length > 5000) return null; } return r.reverse();
   }
+  // caminho de carro pelo mapa mental marcado antes; src: partidas em trios (cruzamento, metros até ele, perigo até ele)
+  drive(src, b, mk, max = 9000) {
+    if (b < 0) return null; const { nx, ny, aS, aE, eA, eB, eL, eC, eF } = this.w, { gs, from, stamp, heap, pen, ps, pe, pc, pid, es, ep } = this, id = ++this.sid, done = this.done || (this.done = new Int32Array(this.w.nn)), X = nx[b], Y = ny[b]; this.stats.route++; heap.clear();
+    for (let k = 0; k < src.length; k += 3) { const v = src[k], g = src[k + 1] * (1 + mk * src[k + 2]); if (v < 0 || stamp[v] === id && gs[v] <= g) continue; gs[v] = g; stamp[v] = id; from[v] = -1; heap.push(g + .6 * hyp(nx[v] - X, ny[v] - Y), v); } let exp = 0;
+    while (heap.n) { const u = heap.pop(); if (u === b) break; if (done[u] === id) continue; done[u] = id; if (++exp > max) { this.stats.exp += exp; return null; } const g = gs[u]; for (let k = aS[u]; k < aS[u + 1]; k++) { const e = aE[k]; if (eF[e] & 4 || pe[e] === pid && pc[e] > 1e6) continue; const v = eA[e] === u ? eB[e] : eA[e]; if (done[v] === id) continue; let p = es[e] === pid ? ep[e] : 0; if (ps[v] === pid && pen[v] > p) p = pen[v]; const d = g + eL[e] * (eC[e] < 3 ? .6 : eC[e] < 5 ? .8 : eC[e] === 7 ? 2 : 1) * (1 + mk * p); if (stamp[v] !== id || d < gs[v] - 1e-3) { stamp[v] = id; gs[v] = d; from[v] = e; heap.push(d + .6 * hyp(nx[v] - X, ny[v] - Y), v); } } }
+    this.stats.exp += exp; if (stamp[b] !== id) return null; const r = []; let u = b; while (from[u] !== -1) { const e = from[u]; r.push(e); u = eA[e] === u ? eB[e] : eA[e]; if (r.length > 5000) return null; } r.reverse(); r.src = u; return r;
+  }
   // converte arestas em pontos, andando pela calçada (side) quando houver espaço
   toPoints(a, edges, side, out = []) {
     const w = this.w, P = w.pts; let u = a;

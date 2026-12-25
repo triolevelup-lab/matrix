@@ -15,7 +15,7 @@ export class Police {
   policeUp() { return !this.scn.noGuard && this.w.byCls[BC.POLICE].some(b => this.w.bst[b] < 2); }
   // a lembrança que vale uma ligação: ameaça ou prédio invadido, recente, que esta pessoa ainda não contou à polícia
   toReport(i) {
-    const A = this.A, u = A.uid[i]; let b = -1, bt = this.t - 70; for (const c of this.sos) { const q = c.who.indexOf(u); if (q >= 0) bt = Math.max(bt, c.wt?.[q] ?? c.t0); } /* o que já sabia quando ligou, já contou */ for (let k = i * NMEM; k < i * NMEM + NMEM; k++) if ((A.mT[k] === MEM.THREAT || A.mT[k] === MEM.INVADED) && A.mAt[k] > bt && this.sure(k) > .35 && A.mS[k] <= 2 && !this.sos.some(c => (c.who.includes(u) || c.done > A.mAt[k]) && hyp(c.x - A.mX[k], c.y - A.mY[k]) < JUNTO)) { b = k; bt = A.mAt[k]; } return b;
+    const A = this.A, u = A.uid[i]; let b = -1, bt = this.t - 90; for (const c of this.sos) { const q = c.who.indexOf(u); if (q >= 0) bt = Math.max(bt, c.wt?.[q] ?? c.t0); } /* o que já sabia quando ligou, já contou */ for (let k = i * NMEM; k < i * NMEM + NMEM; k++) if ((A.mT[k] === MEM.THREAT || A.mT[k] === MEM.INVADED) && A.mAt[k] > bt && this.sure(k) > .35 && A.mS[k] <= 2 && !this.sos.some(c => (c.who.includes(u) || c.done > A.mAt[k]) && hyp(c.x - A.mX[k], c.y - A.mY[k]) < JUNTO)) { b = k; bt = A.mAt[k]; } return b;
   }
   callPolice(i) {
     const A = this.A, k = this.toReport(i); if (k < 0 || !this.policeUp()) return false; this.sosAt(A.mX[k], A.mY[k], A.uid[i], A.mT[k] === MEM.THREAT ? Math.max(1, A.mN[k]) : 1); A.told[i] = this.t; A.str[i] = Math.max(0, A.str[i] - .05); add(this.stats, 'sosCalls'); this.life(i, 'policia', A.x[i], A.y[i]); return true;

@@ -1,5 +1,5 @@
 // Tropas a pé: mantêm distância, recuam em lances, rompem contato, chamam ajuda, dividem os alvos e obedecem a quem manda ficar.
-// uso: node tests/taticas.mjs [distancia lances desarmada radio rapidas ficar alvos sumiu explica]
+// uso: node tests/taticas.mjs [distancia lances desarmada radio rapidas ficar alvos sumiu morteiro explica]
 import { loadCity, ok, end, run, CLEAR } from './util.mjs'; import { Sim } from '../src/sim/sim.js'; import { CATALOG } from '../src/sim/catalog.js'; import { TAC_NAME } from '../src/sim/tactics.js';
 const only = process.argv.slice(2), on = k => !only.length || only.includes(k), city = loadCity('paraty'), id = n => CATALOG.find(e => e.name === n).id;
 const game = (seed, o = {}) => { const S = new Sim(city, { seed, pop: 200, econ: 5, hour: 11, money: 9000, noGuard: 1, clima: CLEAR, threats: [], objectives: [], rules: { nests: 0 }, ...o }); run(S, 2); return S; };
@@ -33,6 +33,11 @@ if (on('alvos')) {
 }
 if (on('sumiu')) {
   let went = 0, tries = 0; for (const seed of [171, 172, 173, 174]) { const S = game(seed), A = S.A, q = squad(S, 'Patrulha urbana', 700, 736); horde(S, 'errante', 3, 640, 737); let look = 0; run(S, 50, () => { if (S.tacs.get(q.id)?.k === 'buscar') look = 1; }); tries++; if (look || !S.hostiles()) went++; } ok(went >= 3, `quem some de vista é procurado (${went} de ${tries})`);
+}
+if (on('morteiro')) { // arma que não atira de perto: abre distância antes
+  const e = CATALOG[229]; let shot = 0, late = 0, lost = 0, down = 0, all = 0, n = 0; for (const seed of [101, 102, 103, 104]) {
+    const S = game(seed), A = S.A, had = new Set(S.squads.keys()), r = S.command({ c: 'deploy', e: e.id, x: 700, y: 736 }); if (r?.err) throw new Error(r.err); S.hash(); run(S, 7); const i = [...S.squads.values()].find(q => !had.has(q.id)).m[0], h0 = S.hostiles(); horde(S, 'errante', 10, A.x[i] - 24, A.y[i]); all += S.hostiles() - h0; n++; let first = 0; for (let k = 0; k < 90 && A.alive[i] && S.hostiles(); k++) { run(S, 1); if (!first && S.stats.fired[e.id]) first = k + 1; } if (first) { shot++; late = Math.max(late, first); } if (!A.alive[i]) lost++; down += h0 + 10 - S.hostiles();
+  } ok(shot === n && late <= 15 && !lost, `morteiro com criaturas a 24 m, dentro da distância em que não pode atirar: em ${shot} de ${n} partidas ele se afasta e atira em até ${late} s, sem ser alcançado`); ok(down >= all * .7, `e abate ${down} de ${all}`);
 }
 if (on('explica')) {
   const S = game(181), q = squad(S, 'Patrulha urbana', 700, 736); horde(S, 'errante', 20, 640, 737); const seen = new Set(); let bad = 0; for (let k = 0; k < 60; k++) { run(S, 1); const a = S.stateHash(), t = S.tacText(q), i = q.m.length ? S.inspect({ k: 'a', id: q.m[0] }) : null, b = S.stateHash(); if (a !== b) bad++; if (t) { seen.add(t.n); if (!t.x || /undefined|NaN/.test(t.x) || i && !i.tac) bad++; } } ok(!bad, 'a explicação não altera a simulação e sempre tem motivo'); ok(seen.size >= 2 && [...seen].every(n => Object.values(TAC_NAME).includes(n)), 'condutas vistas: ' + [...seen].join(', ').toLowerCase());

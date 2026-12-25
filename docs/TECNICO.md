@@ -11,7 +11,7 @@ Ninguém deixa de existir por estar fora da tela. A mesma semente com as mesmas 
 | Parte | Arquivos em `src/` | Função |
 |---|---|---|
 | Laço e mundo | `sim/sim.js`, `core.js`, `worker.js`, `world.js`, `agents.js` | relógio, malha de colisão, prédios, ruas, entidades |
-| Mente dos moradores | `sim/mind.js`, `options.js`, `explain.js` | percepção, memória, objetivos, planejamento, explicação em palavras |
+| Mente dos moradores | `sim/mind.js`, `options.js`, `news.js`, `drive.js`, `explain.js` | percepção, memória, objetivos, planejamento, recados entre conhecidos, decisões ao volante, explicação em palavras |
 | Comportamento das criaturas | `sim/brain.js`, `beasts.js`, `actions.js`, `species.js` | utilidade, planos com alternativas, sentidos por espécie |
 | Caminhos | `sim/nav.js`, `climb.js`, `roof.js`, `facade.js` | rotas nas ruas, desvios, escalada, telhados |
 | Tropas | `sim/units.js`, `tactics.js`, `assault.js`, `police.js` | esquadrões, ordens, recuo e cobertura, ataque a ninhos difíceis de alcançar, chamados à polícia |
@@ -40,18 +40,39 @@ Ninguém deixa de existir por estar fora da tela. A mesma semente com as mesmas 
 3. **Sente.** Medo, estresse, dor, fome, sede, sono, cansaço e solidão mudam o peso das escolhas, junto com 12 traços de personalidade.
 4. **Quer.** 22 objetivos disputam por utilidade: fugir, achar a família, avisar, ajudar, conseguir água, sair da cidade, reunir um grupo e outros.
 5. **Planeja.** Um planejador por pré-condições e efeitos (GOAP) encadeia 72 opções concretas ("este prédio", "aquela pessoa", "tal saída") e compara chance, risco, tempo e benefício.
-6. **Executa e confere.** O plano é vigiado: porta trancada, ponte caída, transporte suspenso ou perigo no caminho interrompem o passo, a pessoa aprende com isso e replaneja.
+   Antes de se decidir, refaz de cabeça o caminho até o destino. Se ele passa pelo perigo ou é bem mais longo do que parecia, a escolha muda.
+6. **Executa e confere.** O plano é vigiado: porta trancada, ponte caída, transporte suspenso ou perigo no caminho interrompem o passo, a pessoa aprende com isso e replaneja. Quem acabou de falhar não insiste na mesma coisa.
 7. **Conversa.** Conta o que sabe a quem confia nela, por voz ou telefone. A notícia guarda a data original e pode chegar errada.
+8. **Avisa os conhecidos.** Quem soube de um perigo e está a salvo manda mensagem à família e aos amigos. Cada repasse chega com menos certeza. Sem sinal de telefone nada sai, e por isso um apagão atrasa a notícia.
+9. **Toma cuidado.** Quem sabe de um perigo distante continua a vida com cautela: evita passeio, não vai trabalhar perto de criaturas, volta para casa ou espera notícias. Quem tem mais coragem se cuida menos.
+
+Alguns comportamentos que os testes verificam:
+
+- foge pela ponta da quadra que o afasta da criatura, e em linha reta quando há campo aberto;
+- não telefona na rua com uma criatura por perto e não repete à polícia o que já contou;
+- entra no prédio junto com quem lidera e corre quando essa pessoa corre;
+- ao volante, desvia dos perigos de que ficou sabendo, dá meia-volta quando vê criaturas na rua e guarda na memória onde a rua está fechada para carros. Só acelera por cima de uma criatura quando não sobra saída;
+- quando a cidade é evacuada só por ordem, dirige com calma e respeita o sinal; com medo ou com criaturas por perto, acelera e freia tarde;
+- já a salvo, quem viu a criatura liga para a polícia; quem viu do carro liga pelo viva-voz depois de se afastar;
+- quem chamou a ambulância espera por ela no lugar combinado, e quem aceitou uma carona não desiste no meio do caminho, a não ser que apareça perigo;
+- só passeia em parques aos quais dá para chegar a pé sem uma volta enorme;
+- só procura quem dá para alcançar a pé, e corrige o que sabia quando o parente não está onde imaginava;
+- mora, trabalha e tem amigos em lugares com vaga e ligados por rua.
 
 O painel **Seleção** mostra tudo isso: o que a pessoa percebe, do que lembra e com que certeza, o que quer, as alternativas que descartou e o motivo.
 
-Criaturas usam outro sistema: 293 ações combináveis, sentidos próprios (cheiro, vibração, calor), lembrança da presa, entradas alternativas e diferenças entre indivíduos. A fome cresce enquanto não há presa e faz a criatura desistir da tocaia e procurar outro bairro; quem falha várias vezes muda de plano.
+Criaturas usam outro sistema: 297 ações combináveis (as dos moradores incluídas), sentidos próprios (cheiro, vibração, calor), lembrança da presa, entradas alternativas e diferenças entre indivíduos. A fome cresce enquanto não há presa e faz a criatura desistir da tocaia e procurar outro bairro; quem falha várias vezes muda de plano.
+
+- Matilhas, harpias e abissais não entram em prédios: só se interessam por quem está ao ar livre.
+- Harpias caçam em bando e fazem ninho em telhados altos para o padrão da cidade.
+- Escavadores andam por baixo do chão, sentem passos e atacam o piso dos prédios. Enquanto estão enterrados, ninguém os acerta.
+- Aranhas e abissais trocam de lugar quando a espera não rende.
 
 ## O que a versão 0.2.0 acrescentou
 
 | Sistema | O que faz de verdade |
 |---|---|
-| Transporte | Ônibus, barcos, trens, helicópteros e carros têm lugares contados e ocupantes individuais. Embarcam um a um, podem ser cercados, ficar presos, mudar de ponto, parar por falta de luz ou de tempo de voo |
+| Transporte | Ônibus, barcos, trens, helicópteros e carros têm lugares contados e ocupantes individuais. Embarcam um a um, podem ser cercados, ficar presos, mudar de ponto, parar por falta de luz ou de tempo de voo. Contornam esquinas em que um prédio avança sobre a pista |
 | Infecção escondida | Incubação, casos sem sintoma, mordida ocultada, contágio por contato, triagem com equipe, leitos, erro e isolamento |
 | Som | Tudo calculado pelo jogo, sem gravações. Cada som vem de um acontecimento; a música acompanha a tensão |
 | Clima | 9 condições que mudam sozinhas pela latitude, altitude, mês e hora; no frio, a chuva cai como neve. Alteram visão, passo, trânsito, voo, fogo, som e moradores |
@@ -62,7 +83,8 @@ Criaturas usam outro sistema: 293 ações combináveis, sentidos próprios (chei
 | Conquistas e recordes | 36 conquistas medidas pela simulação; recordes por cidade e modo |
 | Desafio do dia | 13 temas. A data gera cidade, ameaças, verba, clima, regras e objetivos, iguais para todos |
 | Tutorial | 12 etapas numa cidade pequena; cada uma só avança quando a ação acontece no jogo |
-| Tática das tropas | Grupos medem distância e cadência, recuam por lances, dividem alvos e pedem apoio. "Manter posição" é obedecida |
+| Tática das tropas | Grupos medem distância e cadência, recuam por lances, dividem alvos e pedem apoio. Morteiros sobre rodas abrem distância até poderem atirar. "Manter posição" é obedecida |
+| Notícia e cautela | Quem está a salvo manda mensagem a quem conhece; cada repasse perde certeza. Quem sabe de perigo muda o dia: fica em casa, troca o caminho, desiste do passeio, dá meia-volta no carro |
 | Polícia por chamado | Moradores telefonam do que viram. A ronda ou viatura mais próxima atende e volta à base |
 
 ## Integração entre os sistemas
@@ -79,6 +101,8 @@ Nada aqui é roteiro. Cada situação nasce das regras e tem um teste que a prov
 | Criatura escala até um telhado que parecia seguro | `escalada.mjs telhados gente` |
 | Rua bloqueada atrasa ou desvia a evacuação | `transport.mjs bloqueio` |
 | Morador encontra um ninho e avisa os outros | `ninhos.mjs descobrir` |
+| Falta de sinal de telefone atrasa a notícia do perigo | `intel.mjs noticia` |
+| Notícia recebida por telefone muda o caminho de quem dirige | `intel.mjs volante` |
 | Falha na rede obriga o governo a mudar de plano | `energia.mjs governo` |
 | Tudo ao mesmo tempo, por 15 minutos | `integracao.mjs tudo` |
 
@@ -118,6 +142,8 @@ Todos os sistemas da tabela "O que a versão 0.2.0 acrescentou", além do que j�
 - Hallstatt tem uma única estrada. Numa evacuação ela congestiona, como aconteceria de verdade.
 - Neve forte deixa a evacuação bem mais lenta.
 - A maioria dos infectados ainda se transforma, mesmo com tratamento.
+- O número de veículos em circulação tem teto (2.600 nas maiores cidades). Em São Paulo ele é atingido logo no começo do expediente, e quem fica sem carro escolhe outro jeito de ir.
+- Um mapa com milhares de pessoas numa máquina lenta faz o P.M.G. pôr decisões em fila: elas acontecem, mas com algum atraso.
 
 ## Testes
 
@@ -131,8 +157,8 @@ node tests/clima.mjs voo # um grupo de um arquivo
 | Arquivo | O que confere |
 |---|---|
 | `core.mjs` | câmera sem efeito, vida fora da tela, colisão, fogo, evacuação, jogo salvo, partidas antigas |
-| `intel.mjs` | rotina, memória, família, objetivos, diferenças entre pessoas, limites da percepção |
-| `criaturas.mjs` | nenhuma espécie fica parada para sempre quando não há presa |
+| `intel.mjs` | rotina, memória, família, objetivos, diferenças entre pessoas, limites da percepção, planos possíveis no dia a dia e na crise, reação diante da criatura, recados e cautela, decisões ao volante |
+| `criaturas.mjs` | nenhuma espécie fica parada para sempre quando não há presa; tocaia no alto; ataque por baixo do chão |
 | `species.mjs`, `equipment.mjs` | as 17 espécies hostis e os 539 equipamentos, um a um |
 | `taticas.mjs`, `policia.mjs` | decisões das tropas e chamados |
 | `transport.mjs` | embarque, lotação, cerco, panes, bloqueios, famílias, tropas, linhas em 16 cidades |
@@ -149,16 +175,24 @@ node tests/clima.mjs voo # um grupo de um arquivo
 O jogo mudou e alguns testes antigos deixaram de medir o que interessava. Os ajustes foram estes:
 
 - Clima fixo em céu limpo nos testes que não são sobre clima.
-- `core`: evacuação usa o ponto de ônibus de emergência e 5 minutos; comparação entre regiões usa a média de 6 partidas; campanha passou de 10 para 13 missões.
+- `core`: evacuação usa o ponto de ônibus de emergência e 5 minutos; comparação entre regiões usa a média de 6 partidas; campanha passou de 10 para 13 missões; a vitória envia tropas a cada 30 s, porque os ataques aéreos que o teste usava antes o jogo recusa.
 - `species`: até três partidas por espécie, porque o resultado depende de sorteio.
-- `equipment`: 14 s a mais para itens que chegam de caminhão ou transportam pessoas.
+- `equipment`: um item sem efeito numa cena é testado em até outras duas (nas últimas execuções, nenhum precisou); 14 s a mais para itens que chegam de caminhão ou transportam pessoas; itens de remover destroços usam o prédio desabado quando não há destroço solto.
+- `intel`: na rotina, não conta quem estava de costas para a criatura; na memória, o caminho decidido antes é refeito; a formação de grupos soma três partidas (mais de 5 grupos), porque uma só pode não ter ninguém para liderar; o juízo diante da criatura usa seis partidas em vez de três; na crise, bastam 8 grupos entrando juntos num prédio (antes 16), porque menos gente precisa fugir em grupo.
+- `integracao conhecimento`: quem soube de perigo a menos de 250 m precisa agir (60% ou mais) ou já estar protegido num prédio (80% somando os dois). Antes o teste exigia reação de quem soube de qualquer distância, e as mensagens de telefone passaram a levar notícias para bem mais longe.
+- `criaturas tocaia`: soma três partidas em vez de uma.
+- `criaturas escava`: o critério foi definido depois de medir a versão antiga e a nova; o ataque ao piso é medido em partidas noturnas.
 - `infection`: o embarque usa passageiros com incubação longa e espera até 330 s pelo ônibus; a triagem usa um posto lotado.
-- `transport`: até 340 s para chegar ao destino e até 3 viagens para reunir a família.
+- `transport`: com a linha suspensa, conta só quem embarca nela (carona no carro de um parente não vale); até 580 s para o ônibus ir a um prédio distante e voltar, 560 s para a área segura, e até 3 viagens para reunir a família, que recebe a ordem de sair (sem motivo nenhum, ela desistia no caminho).
 - `clima voo`: 30 moradores ao lado do heliponto.
-- `energia`: consertos em até 4 partidas e sabotagem em até 3.
-- `escalada`: tentativas em que os moradores fugiram antes não contam; o resgate soma 6 partidas.
+- `ninhos`: o lugar é sorteado, então cada situação procura uma partida em que ela possa acontecer (árvores por perto, chão livre para o sensor).
+- `energia`: consertos em até 4 partidas e sabotagem em até 3; semáforos contam a partir de 2 s depois do apagão.
+- `escalada`: tentativas em que os moradores fugiram antes não contam; o resgate soma 6 partidas; a emboscada começa com a aranha já à espera; o jogo salvo é conferido em até 4 partidas.
+- `historias`: só moradores entram no caderno de favoritos; os avisos são contados por até 5 minutos, com quem está mais perto do perigo.
+- `conquistas`: a contagem é conferida com 15 criaturas abatidas ou mais.
+- `ui`: a tela de conquistas usa 24 criaturas e a do desafio, outro dia do calendário.
 - `play`: pessoas em telhados são contadas à parte.
-- Auditoria: ignora mordida antiga, pública e já curada.
+- Auditoria: ignora mordida antiga, pública e já curada; quem mora ou trabalha num prédio cheio ainda pode se apertar para entrar, até o dobro da lotação.
 
 ## Desempenho
 
@@ -170,7 +204,7 @@ Tempo de cada passo da simulação, em milissegundos, com 4 núcleos e sem placa
 
 | Novidade | Como ver |
 |---|---|
-| Inteligência | Toque numa pessoa. A ficha mostra o que ela percebe, lembra, quer e descartou. Solte uma invasão perto e veja o plano mudar |
+| Inteligência | Toque numa pessoa. A ficha mostra o que ela percebe, lembra, quer e descartou. Solte uma invasão perto e veja o plano mudar. Depois toque em alguém a algumas quadras: em uma ou duas horas do jogo, deve ter recebido uma mensagem e mudado o dia |
 | Transporte | **Defesa → Evacuação → Ponto de ônibus de emergência**. As linhas aparecem em **Cidade** |
 | Infecção escondida | **Ameaças → Iniciar invasão**, origem **Infecção entre moradores**. Instale um **Posto de triagem** e acompanhe os casos em **Cidade** |
 | Som | Botão do alto-falante ou tecla **M** |

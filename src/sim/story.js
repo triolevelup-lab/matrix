@@ -24,7 +24,7 @@ Object.assign(EXTRA_LIFE, {
 // peso de cada tipo de acontecimento na cronologia da cidade
 const WT = { aviso: 1, alerta: 2, evac: 2, gov: 2, perda: 3, marco: 3, invasao: 4, vitoria: 5, derrota: 5 };
 // fatos comuns: são os primeiros a sair do diário quando ele enche
-const PLAIN = new Set(['viu', 'bloqueio', 'desvio', 'abrigou', 'escapou', 'gritou', 'ligou', 'meta', 'examinado']);
+const PLAIN = new Set(['viu', 'bloqueio', 'desvio', 'abrigou', 'escapou', 'gritou', 'ligou', 'mensagem', 'desviou', 'meta', 'examinado']);
 const HELP = { ajudar: 'ia socorrer', familia: 'ia encontrar', avisar: 'ia avisar', cuidar: 'tentava convencer a buscar ajuda', adulto: 'procurava' };
 
 // ---------- tipos de história ----------
