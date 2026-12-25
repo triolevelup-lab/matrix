@@ -171,7 +171,7 @@ node tests/clima.mjs voo # um grupo de um arquivo
 | `clima.mjs`, `energia.mjs`, `ninhos.mjs`, `escalada.mjs` | cada sistema e seus efeitos nos outros |
 | `historias.mjs`, `conquistas.mjs`, `desafio.mjs`, `tutorial.mjs` | histórias só com fatos, conquistas por mérito, desafio igual para todos, 12 etapas |
 | `integracao.mjs` | tudo ao mesmo tempo, com auditoria; jogo salvo no meio da crise; P.M.G. sem apagar mentes |
-| `play.mjs`, `phone.mjs`, `ui.mjs`, `som.mjs` | o jogo no navegador, em tela grande e de celular |
+| `play.mjs`, `phone.mjs`, `ui.mjs`, `som.mjs` | o jogo no navegador, em tela grande e de celular; nenhum botão pode ser recriado enquanto alguém clica |
 
 `tests/robo.mjs` é um jogador automático que só usa ordens que uma pessoa poderia dar.
 
@@ -196,7 +196,7 @@ O jogo mudou e alguns testes antigos deixaram de medir o que interessava. Os aju
 - `escalada`: tentativas em que os moradores fugiram antes não contam; o resgate soma 6 partidas; a emboscada começa com a aranha já à espera; o jogo salvo é conferido em até 4 partidas.
 - `historias`: só moradores entram no caderno de favoritos; os avisos são contados por até 5 minutos, com quem está mais perto do perigo.
 - `conquistas`: a contagem é conferida com 15 criaturas abatidas ou mais.
-- `ui`: a tela de conquistas usa 24 criaturas e a do desafio, outro dia do calendário.
+- `ui`: a tela de conquistas usa 24 criaturas e a do desafio, outro dia do calendário. Nas histórias, o teste da trajetória escolhe alguém que saiu do lugar; quem ficou parado é conferido à parte.
 - `play`: pessoas em telhados são contadas à parte.
 - Auditoria: ignora mordida antiga, pública e já curada; quem mora ou trabalha num prédio cheio ainda pode se apertar para entrar, até o dobro da lotação.
 
@@ -204,7 +204,15 @@ O jogo mudou e alguns testes antigos deixaram de medir o que interessava. Os aju
 
 Tempo de cada passo da simulação, em milissegundos, com 4 núcleos e sem placa de vídeo. O passo precisa caber em 100 ms na velocidade 1x.
 
-@@PERF@@
+| Cidade | Moradores | Criaturas | 0.1.0: média e 95% | 0.2.0: média e 95% | Velocidade máxima na 0.2.0 |
+|---|---|---|---|---|---|
+| Paraty | 600 | 80 | 1,3 e 3,0 | 2,6 e 5,3 | cerca de 39x |
+| Veneza | 2.600 | 200 | 4,4 e 9,1 | 4,9 e 11,9 | cerca de 20x |
+| Rio de Janeiro | 6.500 | 400 | 7,7 e 14,2 | 8,9 e 18,8 | cerca de 11x |
+| São Paulo | 12.000 | 600 | 12,4 e 20,4 | 14,7 e 28,9 | cerca de 7x |
+| Nova York | 18.000 | 900 | 23,3 e 44,0 | 20,2 e 41,4 | cerca de 5x |
+
+Médias de três medições de cada versão, feitas uma depois da outra na mesma máquina (`node tests/perf.mjs`), sem contar o desenho. "95%" quer dizer que 95 em cada 100 passos levam até esse tempo. O jogo oferece até 8x: nesta máquina, São Paulo e Nova York cheias não alcançam o 8x, e a partida só corre um pouco mais devagar do que o pedido.
 
 ## Como experimentar cada novidade
 

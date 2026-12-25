@@ -69,7 +69,7 @@ export class Story {
   // ---------- registro, a cada segundo ----------
   tickStory() {
     const A = this.A, t = this.t, tt = Math.min(65535, Math.round(t)), hot = this.hostiles() > 0; for (let i = 0; i < A.hi; i++) if (A.alive[i] && A.fac[i] < 2) {
-      const o = i * NT, n = A.trN[i], x = Math.round(A.x[i]), y = Math.round(A.y[i]); if (!n) this.pin(i, x, y, tt); else { const k = o + n - 1, dx = x - A.trX[k], dy = y - A.trY[k], d = dx * dx + dy * dy; if (d > 400) this.pin(i, x, y, tt); else if (d > 36 && n > 1) { const ux = A.trX[k] - A.trX[k - 1], uy = A.trY[k] - A.trY[k - 1]; if (dx * ux + dy * uy < .82 * Math.sqrt(d * (ux * ux + uy * uy))) this.pin(i, x, y, tt); } } // ponto novo a cada 20 m ou em cada curva
+      const o = i * NT, n = A.trN[i], x = Math.round(A.x[i]), y = Math.round(A.y[i]); if (!n) this.pin(i, x, y, tt); else { const k = o + n - 1, dx = x - A.trX[k], dy = y - A.trY[k], d = dx * dx + dy * dy; if (d > 400 || d > 36 && n < 2) this.pin(i, x, y, tt); else if (d > 36) { const ux = A.trX[k] - A.trX[k - 1], uy = A.trY[k] - A.trY[k - 1]; if (dx * ux + dy * uy < .82 * Math.sqrt(d * (ux * ux + uy * uy))) this.pin(i, x, y, tt); } } // ponto novo a cada 20 m, em cada curva e logo na primeira saída, para que uma ida curta também apareça
       const L = A.lead[i]; if (hot && L >= 0 && A.fac[i] === 0) this.together(i, L);
     }
     if (this.zones.length) this.zoneWatch(); this.milestones(hot);
