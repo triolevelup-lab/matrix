@@ -6,7 +6,7 @@ import { kv, seats, plu, zoneName } from './city.js';
 const POST = CATALOG.find(e => e.kind === 'triagem');
 const WHO = { todos: 'Todas as pessoas', sinais: 'Quem mostra sintomas', amostra: 'Uma em cada três', ninguem: 'Ninguém' }, ISO = { suspeitos: 'Suspeitos e confirmados', confirmados: 'Só casos confirmados', ninguem: 'Ninguém' }, ENT = { liberados: 'Só quem for liberado', suspeitos: 'Também os suspeitos', todos: 'Todas as pessoas' };
 const EX = [['entrevista', 'Entrevista', '3 s. Depende de a pessoa contar a verdade.'], ['temperatura', 'Temperatura', '1,5 s. Só acusa quem já tem febre.'], ['corpo', 'Inspeção corporal', '5 s. Procura mordidas e ferimentos.'], ['sangue', 'Exame de sangue', '9 s e 3 de verba por pessoa. Falha se a infecção for muito recente.']];
-const send = async (g, m) => { const r = await g.cmd(m); if (r?.err) toast(r.err, 'warn'); return r; };
+const send = async (g, m) => { const r = await g.cmd(m); return r; };
 const where = (g, P) => { const s = g.st, z = P.k === 'zona' ? s.zones.findIndex(z => z.id === P.ref) : -1, L = P.k === 'ponto' ? s.evac.find(l => l.id === P.ref) : null; return z >= 0 ? 'Entrada: ' + zoneName(g, s.zones[z], z) : L ? 'Embarque: ' + CATALOG[L.e].name : 'Posto avulso'; };
 const pstate = P => !P.on ? ['Fechado: ninguém é examinado', ''] : !P.staff ? ['Sem profissionais: todos entram sem exame', 'bad'] : P.dry ? ['Sem verba para o exame de sangue', 'bad'] : P.who === 'ninguem' ? ['Aberto, sem exame obrigatório', ''] : ['Funcionando', 'ok'];
 

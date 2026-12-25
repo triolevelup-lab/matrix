@@ -9,7 +9,7 @@ const IC = {
 };
 export const wxIcon = (w, hour) => { const day = hour === undefined || (hour > w.rise && hour < w.set); return w.k === 'limpo' ? IC[day ? 'sol' : 'lua'] : w.ice && w.rain > .02 ? IC.neve : IC[w.k] || IC.nublado; };
 const DIR = ['oeste', 'noroeste', 'norte', 'nordeste', 'leste', 'sudeste', 'sul', 'sudoeste'], pc = v => Math.round(v * 100) + '%', deg = v => `${Math.round(v) || 0} °C`.replace('-', '−'), far = v => v >= 1500 ? `${Math.round(v / 1000)} km` : `${Math.round(v / 10) * 10} m`;
-const send = async (g, c, ok) => { const r = await g.cmd({ c: 'clima', ...c }); if (r?.err) toast(r.err, 'warn'); else if (ok) toast(ok, 'ok'); return r; };
+const send = async (g, c, ok) => { const r = await g.cmd({ c: 'clima', ...c }); if (!r?.err && ok) toast(ok, 'ok'); return r; };
 
 // consequências com os números que a simulação está usando agora; só entra o que saiu do normal
 function effects(w) {

@@ -55,6 +55,7 @@ export function dialog(title, body, actions = [['Fechar', null, 'main']], cls = 
 }
 export const S = (d, x = '') => `<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}${x}</svg>`;
 export const ICON = {
+  bolt: S('<path d="M11 2L4.500 11.500H9.500L8.500 18L15.500 8.500H10.500Z"/>'),
   menu: S('<path d="M3 5h14M3 10h14M3 15h14"/>'), pause: S('<path d="M7 4v12M13 4v12"/>'), play: S('<path d="M6 4l10 6-10 6z"/>'), layers: S('<path d="M10 3l7 4-7 4-7-4zM3 11l7 4 7-4"/>'), camera: S('<path d="M3 6h9v8H3zM12 9l5-3v8l-5-3"/>'),
   sound: S('<path d="M3 8v4h3l4 3.500V4.500L6 8zM13 7.500a3.500 3.500 0 0 1 0 5M15.300 5.200a7 7 0 0 1 0 9.600"/>'), mute: S('<path d="M3 8v4h3l4 3.500V4.500L6 8zM13 8l4.500 4.500M17.500 8L13 12.500"/>'),
   plus: S('<path d="M10 4v12M4 10h12"/>'), minus: S('<path d="M4 10h12"/>'), left: S('<path d="M5 8a6 6 0 1 1-1 5M5 3v5h5"/>'), right: S('<path d="M15 8a6 6 0 1 0 1 5M15 3v5h-5"/>'), tilt: S('<path d="M3 15h14M5 12l10-6"/>'), eye: S('<path d="M2 10s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5z"/><circle cx="10" cy="10" r="2"/>'),

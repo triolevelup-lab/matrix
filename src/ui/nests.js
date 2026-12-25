@@ -3,7 +3,7 @@ import { h, num, pct, dur, meter, toast } from './dom.js';
 import { SPECIES } from '../sim/species.js';
 import { NEST_K, NEST_WHY, NEST_HOW } from '../sim/nestdata.js';
 const DMG = { fogo: 'fogo', explosivo: 'explosivos', sonico: 'som', gas: 'gás', agua: 'água', gelo: 'gelo', eletrico: 'eletricidade e pulso eletromagnético', bio: 'armas biológicas', acido: 'ácido', bala: 'balas' };
-const kv = l => h('dl.kv.lab', {}, l.filter(x => x[1] !== '' && x[1] !== undefined && x[1] !== null).map(([a, b]) => [h('dt', {}, a), h('dd', {}, b)])), send = async (g, m, ok) => { const r = await g.cmd({ c: 'foco', ...m }); if (r?.err) toast(r.err, 'warn'); else if (ok) toast(ok(r), 'ok'); return r; };
+const kv = l => h('dl.kv.lab', {}, l.filter(x => x[1] !== '' && x[1] !== undefined && x[1] !== null).map(([a, b]) => [h('dt', {}, a), h('dd', {}, b)])), send = async (g, m, ok) => { const r = await g.cmd({ c: 'foco', ...m }); if (!r?.err && ok) toast(ok(r), 'ok'); return r; };
 const troops = (g, N) => send(g, { k: 'tropas', id: N.nid ?? N.id, n: 3 }, r => `${r.n} ${r.n === 1 ? 'grupo enviado' : 'grupos enviados'} para ${N.known === 2 ? 'o ninho' : 'a área suspeita'}`);
 export const pace = N => N.hurt ? ['Sob ataque', 'ok'] : N.q > .75 ? ['Crescendo rápido', 'bad'] : N.q > .3 ? ['Crescendo', 'bad'] : N.q > .02 ? ['Quase parado', ''] : ['Encolhendo', 'ok'];
 const why = N => h('ul.why', {}, N.why.map(([c, v]) => h('li', { 'data-tone': v > 0 ? 'bad' : 'ok' }, (v > 0 ? '+ ' : '− ') + (NEST_WHY[c] || c))));
