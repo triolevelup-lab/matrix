@@ -54,6 +54,7 @@ Alguns comportamentos que os testes verificam:
 - avisa na hora quem está junto e ainda não viu a criatura, por exemplo a pessoa que vai à frente, de costas para ela;
 - termina o que começou: ao repensar no meio do plano e chegar à mesma escolha, continua do passo em que estava;
 - se topou com criaturas a caminho de um lugar, procura abrigo antes de tentar de novo o mesmo caminho;
+- criança sozinha na rua que sabe de um perigo sério procura um prédio em vez de seguir a rotina;
 - de dentro de casa, olha pela janela se ainda há perigo na rua;
 - para descer de um telhado, vai até a porta da escada;
 - ao volante, desvia dos perigos de que ficou sabendo, dá meia-volta quando vê criaturas na rua e guarda na memória onde a rua está fechada para carros. Só acelera por cima de uma criatura quando não sobra saída;
@@ -162,7 +163,7 @@ node tests/clima.mjs voo # um grupo de um arquivo
 | Arquivo | O que confere |
 |---|---|
 | `core.mjs` | câmera sem efeito, vida fora da tela, colisão, fogo, evacuação, jogo salvo, partidas antigas |
-| `intel.mjs` | rotina, memória, família, objetivos, diferenças entre pessoas, limites da percepção, aviso a quem está junto, planos levados até o fim, planos possíveis no dia a dia e na crise, reação diante da criatura, recados e cautela, decisões ao volante |
+| `intel.mjs` | rotina, memória, família, objetivos, diferenças entre pessoas, limites da percepção, aviso a quem está junto, planos levados até o fim, não insistir no caminho perigoso, planos possíveis no dia a dia e na crise, reação diante da criatura, recados e cautela, decisões ao volante |
 | `criaturas.mjs` | nenhuma espécie fica parada para sempre quando não há presa; tocaia no alto; ataque por baixo do chão |
 | `species.mjs`, `equipment.mjs` | as 17 espécies hostis e os 539 equipamentos, um a um |
 | `taticas.mjs`, `policia.mjs` | decisões das tropas; chamados à polícia, busca por criaturas que já saíram do lugar, resposta a pé |

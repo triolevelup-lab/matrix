@@ -1,5 +1,5 @@
 // Inteligência dos moradores e das criaturas, em situações montadas de propósito numa cidade real. Nada é encenado: só coloco as pessoas e o perigo no lugar e deixo a simulação decidir.
-// uso: node tests/intel.mjs [rotina rota memoria familia objetivo diferencas estimulos constancia alerta grupo limites sensato crise juizo noticia volante]
+// uso: node tests/intel.mjs [rotina rota memoria familia objetivo diferencas estimulos constancia insiste alerta grupo limites sensato crise juizo noticia volante]
 import { loadCity, ok, end, run, CLEAR } from './util.mjs'; import { Sim } from '../src/sim/sim.js'; import { SP, SPECIES } from '../src/sim/species.js'; import { ST, MEM, SRC, REL, NMEM } from '../src/sim/agents.js'; import { GOALS, LONGS } from '../src/sim/mind.js'; import { ACTIONS } from '../src/sim/actions.js';
 const city = loadCity('paraty'), mk = (seed = 5, pop = 250, o = {}) => new Sim(city, { seed, pop, noGuard: true, clima: CLEAR, hour: 10, ...o }), D = (A, i, x, y) => Math.hypot(A.x[i] - x, A.y[i] - y);
 // trecho reto de rua, com visão livre, longe das bordas
@@ -67,7 +67,15 @@ const T = {
     const E = mk(5, 500), t0 = E.stateHash(); const F = mk(5, 500); for (const [q, look] of [[E, 1], [F, 0]]) { q.invade({ sp: 'corredor', n: 25, from: 'centro' }); run(q, 30, k => { if (look && k % 10 === 0) for (let i = k % 9; i < q.A.hi; i += 23) if (q.A.alive[i]) { const o = q.inspect({ k: 'a', id: i }); if (o.X && o.grp === 'civil' && !o.X.goal) throw new Error('sem objetivo'); } }); } ok(E.stateHash() === F.stateHash(), 'inspecionar pessoas e criaturas não muda o que elas fazem');
   },
   // o que decidiu, termina; e o perigo que saiu de vista continua perigoso até prova em contrário
+  // quem fugiu a caminho de um lugar não volta logo a tentar o mesmo caminho, com o perigo ainda na lembrança
+  insiste() {
+    let fled = 0, again = 0; for (const seed of [5, 6, 8, 10]) { const S = new Sim(city, { seed, pop: 1100, hour: 10, clima: CLEAR, threats: [{ sp: 'corredor', n: 40, at: 4, from: 'centro' }] }), A = S.A, L = new Map(), set = S.setPlan; S.setPlan = function (i, P, C) { const P0 = A.pl[i]; if (A.fac[i] === 0) { const u = A.uid[i], l = L.get(u) || []; if (P0 && P.g === 'fugir' && P0.g !== 'fugir' && P0.g !== 'defender' && (P.c.c === 'viu' || P.c.c === 'rota') && P0.d0 > 30 && D(A, i, P0.x, P0.y) > 30) { fled++; l.push({ t: S.t, x: P0.x, y: P0.y }); L.set(u, l); } else for (const q of l) if (!q.k && S.t - q.t < 60 && Math.hypot(P.x - q.x, P.y - q.y) < 45 && S.recall(i, MEM.THREAT, .15) >= 0) { q.k = 1; again++; } } return set.call(this, i, P, C); }; run(S, seed === 5 ? 150 : 110); }
+    ok(fled > 9 && again <= fled * .2, `${fled} pessoas toparam com criaturas a caminho de algum lugar e fugiram; em até 60 s, ${again} voltaram a tentar o mesmo lugar`);
+  },
   constancia() {
+    // criança sozinha na rua que sabe de um perigo sério, já fora de vista: decide se abrigar em vez de seguir a rotina
+    let kn = 0, kq = 0, ki = 0; for (let k = 0; k < 10; k++) { const S = mk(100 + k), A = S.A, s = street(S, 45, k * 2); if (!s) continue; const i = person(S, s.x, s.y, { 2: .9, 1: .6, 0: .4 }, { age: 11, prof: 7 }); if (A.inb[i] >= 0) S.leave(i); A.x[i] = s.x; A.y[i] = s.y; S.remember(i, MEM.THREAT, s.x + (s.X - s.x) * 1.6, s.y + (s.Y - s.y) * 1.6, 1, { n: 5 }); S.alert(i, { c: 'avisaram', x: s.X, y: s.Y, k: MEM.THREAT }, 2); let t = 9, inn = 0; for (let q = 0; q < 250; q++) { S.step(); S.events.length = 0; if (t > 8 && A.pl[i]?.g === 'abrigo') t = q / 10; if (A.inb[i] >= 0) inn = 1; } kn++; if (t < 3) kq++; ki += inn; }
+    ok(kn > 7 && kq >= kn * .9 && ki >= kn * .9, `criança que sabe do perigo procura abrigo: ${kq} de ${kn} decidiram em até 3 s e ${ki} entraram num prédio em até 25 s`);
     // a ligação para a polícia chega ao fim mesmo com vizinhos avisando sem parar
     let n = 0, okc = 0, worst = 0; for (let k = 0; k < 8; k++) {
       const S = mk(60 + k, 200, { noGuard: false }), A = S.A, w = S.w; if (!S.policeUp()) continue; let i = -1, z = null; for (let j = 0; j < A.hi && i < 0; j++) { const b = A.inb[j]; if (!A.alive[j] || A.fac[j] || b < 0 || A.age[j] < 20 || A.age[j] > 60 || !w.door(b)) continue; for (const a of [0, 1.6, 3.1, 4.7]) { const p = S.freeSpot(w.bdx[b] + Math.cos(a) * 24, w.bdy[b] + Math.sin(a) * 24, 0, 5); if (p && S.nav.los(w.bdx[b], w.bdy[b], p.x, p.y)) { z = p; i = j; break; } } } if (i < 0) continue;
