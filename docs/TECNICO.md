@@ -36,7 +36,7 @@ Ninguém deixa de existir por estar fora da tela. A mesma semente com as mesmas 
 ## Como um morador decide
 
 1. **Percebe** só o que alcança: visão limitada por paredes, distância, escuridão, neblina e direção; audição com distância e tipo de barulho.
-2. **Lembra.** Até 16 lembranças, cada uma com lugar, hora, certeza e origem (viu, ouviu, contaram, aviso oficial, telefone, deduziu). A certeza cai com o tempo e quando o lugar é visto de novo sem nada lá.
+2. **Lembra.** Até 16 lembranças, cada uma com lugar, hora, certeza e origem (viu, ouviu, contaram, aviso oficial, telefone, deduziu). A certeza cai com o tempo e quando o lugar é visto de novo sem nada lá. Uma criatura que só saiu de vista continua preocupando por um ou dois minutos; se o corpo dela está no chão, a preocupação passa logo. O que a pessoa viu pesa mais do que o que contaram a ela.
 3. **Sente.** Medo, estresse, dor, fome, sede, sono, cansaço e solidão mudam o peso das escolhas, junto com 12 traços de personalidade.
 4. **Quer.** 22 objetivos disputam por utilidade: fugir, achar a família, avisar, ajudar, conseguir água, sair da cidade, reunir um grupo e outros.
 5. **Planeja.** Um planejador por pré-condições e efeitos (GOAP) encadeia 72 opções concretas ("este prédio", "aquela pessoa", "tal saída") e compara chance, risco, tempo e benefício.
@@ -51,6 +51,11 @@ Alguns comportamentos que os testes verificam:
 - foge pela ponta da quadra que o afasta da criatura, e em linha reta quando há campo aberto;
 - não telefona na rua com uma criatura por perto e não repete à polícia o que já contou;
 - entra no prédio junto com quem lidera e corre quando essa pessoa corre;
+- avisa na hora quem está junto e ainda não viu a criatura, por exemplo a pessoa que vai à frente, de costas para ela;
+- termina o que começou: ao repensar no meio do plano e chegar à mesma escolha, continua do passo em que estava;
+- se topou com criaturas a caminho de um lugar, procura abrigo antes de tentar de novo o mesmo caminho;
+- de dentro de casa, olha pela janela se ainda há perigo na rua;
+- para descer de um telhado, vai até a porta da escada;
 - ao volante, desvia dos perigos de que ficou sabendo, dá meia-volta quando vê criaturas na rua e guarda na memória onde a rua está fechada para carros. Só acelera por cima de uma criatura quando não sobra saída;
 - quando a cidade é evacuada só por ordem, dirige com calma e respeita o sinal; com medo ou com criaturas por perto, acelera e freia tarde;
 - já a salvo, quem viu a criatura liga para a polícia; quem viu do carro liga pelo viva-voz depois de se afastar;
@@ -83,9 +88,9 @@ Criaturas usam outro sistema: 297 ações combináveis (as dos moradores incluí
 | Conquistas e recordes | 36 conquistas medidas pela simulação; recordes por cidade e modo |
 | Desafio do dia | 13 temas. A data gera cidade, ameaças, verba, clima, regras e objetivos, iguais para todos |
 | Tutorial | 12 etapas numa cidade pequena; cada uma só avança quando a ação acontece no jogo |
-| Tática das tropas | Grupos medem distância e cadência, recuam por lances, dividem alvos e pedem apoio. Morteiros sobre rodas abrem distância até poderem atirar. "Manter posição" é obedecida |
+| Tática das tropas | Grupos medem distância e cadência, recuam por lances, dividem alvos e pedem apoio. Na ordem Perseguir, quem lidera reavalia o destino a cada 4 s e o grupo vai pela mesma rua. Morteiros sobre rodas abrem distância até poderem atirar. "Manter posição" é obedecida |
 | Notícia e cautela | Quem está a salvo manda mensagem a quem conhece; cada repasse perde certeza. Quem sabe de perigo muda o dia: fica em casa, troca o caminho, desiste do passeio, dá meia-volta no carro |
-| Polícia por chamado | Moradores telefonam do que viram. A ronda ou viatura mais próxima atende e volta à base |
+| Polícia por chamado | Moradores telefonam do que viram. A ronda ou viatura mais próxima atende. Se as criaturas já saíram dali, a equipe pergunta a quem está por perto e segue a indicação; se as vê ao longe, vai atrás. Quando a volta de carro é absurda, faz a pé o que falta |
 
 ## Integração entre os sistemas
 
@@ -157,10 +162,10 @@ node tests/clima.mjs voo # um grupo de um arquivo
 | Arquivo | O que confere |
 |---|---|
 | `core.mjs` | câmera sem efeito, vida fora da tela, colisão, fogo, evacuação, jogo salvo, partidas antigas |
-| `intel.mjs` | rotina, memória, família, objetivos, diferenças entre pessoas, limites da percepção, planos possíveis no dia a dia e na crise, reação diante da criatura, recados e cautela, decisões ao volante |
+| `intel.mjs` | rotina, memória, família, objetivos, diferenças entre pessoas, limites da percepção, aviso a quem está junto, planos levados até o fim, planos possíveis no dia a dia e na crise, reação diante da criatura, recados e cautela, decisões ao volante |
 | `criaturas.mjs` | nenhuma espécie fica parada para sempre quando não há presa; tocaia no alto; ataque por baixo do chão |
 | `species.mjs`, `equipment.mjs` | as 17 espécies hostis e os 539 equipamentos, um a um |
-| `taticas.mjs`, `policia.mjs` | decisões das tropas e chamados |
+| `taticas.mjs`, `policia.mjs` | decisões das tropas; chamados à polícia, busca por criaturas que já saíram do lugar, resposta a pé |
 | `transport.mjs` | embarque, lotação, cerco, panes, bloqueios, famílias, tropas, linhas em 16 cidades |
 | `infection.mjs` | incubação, sintomas, contágio, triagem, isolamento, transformação a bordo |
 | `clima.mjs`, `energia.mjs`, `ninhos.mjs`, `escalada.mjs` | cada sistema e seus efeitos nos outros |
@@ -179,7 +184,8 @@ O jogo mudou e alguns testes antigos deixaram de medir o que interessava. Os aju
 - `species`: até três partidas por espécie, porque o resultado depende de sorteio.
 - `equipment`: um item sem efeito numa cena é testado em até outras duas (nas últimas execuções, nenhum precisou); 14 s a mais para itens que chegam de caminhão ou transportam pessoas; itens de remover destroços usam o prédio desabado quando não há destroço solto.
 - `intel`: na rotina, não conta quem estava de costas para a criatura; na memória, o caminho decidido antes é refeito; a formação de grupos soma três partidas (mais de 5 grupos), porque uma só pode não ter ninguém para liderar; o juízo diante da criatura usa seis partidas em vez de três; na crise, bastam 8 grupos entrando juntos num prédio (antes 16), porque menos gente precisa fugir em grupo.
-- `integracao conhecimento`: quem soube de perigo a menos de 250 m precisa agir (60% ou mais) ou já estar protegido num prédio (80% somando os dois). Antes o teste exigia reação de quem soube de qualquer distância, e as mensagens de telefone passaram a levar notícias para bem mais longe.
+- `integracao conhecimento`: soma duas partidas. Quem soube de perigo a menos de 250 m precisa agir (60% ou mais), já estar protegido num prédio ou ter saído por fome ou sede extrema (88% somando os três). Quem espera a tempestade em casa não conta como "fora da rotina". Antes o teste exigia reação de quem soube de qualquer distância, e as mensagens de telefone passaram a levar notícias para bem mais longe.
+- `policia`: o chamado é acompanhado até a última criatura cair, por no máximo 330 s, e exige 80% delas abatidas (antes parava quando a ronda voltava à base e exigia 60%). Ninguém pode ligar mais de 5 vezes.
 - `criaturas tocaia`: soma três partidas em vez de uma.
 - `criaturas escava`: o critério foi definido depois de medir a versão antiga e a nova; o ataque ao piso é medido em partidas noturnas.
 - `infection`: o embarque usa passageiros com incubação longa e espera até 330 s pelo ônibus; a triagem usa um posto lotado.
