@@ -9,7 +9,7 @@ import { clamp, h01 } from './util.js';
 const RUN = 0, OK = 1, FAIL = 2, STAY = new Set(['wait', 'look', 'fx', 'phone', 'shout', 'report', 'roof', 'hop', 'jumpoff', 'hide']);
 const gap = (S, i, x, y) => Math.hypot(x - S.A.x[i], y - S.A.y[i]), still = (S, i) => { S.A.vx[i] = S.A.vy[i] = 0; };
 EXTRA_CAUSE.escala = c => c.how === 'viu' ? 'Viu uma criatura escalando um prédio' : c.how === 'oficial' ? 'O comunicado oficial avisou que há criaturas que escalam prédios' : 'Soube que há criaturas que escalam prédios';
-EXTRA_CAUSE.arranhao = () => 'Ouviu arranhões do lado de fora da parede'; EXTRA_CAUSE.altohit = () => 'Algo está quebrando uma janela do andar de cima'; EXTRA_CAUSE.alcapao = () => 'A porta do telhado está sendo arrombada'; EXTRA_CAUSE.notelhado = () => 'Chegou ao telhado'; EXTRA_CAUSE.heli = () => 'Viu um helicóptero de resgate se aproximar';
+EXTRA_CAUSE.abaixo = () => 'Ouviu criaturas nos andares de baixo'; EXTRA_CAUSE.escada = () => 'Viu criaturas na escada quando ia descer'; EXTRA_CAUSE.arranhao = () => 'Ouviu arranhões do lado de fora da parede'; EXTRA_CAUSE.altohit = () => 'Algo está quebrando uma janela do andar de cima'; EXTRA_CAUSE.alcapao = () => 'A porta do telhado está sendo arrombada'; EXTRA_CAUSE.notelhado = () => 'Chegou ao telhado'; EXTRA_CAUSE.heli = () => 'Viu um helicóptero de resgate se aproximar';
 EXTRA_LIFE.telhado = (a, at) => 'Subiu ao telhado para escapar' + at; EXTRA_LIFE.escalada = (a, at) => 'Viu uma criatura escalando um prédio' + at; EXTRA_LIFE.guincho = (a, at) => 'Saiu do telhado pelo guincho de um helicóptero' + at; EXTRA_LIFE.saltou = (a, at) => 'Saltou para o telhado vizinho' + at; EXTRA_LIFE.caiu = (a, at) => 'Caiu de um telhado' + at; EXTRA_LIFE.pulou = (a, at) => 'Pulou do telhado para a rua' + at;
 export class Roof {
   initRoof() { this.nRoof = 0; this.roofN = new Map(); this.roofCalls = new Map(); this.stair = new Map(); this.hail = new Map(); this.cnAt = 0; this.cnDone = 0; this.cnTip = 0; }
@@ -50,7 +50,7 @@ export class Roof {
   }
   // desce pela escada; quem está lá dentro a encontra no caminho
   roofDown(i) {
-    const S = this, A = S.A, b = A.cb[i] - 1, q = S.stair.get(i); still(S, i); if (q === undefined) { S.stair.set(i, S.t + 1.5 + S.w.bh[b] / 3); return true; } if (S.t < q) return true; S.stair.delete(i); A.cs[i] = A.cb[i] = 0; A.z[i] = 0; S.w.door(b); if (!S.enter(i, b)) S.onStreet(i, S.w.bdx[b] || A.x[i], S.w.bdy[b] || A.y[i]); A.ini[i] = 0; A.path[i] = null; return true;
+    const S = this, A = S.A, b = A.cb[i] - 1, q = S.stair.get(i); still(S, i); if (q === undefined) { S.stair.set(i, S.t + 1.5 + S.w.bh[b] / 3); return true; } if (S.t < q) return true; S.stair.delete(i); if (S.hostB.has(b) && S.w.bfire[b] < .3 && !A.pl[i]?.s.some(s => s.op === 'fight' || s.op === 'aid') && S.rng.next() < .92) { /* vê as criaturas da escada e volta */ S.w.door(b); S.remember(i, MEM.INVADED, S.w.bdx[b] || S.w.bx[b], S.w.bdy[b] || S.w.by[b], 1, { r: b }); A.fear[i] = clamp(A.fear[i] + .25, 0, 1); S.endPlan(i); S.alert(i, { c: 'escada', x: A.x[i], y: A.y[i] }, 3); S.stats.stairBack = (S.stats.stairBack || 0) + 1; return true; } A.cs[i] = A.cb[i] = 0; A.z[i] = 0; S.w.door(b); if (!S.enter(i, b)) S.onStreet(i, S.w.bdx[b] || A.x[i], S.w.bdy[b] || A.y[i]); A.ini[i] = 0; A.path[i] = null; return true;
   }
   // passo do plano de quem está no telhado: esperar, olhar e telefonar dá para fazer ali; o resto exige descer. true = já usou a vez
   roofStep(i, s, dt) {
@@ -59,7 +59,7 @@ export class Roof {
     return S.roofDown(i);
   }
   // sem plano em andamento, a rotina também precisa do chão
-  roofCivil(i) { const A = this.A; if (A.pl[i] || A.rp[i] || A.ac[i] < 0) return false; return this.roofDown(i); }
+  roofCivil(i) { const A = this.A; if (A.pl[i] || A.rp[i] || A.ac[i] < 0) return false; if (this.hostB.has(A.cb[i] - 1) && this.memOf(i, MEM.INVADED, A.cb[i] - 1) >= 0) { still(this, i); this.alert(i, { c: 'abaixo', x: A.x[i], y: A.y[i] }, 2); return true; } return this.roofDown(i); }
   // criaturas dentro do prédio, sem mais ninguém nos andares: sobem a escada e forçam a porta do telhado
   forceHatch(b, H, P) {
     const S = this, A = S.A, r = S.rng, q = S.upHp.get(b) || [WIN, HATCH]; let bd = S.upB.get(b) || 0, n = 0; if (q[1] > 0) { for (const h of H) { if (n >= 3 || A.stun[h] > S.t || r.next() > .26) continue; n++; /* a escada é estreita: poucas alcançam a porta */ const d = ((SPECIES[A.sp[h]].bdmg || 1) * .6 + 1.5) * r.range(.6, 1.3); if (bd > 0) { bd -= d; if (bd > 0) S.upB.set(b, bd); else S.upB.delete(b); } else q[1] -= d; } S.upHp.set(b, q); if (n && (S.tick / 5 | 0) % 4 === 0) { S.noise(P.length ? A.x[P[0]] : S.w.bx[b], P.length ? A.y[P[0]] : S.w.by[b], 26, 0, 5); for (const p of P) if (A.fac[p] === 0 && !(A.flags[p] & 16)) { A.flags[p] |= 16; S.alert(p, { c: 'alcapao', x: A.x[p], y: A.y[p] }, 3); } } if (q[1] > 0) return; S.ev({ t: 'vidro', x: S.w.bx[b], y: S.w.by[b], z: S.w.bh[b] }); S.stats.hatch = (S.stats.hatch || 0) + 1; }

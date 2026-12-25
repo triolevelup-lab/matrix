@@ -114,11 +114,13 @@ export class World {
   }
   walkEdge(e, step, fn) { const P = this.pts; for (let i = this.eP[e] + 2; i < this.eP[e + 1]; i += 2) { const x0 = P[i - 2], y0 = P[i - 1], dx = P[i] - x0, dy = P[i + 1] - y0, d = Math.hypot(dx, dy) || 1e-3, m = Math.max(1, Math.ceil(d / step)); for (let s = 0; s <= m; s++) fn(x0 + dx * s / m, y0 + dy * s / m, dx / d, dy / d); } }
   rasterRoad(e) {
-    const w = Math.max(this.cs * .5, ROAD_W[this.eC[e]] / 2 + (this.eC[e] < 8 ? 1.5 : 0)), cs = this.cs, g = this.g, m = Math.ceil(w / cs), foot = this.eC[e] === 9;
+    const w = Math.max(this.cs * .5, ROAD_W[this.eC[e]] / 2 + (this.eC[e] < 8 ? 1.5 : 0)), cs = this.cs, g = this.g, m = Math.ceil(w / cs), foot = this.eC[e] === 9; let pc = -1;
     this.walkEdge(e, cs * .4, (x, y, ux, uy) => {
       if (x < 0 || y < 0 || x >= this.W || y >= this.H) return; const c = this.cell(x, y);
       // a via real vence: becos mais estreitos que a célula, passagens cobertas e viadutos ficam livres só na linha central
       if (g[c] & F.BUILD) { g[c] &= ~F.BUILD; this.gb[c] = -1; }
+      // a rua não pode se ligar só pela quina de dois prédios: abre a célula por onde a linha passa mais perto
+      if (pc >= 0 && pc !== c) { const X = c % this.gw, Y = c / this.gw | 0, U = pc % this.gw, V = pc / this.gw | 0; if (X !== U && Y !== V && Math.abs(X - U) === 1 && Math.abs(Y - V) === 1) { const a = V * this.gw + X, b = Y * this.gw + U; if (g[a] & F.BUILD && g[b] & F.BUILD) { const d = Math.hypot((X + .5) * cs - x, (V + .5) * cs - y) < Math.hypot((U + .5) * cs - x, (Y + .5) * cs - y) ? a : b; g[d] &= ~F.BUILD; this.gb[d] = -1; if (!foot) g[d] |= F.ROAD; } } } pc = c;
       for (let k = -m; k <= m; k++) { const o = k * w / m, px = x - uy * o, py = y + ux * o; if (px < 0 || py < 0 || px >= this.W || py >= this.H) continue; const d = this.cell(px, py); if (g[d] & F.WATER) g[d] |= F.BRIDGE; if (!foot && !(g[d] & F.BUILD)) g[d] |= F.ROAD; }
     });
   }
@@ -180,8 +182,13 @@ export class World {
   toRoad(x, y) { let c = this.cell(x, y); const n = this.own[c]; if (n < 0) return null; const o = [], cs = this.cs, gw = this.gw; for (let k = 0; k < 4000 && this.adir[c] < 8; k++) { c += this.dlt[this.adir[c]]; if (k % 2 || this.adir[c] === 8) o.push((c % gw + .5) * cs, ((c / gw | 0) + .5) * cs); } return { n, p: o }; }
   door(b) { // porta sob demanda: célula da borda com acesso REAL à rua, a mais próxima dela
     if (this.bdoorOk[b]) return this.bdoorOk[b] > 0; const cs = this.cs, gw = this.gw, r = this.brad[b] + cs * 2, x0 = clamp((this.bx[b] - r) / cs | 0, 1, gw - 2), x1 = clamp((this.bx[b] + r) / cs | 0, 1, gw - 2), y0 = clamp((this.by[b] - r) / cs | 0, 1, this.gh - 2), y1 = clamp((this.by[b] + r) / cs | 0, 1, this.gh - 2); let bs = 1e12, bc = -1;
-    for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) { const c = j * gw + i; if (this.gb[c] !== b) continue; for (let k = 0; k < 4; k++) { const v = c + this.dlt[k]; if (this.own[v] < 0 || !PASS[0][this.g[v]]) continue; const n = this.own[v], s = (this.nx[n] - (v % gw + .5) * cs) ** 2 + (this.ny[n] - ((v / gw | 0) + .5) * cs) ** 2; if (s < bs) { bs = s; bc = v; } } }
+    for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) { const c = j * gw + i; if (this.gb[c] !== b) continue; for (let k = 0; k < 4; k++) { const v = c + this.dlt[k]; if (this.own[v] < 0 || !PASS[0][this.g[v]] || (v % gw + .5) * cs >= this.W || ((v / gw | 0) + .5) * cs >= this.H) continue; const n = this.own[v], s = (this.nx[n] - (v % gw + .5) * cs) ** 2 + (this.ny[n] - ((v / gw | 0) + .5) * cs) ** 2; if (s < bs) { bs = s; bc = v; } } }
     if (bc < 0) { this.bdoorOk[b] = -1; return false; } this.bdx[b] = (bc % gw + .5) * cs; this.bdy[b] = ((bc / gw | 0) + .5) * cs; this.bnode[b] = this.own[bc]; this.bdoorOk[b] = 1; return true;
+  }
+  // por onde se sai de um prédio: a porta ou, se ela não existe ou foi tapada por uma obra, o chão livre mais próximo que dá na rua
+  wayOut(b) {
+    if (this.door(b) && this.pass(this.bdx[b], this.bdy[b], 0)) return { x: this.bdx[b], y: this.bdy[b] }; const cs = this.cs, gw = this.gw, X = this.bx[b] / cs | 0, Y = this.by[b] / cs | 0, n = Math.ceil((this.brad[b] + 60) / cs); let f = null, fd = 1e9, g = null, gd = 1e9;
+    for (let r = 0; r <= n && !(f && r > fd); r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i += Math.abs(j) === r ? 1 : Math.max(1, 2 * r)) { const x = (X + i + .5) * cs, y = (Y + j + .5) * cs; if (!this.pass(x, y, 0)) continue; const d = Math.hypot(i, j), c = (Y + j) * gw + X + i; if (this.own[c] >= 0) { if (d < fd) { fd = d; f = { x, y }; } } else if (d < gd) { gd = d; g = { x, y }; } } return f || g;
   }
   nearestNode(x, y, R = 120, main = true) {
     let best = -1, bd = R * R; for (let r = 40; r <= R + 40; r *= 2) { this.near(this.nhash, x, y, Math.min(r, R), n => { if (main && !this.okc[this.comp[n]]) return; const d = (this.nx[n] - x) ** 2 + (this.ny[n] - y) ** 2; if (d < bd) { bd = d; best = n; } }); if (best >= 0 && bd <= r * r) break; } return best;

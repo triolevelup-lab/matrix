@@ -5,7 +5,7 @@ import { ST, MEM, NMEM, REL } from './agents.js';
 import { SPECIES } from './species.js';
 import { clamp, h01 } from './util.js';
 // estados do mundo usados no planejamento
-export const B = { DENTRO: 1, SEGURO: 2, REFORCO: 4, SABEFAM: 8, COMFAM: 16, COMIDO: 32, BEBIDO: 64, DESCANSO: 128, TRATADO: 256, ENTENDE: 512, AVISOU: 1024, CARRO: 2048, FORA: 4096, AJUDOU: 8192, LONGE: 16384, ARMADO: 32768, GRUPO: 65536, VENCEU: 131072, EVITOU: 262144, FICOU: 524288, SEMFOGO: 1048576, RESOLVEU: 2097152, CUIDOU: 4194304, DENUNCIOU: 8388608, CLARO: 16777216 };
+export const B = { DENTRO: 1, SEGURO: 2, REFORCO: 4, SABEFAM: 8, COMFAM: 16, COMIDO: 32, BEBIDO: 64, DESCANSO: 128, TRATADO: 256, ENTENDE: 512, AVISOU: 1024, CARRO: 2048, FORA: 4096, AJUDOU: 8192, LONGE: 16384, ARMADO: 32768, GRUPO: 65536, VENCEU: 131072, EVITOU: 262144, FICOU: 524288, SEMFOGO: 1048576, RESOLVEU: 2097152, CUIDOU: 4194304, DENUNCIOU: 8388608, CLARO: 16777216, CHAMOU: 1 << 25 };
 export const PUBLIC = new Set([BC.SHOP, BC.SCHOOL, BC.CHURCH, BC.CIVIC, BC.TRANSP, BC.OFFICE, BC.FOOD, BC.FUN, BC.IND]), SOLID = new Set([BC.POLICE, BC.FIRE, BC.MED, BC.MIL]);
 const near2 = (a, b, c, d, r) => (a - c) * (a - c) + (b - d) * (b - d) < r * r, P = c => ({ x: c.x, y: c.y, b: c.b, uid: c.uid, j: c.j, v: c.v }), adiff = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 const one = c => c ? [c] : [];
@@ -42,6 +42,7 @@ export const OPR = [
   { id: 'ligarinfo', ph: 1, k: 'Telefonar para saber o que houve', eff: B.ENTENDE | B.SABEFAM, c: (S, C) => C.unk > .1 && C.netw ? one(C.kin.find(k => !k.with_)).map(k => ({ t: 6, r: .03, p: .5, q: .1 * C.l, uid: k.uid, j: k.j })) : [], s: (S, C, c) => [{ op: 'phone', T: P(c) }] },
   { id: 'gritar', k: 'Gritar um aviso', eff: B.AVISOU, c: (S, C) => C.crowd > 1 || C.inb >= 0 ? [{ t: 1.5, r: C.im * .22 + .02, p: 1, q: .012 * Math.min(10, C.crowd) + .06 * C.d }] : [], s: () => [{ op: 'shout' }] },
   { id: 'avisarfam', ph: 1, k: 'Telefonar para avisar a família', eff: B.AVISOU | B.SABEFAM, c: (S, C) => C.netw ? one(C.kin.find(k => !k.with_)).map(k => ({ t: 6, r: C.im * .35, p: .74, q: .34 * C.l, uid: k.uid, j: k.j })) : [], s: (S, C, c) => [{ op: 'phone', T: P(c) }] },
+  { id: 'policia', ph: 1, k: 'Ligar para a polícia', eff: B.CHAMOU | B.AVISOU, kid: 0, c: (S, C) => C.netw && S.toReport(C.i) >= 0 && S.policeUp() ? [{ t: 5, r: C.im * .35, p: .9, q: .16 * C.j + .16 * C.gv + .06 * C.n }] : [], s: () => [{ op: 'wait', lo: 3, hi: 5, k: 'Ligar para a polícia' }, { op: 'fx', sel: 'policia', k: 'Contar à polícia o que viu' }] },
   { id: 'avisarsoldados', k: 'Avisar os soldados', eff: B.AVISOU, clr: B.DENTRO, kid: 0, c: (S, C, n) => S.known(C, n, MEM.TROOP, .85, .08 * C.d + .05 * C.gv).slice(0, 1), s: (S, C, c) => [{ op: 'goT', T: P(c), run: 1, R: 9 }, { op: 'report' }] },
   // ---------- ajuda ----------
   { id: 'socorrer', k: 'Socorrer', eff: B.AJUDOU, kid: 0, c: (S, C, n) => { const j = C.hurt; if (j < 0) return []; const A = S.A; S.trip(C, n, A.x[j], A.y[j]); return [{ x: A.x[j], y: A.y[j], t: 6 + (C.inb >= 0 ? 0 : S.em / C.run), r: S.er + S.chase(C, 6 + S.em / C.run, A.x[j], A.y[j]) * .8, p: .9, q: .08 * C.j + (A.prof[C.i] === 5 ? .15 : 0), uid: A.uid[j], j }]; }, s: (S, C, c) => [{ op: 'aid', T: P(c) }] },

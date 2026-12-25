@@ -57,7 +57,16 @@ export class Nav {
     return out;
   }
   los(x0, y0, x1, y1, mask = F.BUILD) { const w = this.w, d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / w.cs), g = w.g; for (let i = 1; i < n; i++) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n; if (g[(y / w.cs | 0) * w.gw + (x / w.cs | 0)] & mask) return false; } return true; }
-  clearWalk(x0, y0, x1, y1, mv) { const w = this.w, d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / (w.cs * .7)), P = PASS[mv]; for (let i = 1; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n; if (x < 0 || y < 0 || x >= w.W || y >= w.H || !P[w.g[(y / w.cs | 0) * w.gw + (x / w.cs | 0)]]) return false; } return true; }
+  // dá para andar em linha reta? confere todas as células que o segmento cruza; entre duas quinas que se tocam ninguém passa
+  clearWalk(x0, y0, x1, y1, mv) {
+    const w = this.w, cs = w.cs, gw = w.gw, g = w.g, P = PASS[mv]; if (!(x0 >= 0 && y0 >= 0 && x1 >= 0 && y1 >= 0 && x0 < w.W && y0 < w.H && x1 < w.W && y1 < w.H)) return false;
+    let cx = x0 / cs | 0, cy = y0 / cs | 0; const ex = x1 / cs | 0, ey = y1 / cs | 0, dx = x1 - x0, dy = y1 - y0, sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1, ax = Math.abs(dx), ay = Math.abs(dy), ux = ax ? cs / ax : 1e9, uy = ay ? cs / ay : 1e9;
+    let tx = ax ? (dx > 0 ? (cx + 1) * cs - x0 : x0 - cx * cs) / ax : 1e9, ty = ay ? (dy > 0 ? (cy + 1) * cs - y0 : y0 - cy * cs) / ay : 1e9;
+    for (let n = Math.abs(ex - cx) + Math.abs(ey - cy); n > 0;) {
+      if (cx !== ex && cy !== ey && Math.abs(tx - ty) < 1e-7) { if (!P[g[cy * gw + cx + sx]] && !P[g[(cy + sy) * gw + cx]]) return false; cx += sx; cy += sy; tx += ux; ty += uy; n -= 2; } else if (cy === ey || cx !== ex && tx < ty) { cx += sx; tx += ux; n--; } else { cy += sy; ty += uy; n--; }
+      if (!P[g[cy * gw + cx]]) return false;
+    } return true;
+  }
   // A* em janela da grade: contorna carros, destroços e prédios
   local(x0, y0, x1, y1, mv, limit = 1400) {
     const w = this.w, cs = w.cs, gw = w.gw, gh = w.gh, P = PASS[mv], { lg, lf, ls, heap } = this, id = ++this.lid; this.stats.local++;
