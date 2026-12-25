@@ -33,7 +33,7 @@ export class Climb {
     this.faceC.set(b, L); return L;
   }
   // face mais próxima de um ponto. wall: compara com a parede (quem já está nela) em vez do chão
-  faceNear(b, x, y, wall = 0) { const w = this.w; let r = null, bd = 1e12; for (const f of this.faces(b)) { const d = wall ? (f.ax - x) ** 2 + (f.ay - y) ** 2 : (f.x - x) ** 2 + (f.y - y) ** 2; if (d < bd && w.pass(f.x, f.y, 7)) { bd = d; r = f; } } return r; }
+  faceNear(b, x, y, wall = 0, out = 0) { const w = this.w; let r = null, bd = 1e12; /* out: quanto pesa cair num pátio sem saída para a rua */ for (const f of this.faces(b)) { const d = wall ? (f.ax - x) ** 2 + (f.ay - y) ** 2 : (f.x - x) ** 2 + (f.y - y) ** 2 + (out && w.own[w.cell(f.x, f.y)] < 0 ? out : 0); if (d < bd && w.pass(f.x, f.y, 7)) { bd = d; r = f; } } return r; }
   // ---------- telhados ----------
   roofSpot(b, x, y) { // ponto do telhado de b mais próximo de (x, y); null quando o prédio não tem área própria no mapa
     const w = this.w, cs = w.cs, gw = w.gw, gh = w.gh, gb = w.gb; if (x > 0 && y > 0 && x < w.W && y < w.H && gb[w.cell(x, y)] === b) return { x, y };
@@ -89,7 +89,7 @@ export class Climb {
   // salto: arco real entre dois pontos. k: telhado, fachada, rua, presa ou queda
   leap(i, x1, y1, z1, k, o = {}) { const A = this.A, d = gap(this, i, x1, y1), T = k === 'queda' ? Math.max(.25, Math.sqrt(2 * Math.max(.1, A.z[i]) / 9.8)) : clamp(d / 9 + .28 + Math.max(0, A.z[i] - z1) * .035, .3, 1.7); this.fly.set(i, { x0: A.x[i], y0: A.y[i], z0: A.z[i], x1, y1, z1, t0: this.t, T, k, d, ...o }); A.cs[i] = k === 'queda' ? CS.QUEDA : CS.AR; A.flags[i] &= ~64; A.path[i] = null; if (k !== 'queda' && d > .1) A.hd[i] = Math.atan2(y1 - A.y[i], x1 - A.x[i]); }
   fall(i, why) { // solta-se da parede ou do telhado
-    const A = this.A, b = A.cb[i] - 1; if (b < 0 || A.cs[i] === CS.QUEDA) return; const f = this.faceNear(b, A.x[i], A.y[i]) || this.freeSpot(A.x[i], A.y[i], 0, 60) || { x: A.x[i], y: A.y[i] }; this.leap(i, f.x, f.y, 0, 'queda', { why }); this.cl.delete(i); this.stats.falls = (this.stats.falls || 0) + 1;
+    const A = this.A, b = A.cb[i] - 1; if (b < 0 || A.cs[i] === CS.QUEDA) return; const f = this.faceNear(b, A.x[i], A.y[i], 0, SPECIES[A.sp[i]].climb ? 0 : 60) || this.freeSpot(A.x[i], A.y[i], 0, 60) || { x: A.x[i], y: A.y[i] }; this.leap(i, f.x, f.y, 0, 'queda', { why }); this.cl.delete(i); this.stats.falls = (this.stats.falls || 0) + 1;
   }
   hitGround(i, h) { // efeito da queda, conforme a altura e o que o corpo aguenta
     const A = this.A, s = SPECIES[A.sp[i]], safe = s.climb ? s.climb.drop : 2.2, q = h - safe; if (q <= 0) return; this.ev({ t: 'caiu', x: A.x[i], y: A.y[i], s: A.sp[i], h }); A.stun[i] = Math.max(A.stun[i], this.t + Math.min(3, .5 + q * .12)); this.hurt(i, s.climb ? A.mhp[i] * Math.min(1.2, q * .055) / (1 - s.armor * .5) : q * 11, 'queda');
@@ -137,7 +137,7 @@ export class Climb {
   down(i, dt) {
     const S = this, A = S.A, w = S.w, s = SPECIES[A.sp[i]], C = s.climb, u = A.cb[i] - 1; if (!A.cs[i] || u < 0) return OK; if (!C) return S.byStairs(i, u, dt);
     if (A.cs[i] === CS.FACHADA) { if (S.slip(i, u, s, dt)) return RUN; A.z[i] -= S.climbV(i, u, s) * 1.5 * dt; A.vx[i] = A.vy[i] = 0; if (A.z[i] > .15) return RUN; const f = S.faceNear(u, A.x[i], A.y[i], 1); S.onStreet(i, f ? f.x : A.x[i], f ? f.y : A.y[i]); return OK; }
-    let T = S.cl.get(i); if (!T || !T.down || T.u !== u) { if (S.climbB <= 0) return RUN; S.climbB--; T = { down: 1, u, F: null, v: -1 }; const low = w.bh[u] <= C.drop, f = S.faceNear(u, A.x[i], A.y[i]); if (f && (low || S.canClimb(s, u))) { T.F = f; T.low = low; } else { let bs = 1e9; for (const L of S.jumps(u)) if (S.hopCost(s, u, L, L.k) && w.bh[L.k] <= w.bh[u] + 1.2 && (w.bh[L.k] <= C.drop || S.canClimb(s, L.k)) && w.bh[L.k] < bs) { bs = w.bh[L.k]; T.v = L.k; } } S.cl.set(i, T); A.path[i] = null; }
+    let T = S.cl.get(i); if (!T || !T.down || T.u !== u) { if (S.climbB <= 0) return RUN; S.climbB--; T = { down: 1, u, F: null, v: -1 }; const low = w.bh[u] <= C.drop, j = A.tgt[i], z = j >= 0 && A.alive[j], gx = z ? A.x[j] : A.x[i], gy = z ? A.y[j] : A.y[i], f = S.faceNear(u, gx, gy, 0, z && !S.w.toRoad(gx, gy) ? 0 : 2500); /* desce do lado de quem persegue e não volta para um poço sem saída, a não ser que a presa esteja nele */ if (f && (low || S.canClimb(s, u))) { T.F = f; T.low = low; } else { let bs = 1e9; for (const L of S.jumps(u)) if (S.hopCost(s, u, L, L.k) && w.bh[L.k] <= w.bh[u] + 1.2 && (w.bh[L.k] <= C.drop || S.canClimb(s, L.k)) && w.bh[L.k] < bs) { bs = w.bh[L.k]; T.v = L.k; } } S.cl.set(i, T); A.path[i] = null; }
     if (T.F) { const f = T.F; if (gap(S, i, f.rx, f.ry) > .9) { const r = S.roofGo(i, u, f.rx, f.ry, S.spd(i, 1) * .8, dt); if (r === FAIL) return S.byStairs(i, u, dt); return RUN; } if (T.low) S.leap(i, f.x, f.y, 0, 'rua'); else { S.grab(i, u, f); A.z[i] = w.bh[u]; } S.cl.delete(i); return RUN; }
     if (T.v >= 0) { const r = S.hopTo(i, u, T.v, dt); if (r === FAIL) T.v = -1; if (r === OK) S.cl.delete(i); return RUN; } return S.byStairs(i, u, dt);
   }

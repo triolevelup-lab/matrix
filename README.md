@@ -1,6 +1,6 @@
 # Z.A.R. — Urban Threat Simulation
 
-Jogo de estratégia e simulação que roda inteiro no navegador. Você é o governo e a defesa de uma cidade real vista de cima. Os moradores vivem sozinhos: trabalham, comem, dirigem, fogem, se escondem e ajudam a família. Você não controla ninguém diretamente, só o sistema que os protege.
+Jogo de estratégia e simulação que roda inteiro no navegador. Você é o governo e a defesa de uma cidade real vista de cima. Os moradores vivem sozinhos: trabalham, comem, dirigem, lembram do que viram, conversam, fogem, se escondem e procuram a família. Você não controla ninguém diretamente, só o sistema que os protege.
 
 ## Como jogar
 
@@ -11,7 +11,9 @@ Não precisa instalar nada, nem de servidor, conta ou internet. Só a busca de c
 
 No celular, use o jogo por um link: abrir o `index.html` de dentro de um ZIP não funciona bem em Android e iPhone.
 
-Para começar rápido: **Nova partida → Sandbox → Paraty → Abrir**. Depois, aba **Ameaças → Iniciar invasão**, e aba **Defesa** para escolher um equipamento e clicar no mapa.
+**Primeira vez?** Escolha **Tutorial** no menu. São 12 passos jogados de verdade, numa cidade pequena. Dá para pular, recomeçar e repetir qualquer um.
+
+**Quer ir direto?** **Nova partida → Sandbox → Paraty → Abrir**. Depois, aba **Ameaças → Iniciar invasão**, e aba **Defesa** para escolher um equipamento e clicar no mapa.
 
 | Ação | Mouse e teclado | Toque |
 |---|---|---|
@@ -21,15 +23,39 @@ Para começar rápido: **Nova partida → Sandbox → Paraty → Abrir**. Depois
 | Selecionar, acompanhar | clique, clique duplo | toque |
 | Enviar tropas | botão direito | aba Tropas → Avançar |
 | Pausar, velocidade | Espaço, 1 2 3 4 | barra inferior |
+| Ligar e desligar o som | M | botão do alto-falante |
 
 ## O que tem
 
+**Pessoas que pensam por conta própria**
+
+- Cada morador só sabe o que viu, ouviu ou alguém contou. Lembra de perigos, abrigos, comida e família, e pode estar errado.
+- Tem personalidade, necessidades, medo, laços e um objetivo. Compara alternativas, monta um plano de vários passos e muda de ideia quando a situação muda.
+- Clique em alguém para ver o que a pessoa sente, lembra, pretende fazer, por que escolheu aquilo e o que descartou.
+- Acompanhe a história de cada um: de onde saiu, o que viveu e como terminou.
+
+**Ameaças que se adaptam**
+
+- 17 espécies hostis com sentidos e táticas próprios. Três escalam paredes e entram pelo alto.
+- Seis tipos de foco, de infestações a bases alienígenas, que nascem onde ninguém olha, crescem, se espalham e geram criaturas.
+- Infecção escondida: a pessoa pode não ter sintomas, ou esconder a mordida.
+
+**Uma cidade que funciona**
+
 - 16 cidades reais, de Hallstatt (364 prédios) a Nova York (103 mil prédios).
-- Importação de cidades pelo nome, por arquivo do OpenStreetMap ou por imagem, e um editor para corrigir o mapa.
-- 14 espécies hostis com comportamentos próprios, mais humanos, zylar, sintéticos e fauna.
-- 525 equipamentos, 10 ordens de tropa, medidas de governo e pesquisa.
-- Explosões, incêndios que se espalham, desabamentos, ruas bloqueadas e pontes que caem.
-- Campanha com 10 missões, mais 7 modos e um editor de cenários.
+- Rede elétrica com usina, subestações e transformadores. Sem luz, caem semáforos, hospitais, telefones, bombas de água e equipamentos.
+- Clima que muda sozinho, conforme a cidade e o mês. Neblina, tempestade e neve atrapalham quem anda, dirige, voa e enxerga.
+- Ônibus, barcos, trens, helicópteros e ambulâncias que embarcam gente de verdade, um por um, e podem ser cercados, engarrafar ou levar alguém infectado.
+- Moradores telefonam para a polícia quando veem algo, e a patrulha mais próxima atende.
+
+**Para jogar**
+
+- 539 equipamentos, 10 ordens de tropa, medidas de governo e pesquisa.
+- Campanha com 13 missões, 7 modos, editor de cenários e editor de mapas.
+- **Desafio do dia:** a mesma cidade, as mesmas ameaças e as mesmas regras para todo mundo naquela data.
+- 36 conquistas, que só saem por algo que aconteceu na partida, e recordes por cidade e modo.
+- Som gerado pelo próprio jogo: ambiente, criaturas, armas, clima e música que acompanha a tensão.
+- Importação de cidades pelo nome, por arquivo do OpenStreetMap ou por imagem.
 - Partidas salvas no próprio navegador.
 
 O que está pronto, o que é parcial e o que falta está em [docs/TECNICO.md](docs/TECNICO.md).
@@ -41,6 +67,8 @@ npm install
 npm run build   # gera dist/zar.js a partir de src/
 npm test        # simulação e navegador (precisa do Playwright com Chromium)
 ```
+
+`npm test -- sim` roda só a simulação; `npm test -- navegador`, só a interface.
 
 ## Créditos e licenças
 

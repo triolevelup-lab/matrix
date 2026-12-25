@@ -81,7 +81,7 @@ export const BOPS = {
     const A = S.A, w = S.w, b = A.tb[i], s = SPECIES[A.sp[i]], t = S.t; if (b < 0 || w.bst[b] >= 2 || !S.occ.get(b)?.length && !S.roofN.has(b)) { A.tb[i] = -1; A.flags[i] &= ~8; return FAIL; }
     if (!(A.flags[i] & 8)) {
       const r = nearDoor(S, i, b, dt); if (r !== OK) return r; still(S, i); if (w.bbarr[b] <= 0 && w.bdoorHp[b] <= 0) return S.enter(i, b) ? OK : FAIL; if (t < A.cd[i]) return RUN;
-      A.cd[i] = t + s.rof; const d = s.bdmg * S.rng.range(.7, 1.3); if (w.bbarr[b] > 0) w.bbarr[b] -= d; else w.bdoorHp[b] -= d; S.doorHit.set(b, t); S.noise(A.x[i], A.y[i], 30, 0, 5); A.cnt[i]++;
+      A.cd[i] = t + s.rof; const d = s.bdmg * S.rng.range(.7, 1.3); if (w.bbarr[b] > 0) w.bbarr[b] = Math.max(0, w.bbarr[b] - d); else w.bdoorHp[b] = Math.max(0, w.bdoorHp[b] - d); S.doorHit.set(b, t); S.noise(A.x[i], A.y[i], 30, 0, 5); A.cnt[i]++;
       if (s.size < 1.6 && w.bbarr[b] + w.bdoorHp[b] > s.bdmg * 5 && A.cnt[i] > 4 + h01(A.uid[i]) * 9 - s.int * 7) { A.cnt[i] = 0; const L = S.windows(b); if (L.length) { const q = L[(A.uid[i] + (t | 0)) % L.length], p = S.plan(i, q[0], q[1]); if (p) { A.flags[i] |= 8; A.tx[i] = q[0]; A.ty[i] = q[1]; A.ini[i] = 1; S.stats.windows = (S.stats.windows || 0) + 1; } } } return RUN;
     }
     if (gap(S, i, A.tx[i], A.ty[i]) > 2.4) { const r = S.follow(i, S.spd(i, 1), dt, s.mv); if (r === RUN) return RUN; if (r === FAIL || gap(S, i, A.tx[i], A.ty[i]) > 3.4) { A.flags[i] &= ~8; return FAIL; } }

@@ -2,6 +2,7 @@
 // Ninguém "sabe" que uma criatura escala antes de ver, ouvir de alguém ou receber o aviso oficial: até lá, um telhado parece um lugar seguro.
 import { SPECIES } from './species.js';
 import { MEM, REL, SRC, NREL } from './agents.js';
+import { F, PASS } from './world.js';
 import { OPS } from './brain.js';
 import { EXTRA_CAUSE, EXTRA_LIFE } from './explain.js';
 import { CS, WIN, HATCH } from './climb.js';
@@ -12,7 +13,7 @@ EXTRA_CAUSE.escala = c => c.how === 'viu' ? 'Viu uma criatura escalando um préd
 EXTRA_CAUSE.abaixo = () => 'Ouviu criaturas nos andares de baixo'; EXTRA_CAUSE.escada = () => 'Viu criaturas na escada quando ia descer'; EXTRA_CAUSE.arranhao = () => 'Ouviu arranhões do lado de fora da parede'; EXTRA_CAUSE.altohit = () => 'Algo está quebrando uma janela do andar de cima'; EXTRA_CAUSE.alcapao = () => 'A porta do telhado está sendo arrombada'; EXTRA_CAUSE.notelhado = () => 'Chegou ao telhado'; EXTRA_CAUSE.heli = () => 'Viu um helicóptero de resgate se aproximar';
 EXTRA_LIFE.telhado = (a, at) => 'Subiu ao telhado para escapar' + at; EXTRA_LIFE.escalada = (a, at) => 'Viu uma criatura escalando um prédio' + at; EXTRA_LIFE.guincho = (a, at) => 'Saiu do telhado pelo guincho de um helicóptero' + at; EXTRA_LIFE.saltou = (a, at) => 'Saltou para o telhado vizinho' + at; EXTRA_LIFE.caiu = (a, at) => 'Caiu de um telhado' + at; EXTRA_LIFE.pulou = (a, at) => 'Pulou do telhado para a rua' + at;
 export class Roof {
-  initRoof() { this.nRoof = 0; this.roofN = new Map(); this.roofCalls = new Map(); this.stair = new Map(); this.hail = new Map(); this.cnAt = 0; this.cnDone = 0; this.cnTip = 0; }
+  initRoof() { this.nRoof = 0; this.roofN = new Map(); this.roofCalls = new Map(); this.stair = new Map(); this.yards = new Map(); this.hail = new Map(); this.cnAt = 0; this.cnDone = 0; this.cnTip = 0; }
   // ---------- o que se sabe ----------
   learnClimb(i, how) {
     const A = this.A; if (A.kn[i] & 1 || A.fac[i] !== 0) return; A.kn[i] |= 1; this.stats.knowClimb = (this.stats.knowClimb || 0) + 1; A.fear[i] = clamp(A.fear[i] + (how === 'viu' ? .14 : .05) * (.5 + A.per[i * 12 + 1] / 255), 0, 1); if (how === 'viu') this.life(i, 'escalada', A.x[i], A.y[i]);
@@ -42,7 +43,7 @@ export class Roof {
   hopOpt(C) {
     const S = this, A = S.A, w = S.w, i = C.i, u = A.cb[i] - 1; if (!C.roof || !(C.im > .15 || C.below || C.fire)) return []; const mx = S.leapMax(i), l = []; for (const L of S.jumps(u)) { const v = L.k, dh = w.bh[v] - w.bh[u]; if (L.d > mx || dh > .9 || dh < -3.4 || w.bst[v] >= 2 || w.bfire[v] > .05 || S.upOn(v).some(j => A.fac[j] > 1)) continue; const p = S.roofSpot(v, L.bx, L.by); if (!p) continue; l.push({ x: p.x, y: p.y, b: v, t: 2 + gap(S, i, L.ax, L.ay) / 3, r: .06 + .5 * Math.max(0, L.d / mx - .45) + Math.max(0, -dh - 2) * .16 + (S.hostB.has(v) ? .2 : 0), p: .9 - .1 * C.m, q: .05 * C.c }); } return l.sort((a, b) => a.r - b.r).slice(0, 3);
   }
-  jumpOpt(C) { const S = this, A = S.A, u = A.cb[C.i] - 1; if (!C.roof || !(C.im > .35 || C.below || C.fire) || S.w.bh[u] > 7.5) return []; const f = S.faceNear(u, C.x, C.y), h = S.w.bh[u]; return f ? [{ x: f.x, y: f.y, t: 2, r: .1 + Math.max(0, h - 2.4) * .12 + S.riskAt(f.x, f.y) * .5, p: .85, q: 0 }] : []; }
+  jumpOpt(C) { const S = this, A = S.A, u = A.cb[C.i] - 1; if (!C.roof || !(C.im > .35 || C.below || C.fire) || S.w.bh[u] > 7.5) return []; const f = S.faceNear(u, C.x, C.y, 0, 900), h = S.w.bh[u]; return f ? [{ x: f.x, y: f.y, t: 2, r: .1 + Math.max(0, h - 2.4) * .12 + S.riskAt(f.x, f.y) * .5, p: .85, q: 0 }] : []; }
   // ---------- no telhado ----------
   goRoof(i, b) {
     const S = this, A = S.A, w = S.w, a = h01(A.uid[i] * 17 + b) * 6.28, R = Math.min(w.brad[b] * .5, 9) * Math.sqrt(h01(A.uid[i] * 5 + 3)); if ((S.roofN.get(b) || 0) >= Math.max(2, w.barea[b] / 3)) return false; const p = S.roofSpot(b, w.bx[b] + Math.cos(a) * R, w.by[b] + Math.sin(a) * R); if (!p) return false;
@@ -57,6 +58,29 @@ export class Roof {
     const S = this, A = S.A; if (A.cs[i] !== CS.TELHADO) return true; if (STAY.has(s.op)) { S.stair.delete(i); return false; } if (s.op === 'follow') { const L = A.lead[i]; if (L >= 0 && A.alive[L] && A.cs[L] === CS.TELHADO && A.cb[L] === A.cb[i]) { still(S, i); return true; } }
     if (s.op === 'fight') { const t = A.tgt[i]; if (t >= 0 && A.alive[t] && A.cs[t] === CS.TELHADO && A.cb[t] === A.cb[i]) { if (!A.ini[i]) { A.ini[i] = 1; A.tx[i] = S.t + s.lo; } const d = gap(S, i, A.x[t], A.y[t]); if (d > 1.9) { A.path[i] = null; S.roofGo(i, A.cb[i] - 1, A.x[t], A.y[t], S.spd(i, 1), dt); return true; } still(S, i); if (S.t >= A.cd[i]) { A.cd[i] = S.t + 1; S.hurt(t, SPECIES[A.sp[i]].dmg * (A.arm[i] ? 3.2 : 1) * S.rng.range(.6, 1.4), 'corpo', i); if (A.alive[t] && S.rng.next() < .18) S.fall(t, 'empurrada'); } return true; } }
     return S.roofDown(i);
+  }
+  // pátio fechado entre prédios (quem pulou ou caiu ali): não há saída para a rua, só atravessando um prédio vizinho
+  yard(i) {
+    const S = this, A = S.A, w = S.w, c0 = w.cell(A.x[i], A.y[i]), ok = PASS[0]; if (A.inb[i] !== -1 || A.cs[i] || w.own[c0] >= 0 || !ok[w.g[c0]]) return false; const Q = [c0], up = new Map([[c0, -1]]); let b = -1, e = -1;
+    for (let h = 0; h < Q.length && h < 900 && b < 0; h++) for (let k = 0; k < 4; k++) { const v = Q[h] + w.dlt[k], u = w.gb[v]; if (up.has(v) || v < 0 || v >= w.g.length) continue; if (u >= 0) { if (w.bst[u] < 2 && w.bfire[u] < .3 && w.door(u) && w.bdoorOk[u] > 0 && !(A.fac[i] === 0 && S.memOf(i, MEM.INVADED, u) >= 0)) { b = u; e = Q[h]; break; } } else if (ok[w.g[v]]) { up.set(v, Q[h]); Q.push(v); } }
+    if (b < 0) return false; const P = [], cs = w.cs, gw = w.gw; for (let c = e; c >= 0; c = up.get(c)) P.unshift((c % gw + .5) * cs, ((c / gw | 0) + .5) * cs); if (P.length > 2) P.splice(0, 2); A.path[i] = P; A.pi[i] = 0; S.yards.set(i, { u: A.uid[i], b, x: P[P.length - 2], y: P[P.length - 1], t: 0 }); return true;
+  }
+  // ponto dentro de um pátio fechado, ou na parede que dá para ele: devolve onde pisar lá dentro (null quando há rua por perto)
+  innerSpot(x, y) {
+    const w = this.w, cs = w.cs, ok = PASS[0]; let f = null; if (w.own[w.cell(x, y)] >= 0) return null; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const X = x + i * cs, Y = y + j * cs; if (X < 1 || Y < 1 || X > w.W - 1 || Y > w.H - 1) continue; const c = w.cell(X, Y); if (!ok[w.g[c]] || w.g[c] & F.WATER) continue; if (w.own[c] >= 0) { if (Math.abs(i) < 2 && Math.abs(j) < 2) return null; continue; } const d = Math.hypot(i, j); if (!f || d < f.d) f = { d, x: (c % w.gw + .5) * cs, y: ((c / w.gw | 0) + .5) * cs }; } return f;
+  }
+  // caminho inverso: para chegar a alguém num pátio fechado, entra pela porta da frente de um prédio que dá para ele
+  yardTo(i, tx, ty) {
+    const S = this, A = S.A, w = S.w, c0 = w.cell(tx, ty), ok = PASS[0]; if (w.own[c0] >= 0 || !ok[w.g[c0]] || w.g[c0] & F.WATER) return null; const Q = [c0], seen = new Set(Q); let b = -1, e = -1, bd = 1e12;
+    for (let h = 0; h < Q.length && h < 900 && b < 0; h++) for (let k = 0; k < 4; k++) { const v = Q[h] + w.dlt[k]; if (seen.has(v) || v < 0 || v >= w.g.length) continue; seen.add(v); const u = w.gb[v]; if (u >= 0) { if (u === b || w.bst[u] >= 2 || w.bfire[u] > .3 || !w.door(u) || w.bdoorOk[u] <= 0) continue; const d = (w.bdx[u] - A.x[i]) ** 2 + (w.bdy[u] - A.y[i]) ** 2; if (d < bd) { bd = d; b = u; e = Q[h]; } } else if (ok[w.g[v]]) Q.push(v); }
+    if (b < 0) return null; S.yards.set(i, { u: A.uid[i], b, x: w.bdx[b], y: w.bdy[b], t: 0, X: (e % w.gw + .5) * w.cs, Y: ((e / w.gw | 0) + .5) * w.cs }); return { x: w.bdx[b], y: w.bdy[b] };
+  }
+  // junto à parede dos fundos: gente abre a porta e atravessa; criatura precisa quebrar a janela
+  crossYard(i) {
+    const S = this, A = S.A, w = S.w, q = S.yards.get(i), s = SPECIES[A.sp[i]], b = q.b, end = () => { S.yards.delete(i); A.path[i] = null; return RUN; }; if (q.u !== A.uid[i] || A.inb[i] !== -1 || A.cs[i] || w.bst[b] >= 2 || gap(S, i, q.x, q.y) > 2) { S.yards.delete(i); return q.u === A.uid[i] ? RUN : OK; }
+    still(S, i); A.path[i] = [q.x, q.y]; A.pi[i] = 0; A.hd[i] = Math.atan2(w.by[b] - A.y[i], w.bx[b] - A.x[i]);
+    if (A.fac[i] > 1) { let h = S.winHp.get(b) ?? 22 + w.bbarr[b] * .5; if (h > 0) { if (S.t < A.cd[i]) return RUN; A.cd[i] = S.t + s.rof; h -= (s.bdmg || 1) * S.rng.range(.7, 1.3) + 2; S.winHp.set(b, h); S.doorHit.set(b, S.t); S.noise(A.x[i], A.y[i], 36, 0, 5); if (h > 0) return RUN; S.ev({ t: 'vidro', x: A.x[i], y: A.y[i] }); } if (S.enter(i, b)) { S.stats.byWindow = (S.stats.byWindow || 0) + 1; return end(); } S.onStreet(i, w.bdx[b], w.bdy[b]); return end(); }
+    if (!q.t) q.t = S.t + 2 + w.brad[b] * .12 + (w.bbarr[b] > 0 ? 2 : 0); if (S.t < q.t) return RUN; S.stats.yards = (S.stats.yards || 0) + 1; if (q.X) { S.onStreet(i, q.X, q.Y); return end(); } if (A.fac[i] !== 0 || !S.enter(i, b)) S.onStreet(i, w.bdx[b], w.bdy[b]); return end();
   }
   // sem plano em andamento, a rotina também precisa do chão
   roofCivil(i) { const A = this.A; if (A.pl[i] || A.rp[i] || A.ac[i] < 0) return false; if (this.hostB.has(A.cb[i] - 1) && this.memOf(i, MEM.INVADED, A.cb[i] - 1) >= 0) { still(this, i); this.alert(i, { c: 'abaixo', x: A.x[i], y: A.y[i] }, 2); return true; } return this.roofDown(i); }
@@ -93,5 +117,5 @@ Object.assign(OPS, {
     const A = S.A, w = S.w, v = o.T.b, u = A.cb[i] - 1; if (A.ini[i] === 9) { if (A.cs[i] === CS.TELHADO && u === v) return OK; A.why[i] = 2; return FAIL; } if (A.cs[i] !== CS.TELHADO) return FAIL; const L = S.jumps(u).find(l => l.k === v), p = L && S.roofSpot(u, L.ax, L.ay), q = L && S.roofSpot(v, L.bx, L.by); if (!p || !q || w.bst[v] >= 2) { A.why[i] = 2; return FAIL; }
     if (gap(S, i, p.x, p.y) > .9) return S.roofGo(i, u, p.x, p.y, S.spd(i, 1) * .8, dt) === FAIL ? FAIL : RUN; A.ini[i] = 9; const mx = S.leapMax(i); if (S.rng.next() < clamp((L.d / mx - .5) * .3 + .08 * S.wx.wet + .1 * S.wx.ice, .005, .5)) { S.life(i, 'caiu', A.x[i], A.y[i]); S.fall(i, 'errou o salto'); return RUN; } S.leap(i, q.x, q.y, w.bh[v], 'telhado', { b: v }); S.life(i, 'saltou', q.x, q.y); S.stats.civHops = (S.stats.civHops || 0) + 1; return RUN;
   },
-  jumpoff: (S, i) => { const A = S.A, u = A.cb[i] - 1; if (A.ini[i] === 9) return OK; if (A.cs[i] !== CS.TELHADO) return FAIL; const f = S.faceNear(u, A.x[i], A.y[i]); if (!f) { A.why[i] = 2; return FAIL; } A.ini[i] = 9; S.life(i, 'pulou', f.x, f.y); S.leap(i, f.x, f.y, 0, 'rua'); return RUN; },
+  jumpoff: (S, i, o, dt) => { const A = S.A, u = A.cb[i] - 1; if (A.ini[i] === 9) return OK; if (A.cs[i] !== CS.TELHADO) return FAIL; const f = S.faceNear(u, A.x[i], A.y[i], 0, 900); if (!f) { A.why[i] = 2; return FAIL; } if (gap(S, i, f.rx, f.ry) > 2.5) { /* primeiro vai até a beirada */ const r = S.roofGo(i, u, f.rx, f.ry, S.spd(i, 1), dt); if (r === RUN) return RUN; if (r === FAIL) { A.why[i] = 2; return FAIL; } } A.ini[i] = 9; S.life(i, 'pulou', f.x, f.y); S.leap(i, f.x, f.y, 0, 'rua'); return RUN; },
 });
