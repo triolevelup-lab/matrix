@@ -14,7 +14,7 @@ Ninguém deixa de existir por estar fora da tela. A mesma semente com as mesmas 
 | Mente dos moradores | `sim/mind.js`, `options.js`, `explain.js` | percepção, memória, objetivos, planejamento, explicação em palavras |
 | Comportamento das criaturas | `sim/brain.js`, `beasts.js`, `actions.js`, `species.js` | utilidade, planos com alternativas, sentidos por espécie |
 | Caminhos | `sim/nav.js`, `climb.js`, `roof.js`, `facade.js` | rotas nas ruas, desvios, escalada, telhados |
-| Tropas | `sim/units.js`, `tactics.js`, `police.js` | esquadrões, ordens, recuo e cobertura, chamados à polícia |
+| Tropas | `sim/units.js`, `tactics.js`, `assault.js`, `police.js` | esquadrões, ordens, recuo e cobertura, ataque a ninhos difíceis de alcançar, chamados à polícia |
 | Transporte e trânsito | `sim/transport.js`, `vehicles.js`, `fleet.js` | linhas de evacuação, embarque, carros, serviços de emergência |
 | Infecção | `sim/infection.js` | incubação, sintomas, contágio, triagem, isolamento |
 | Focos | `sim/nests.js`, `nestdata.js` | ninhos, crescimento, expansão, descoberta |
@@ -45,7 +45,7 @@ Ninguém deixa de existir por estar fora da tela. A mesma semente com as mesmas 
 
 O painel **Seleção** mostra tudo isso: o que a pessoa percebe, do que lembra e com que certeza, o que quer, as alternativas que descartou e o motivo.
 
-Criaturas usam outro sistema: 292 ações combináveis, sentidos próprios (cheiro, vibração, calor), lembrança da presa, entradas alternativas e diferenças entre indivíduos.
+Criaturas usam outro sistema: 293 ações combináveis, sentidos próprios (cheiro, vibração, calor), lembrança da presa, entradas alternativas e diferenças entre indivíduos. A fome cresce enquanto não há presa e faz a criatura desistir da tocaia e procurar outro bairro; quem falha várias vezes muda de plano.
 
 ## O que a versão 0.2.0 acrescentou
 
@@ -55,7 +55,7 @@ Criaturas usam outro sistema: 292 ações combináveis, sentidos próprios (chei
 | Infecção escondida | Incubação, casos sem sintoma, mordida ocultada, contágio por contato, triagem com equipe, leitos, erro e isolamento |
 | Som | Tudo calculado pelo jogo, sem gravações. Cada som vem de um acontecimento; a música acompanha a tensão |
 | Clima | 9 condições que mudam sozinhas pela latitude, altitude, mês e hora; no frio, a chuva cai como neve. Alteram visão, passo, trânsito, voo, fogo, som e moradores |
-| Focos | Seis tipos. Criaturas escolhem o lugar, constroem, alimentam, expandem e defendem. Só aparecem no painel depois que alguém descobre |
+| Focos | Seis tipos. Criaturas escolhem o lugar, constroem, alimentam, expandem e defendem. Só aparecem no painel depois de descobertos: por morador, tropa, sensor, desaparecimentos repetidos ou pelo rastro das criaturas abatidas. Tropas a pé atacam todos os tipos: lançam cargas nos túneis da colmeia e sobem pelo prédio até o ninho no telhado |
 | Escalada | Três espécies que sobem conforme o material da fachada, saltam entre telhados e entram pelo alto. Moradores usam telhados como refúgio e podem ser içados |
 | Energia | Usinas, linhas, subestações e transformadores com carga e defeitos. Sem luz, falham semáforos, hospitais, água, antenas e equipamentos. Equipes saem para consertar |
 | Histórias | Cada pessoa tem trajetória registrada; o jogo escolhe os casos mais marcantes e conta com fatos da partida |
@@ -90,7 +90,98 @@ O P.M.G. mede o tempo de cada passo, o custo das decisões e a memória. Quando 
 
 O teste `integracao.mjs pmg` compara a mesma crise com folga e no aperto máximo.
 
-@@RESULTADOS@@
+## Situação
+
+### Funcionando e testado
+
+Todos os sistemas da tabela "O que a versão 0.2.0 acrescentou", além do que já existia na 0.1.0: 16 cidades, campanha de 13 missões, 7 modos, destruição, governo, editores, importação e jogo salvo. Partidas salvas na versão 0.1.0 abrem e são convertidas.
+
+### Parcial
+
+- **Troca de imagem por vista aérea.** A importação por imagem reconhece cores e pede conferência de quem joga. Funcionou com imagens de teste; nenhuma foto aérea real foi usada.
+- **Classificação on-line.** O jogo sabe enviar e conferir resultados. Falta um servidor.
+- **Interior dos prédios.** Quem está dentro tem lugar, companhia e ameaças, mas o interior não é desenhado.
+
+### Não testado
+
+- Celular ou tablet de verdade. As telas foram conferidas em tamanhos de celular e com toque simulado.
+- Placa de vídeo comum, Firefox e Safari. Só foi usado o Chromium, sem placa de vídeo.
+- Importação on-line com o serviço real do OpenStreetMap. Os testes usam respostas gravadas.
+- Som ouvido por uma pessoa. Volume, frequência, repetição e ordem dos sons foram medidos por programa.
+
+### Limitações conhecidas
+
+- Uma partida recarregada começa no mesmo estado, mas segue um pouco diferente da original: os caminhos em andamento são recalculados.
+- A mesma partida só é idêntica entre navegadores com o mesmo motor de cálculo.
+- Em Brasília e Banff, zumbis lentos demoram a encontrar moradores: as distâncias são grandes.
+- O trem de Brasília chega de uma saída a 3,7 km do centro.
+- Hallstatt tem uma única estrada. Numa evacuação ela congestiona, como aconteceria de verdade.
+- Neve forte deixa a evacuação bem mais lenta.
+- A maioria dos infectados ainda se transforma, mesmo com tratamento.
+
+## Testes
+
+```
+npm test                 # tudo
+npm test -- sim          # só a simulação
+npm test -- navegador    # só o que precisa de navegador
+node tests/clima.mjs voo # um grupo de um arquivo
+```
+
+| Arquivo | O que confere |
+|---|---|
+| `core.mjs` | câmera sem efeito, vida fora da tela, colisão, fogo, evacuação, jogo salvo, partidas antigas |
+| `intel.mjs` | rotina, memória, família, objetivos, diferenças entre pessoas, limites da percepção |
+| `criaturas.mjs` | nenhuma espécie fica parada para sempre quando não há presa |
+| `species.mjs`, `equipment.mjs` | as 17 espécies hostis e os 539 equipamentos, um a um |
+| `taticas.mjs`, `policia.mjs` | decisões das tropas e chamados |
+| `transport.mjs` | embarque, lotação, cerco, panes, bloqueios, famílias, tropas, linhas em 16 cidades |
+| `infection.mjs` | incubação, sintomas, contágio, triagem, isolamento, transformação a bordo |
+| `clima.mjs`, `energia.mjs`, `ninhos.mjs`, `escalada.mjs` | cada sistema e seus efeitos nos outros |
+| `historias.mjs`, `conquistas.mjs`, `desafio.mjs`, `tutorial.mjs` | histórias só com fatos, conquistas por mérito, desafio igual para todos, 12 etapas |
+| `integracao.mjs` | tudo ao mesmo tempo, com auditoria; jogo salvo no meio da crise; P.M.G. sem apagar mentes |
+| `play.mjs`, `phone.mjs`, `ui.mjs`, `som.mjs` | o jogo no navegador, em tela grande e de celular |
+
+`tests/robo.mjs` é um jogador automático que só usa ordens que uma pessoa poderia dar.
+
+### Critérios que mudaram nesta versão
+
+O jogo mudou e alguns testes antigos deixaram de medir o que interessava. Os ajustes foram estes:
+
+- Clima fixo em céu limpo nos testes que não são sobre clima.
+- `core`: evacuação usa o ponto de ônibus de emergência e 5 minutos; comparação entre regiões usa a média de 6 partidas; campanha passou de 10 para 13 missões.
+- `species`: até três partidas por espécie, porque o resultado depende de sorteio.
+- `equipment`: 14 s a mais para itens que chegam de caminhão ou transportam pessoas.
+- `infection`: o embarque usa passageiros com incubação longa e espera até 330 s pelo ônibus; a triagem usa um posto lotado.
+- `transport`: até 340 s para chegar ao destino e até 3 viagens para reunir a família.
+- `clima voo`: 30 moradores ao lado do heliponto.
+- `energia`: consertos em até 4 partidas e sabotagem em até 3.
+- `escalada`: tentativas em que os moradores fugiram antes não contam; o resgate soma 6 partidas.
+- `play`: pessoas em telhados são contadas à parte.
+- Auditoria: ignora mordida antiga, pública e já curada.
+
+## Desempenho
+
+Tempo de cada passo da simulação, em milissegundos, com 4 núcleos e sem placa de vídeo. O passo precisa caber em 100 ms na velocidade 1x.
+
+@@PERF@@
+
+## Como experimentar cada novidade
+
+| Novidade | Como ver |
+|---|---|
+| Inteligência | Toque numa pessoa. A ficha mostra o que ela percebe, lembra, quer e descartou. Solte uma invasão perto e veja o plano mudar |
+| Transporte | **Defesa → Evacuação → Ponto de ônibus de emergência**. As linhas aparecem em **Cidade** |
+| Infecção escondida | **Ameaças → Iniciar invasão**, origem **Infecção entre moradores**. Instale um **Posto de triagem** e acompanhe os casos em **Cidade** |
+| Som | Botão do alto-falante ou tecla **M** |
+| Clima | Modo **Sandbox**: **Cidade → Clima → Mudar o tempo** |
+| Focos | Campanha, missão 11 ("Raízes"), ou, no **Sandbox**, **Ameaças → Criar ninho** |
+| Escalada | Campanha, missão 12 ("Paredes não bastam"), ou **Ameaças → Iniciar invasão** com **Aranha de fachada** |
+| Energia | Campanha, missão 13 ("Às escuras"), ou **Cidade → Energia** no **Sandbox** |
+| Histórias | **Estatísticas → Histórias** e **Linha do tempo** |
+| Conquistas, desafio e tutorial | Menu inicial |
+| P.M.G. | Aba **P.M.G.** |
+
 
 ## Desafio do dia e classificação on-line
 
@@ -103,7 +194,7 @@ A configuração depende só da data do aparelho e de `DAILY_V` (`src/sim/daily.
 | `GET {url}/desafios/{código}` | `{ "lista": [{ "nome", "pontos", "venceu", "tempo" }] }` |
 | `POST {url}/desafios/{código}` | envia `{ "v", "nome", "dia", "codigo", "resultado": { "t", "over" }, "ordens" }` e recebe `{ "posicao" }` |
 
-O servidor deve refazer a partida com `verify` antes de aceitar o resultado. A conferência só é garantida entre navegadores com o mesmo motor de cálculo, e não vale para partidas recarregadas de um jogo salvo.
+O servidor deve refazer a partida com `verify` antes de aceitar o resultado. Isso pode levar um minuto ou mais numa cidade grande; por isso o envio espera até 3 minutos (`sendMs`) e a consulta, 8 segundos. A conferência só é garantida entre navegadores com o mesmo motor de cálculo, e não vale para partidas recarregadas de um jogo salvo.
 
 ## Próximas implementações
 

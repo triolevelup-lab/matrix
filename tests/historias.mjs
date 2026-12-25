@@ -8,7 +8,7 @@ const watch = S => {
   wrap('found', (o, i, j) => { put('encontrou', A.uid[i], A.uid[j]); put('encontrado', A.uid[j], A.uid[i]); return o(i, j); }); wrap('helpUp', (o, i, j) => { put('ajudou', A.uid[i], A.uid[j]); put('ajudado', A.uid[j], A.uid[i]); return o(i, j); });
   wrap('bond', (o, i, j, k, v) => { if (door && k === REL.AJUDOU) door.j = j; return o(i, j, k, v); }); wrap('letIn', (o, b, i) => { door = { j: -1 }; const r = o(b, i); if (r) { put('abriu', A.uid[door.j], A.uid[i]); put('acolhido', A.uid[i], A.uid[door.j]); } door = null; return r; });
   wrap('alert', (o, i, c, l) => { if (c?.c === 'rota') put('desvio', A.uid[i]); return o(i, c, l); }); wrap('kill', (o, i, c, by) => { if (A.alive[i] && A.fac[i] === 0) end.set(A.uid[i], { f: 'morreu', t: S.t, x: A.x[i], y: A.y[i], c, g: A.pl[i]?.g }); return o(i, c, by); });
-  wrap('turn', (o, i, sp) => { if (A.alive[i] && A.fac[i] < 2) end.set(A.uid[i], { f: 'virou', t: S.t, x: A.x[i], y: A.y[i] }); return o(i, sp); }); wrap('evacuate', (o, i, h) => { if (A.alive[i] && A.fac[i] === 0) end.set(A.uid[i], { f: 'saiu', t: S.t, x: A.x[i], y: A.y[i] }); return o(i, h); });
+  wrap('turn', (o, i, sp) => { if (A.alive[i] && A.fac[i] === 0) end.set(A.uid[i], { f: 'virou', t: S.t, x: A.x[i], y: A.y[i] }); return o(i, sp); }); wrap('evacuate', (o, i, h) => { if (A.alive[i] && A.fac[i] === 0) end.set(A.uid[i], { f: 'saiu', t: S.t, x: A.x[i], y: A.y[i] }); return o(i, h); });
   return { L, end, lives: u => { const e = end.get(u); return e ? e.f === 'saiu' : u >= 0; } };
 };
 const clocks = s => [...s.matchAll(/\b(\d\d:\d\d)\b/g)].map(m => m[1]);

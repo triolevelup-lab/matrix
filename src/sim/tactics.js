@@ -4,6 +4,7 @@
 import { SPECIES, NEST } from './species.js';
 import { CATALOG } from './catalog.js';
 import { ARM } from './combat.js';
+import { AS_NAME } from './assault.js';
 import { clamp } from './util.js';
 export const TAC_NAME = { segurar: 'Atirando da posição', recuar: 'Recuando e atirando', romper: 'Rompendo contato', juntar: 'Reunindo o grupo', espera: 'Longe do perigo, à espera de uma chance', buscar: 'Procurando quem sumiu de vista', ajudar: 'Indo ajudar outro grupo', chamado: 'Atendendo a um chamado' };
 const TURN = Array.from({ length: 12 }, (_, k) => [Math.cos(k * Math.PI / 6), Math.sin(k * Math.PI / 6)]), FREE = { defender: 1, patrulhar: 1, perseguir: 1, proteger: 1, avancar: 1 };
@@ -74,6 +75,7 @@ export class Tactics {
   }
   // explicação para o painel de seleção
   tacText(q) {
+    if (q.as && this.t - q.as.t < 9) return { n: AS_NAME[q.as.k][0], x: AS_NAME[q.as.k][1] };
     const T = this.tacs.get(q.id), c = q.base && this.sos.find(c => c.id === q.base.c); if (!T || !T.k) return q.base ? { n: TAC_NAME.chamado, x: q.base.a ? 'Chegou ao lugar e confere se ainda há perigo' : c ? `${c.n} ${c.n === 1 ? 'pessoa avisou' : 'avisos'} sobre ${c.hos > 1 ? 'criaturas' : 'uma criatura'}${this.near1(c)}` : 'A caminho do lugar indicado' } : null; const n = T.n, s = v => v < 1 ? 'menos de 1 s' : `${Math.round(v)} s`, who = `${n} ${n === 1 ? 'criatura à vista' : 'criaturas à vista'}`; let x = ''; if (T.k === 'segurar') x = `${who}. O fogo do grupo derruba todas em cerca de ${s(T.need)}, antes de encostarem`; if (T.k === 'segurar' && T.late > .4) x = `${who}. São mais rápidas: correr delas seria pior do que atirar junto do grupo`; if (T.k === 'recuar') x = `${who}, a primeira a ${s(T.tc)}. O grupo precisa de uns ${s(T.need)} para derrubar todas e recua para ganhar esse tempo`; if (T.k === 'romper') x = T.dps ? T.shot ? `${who}. O grupo perderia esta troca de tiros e sai da linha de visão` : `${who}. São demais para a munição e o fogo do grupo` : `${who}. Sem armas, a equipe se afasta até o caminho ficar livre`; if (T.k === 'juntar') x = 'Parte do grupo ficou para trás; quem está na frente espera antes de avançar'; if (T.k === 'espera') x = 'Mantém distância e volta quando houver chance'; if (T.k === 'buscar') x = 'Viu uma criatura há pouco e vai conferir onde ela sumiu'; if (T.k === 'ajudar') x = `${this.squads.get(T.aid)?.name || 'Outro grupo'} pediu ajuda pelo rádio`; return { n: TAC_NAME[T.k], x };
   }
 }
