@@ -3,7 +3,7 @@ import { SPECIES, SP, MV, FAC, NEST } from './species.js';
 import { h01, clamp } from './util.js';
 export const ST = { ROT: 0, ALERT: 1, PANIC: 2, SHELT: 3, EVAC: 4, INJ: 5, INF: 6, UNIT: 7, CRE: 8 };
 export const ST_NAME = ['Rotina', 'Alerta', 'Pânico', 'Abrigado', 'Evacuando', 'Ferido', 'Infectado', 'Em serviço', 'Criatura'];
-export const PROF = ['Sem ocupação', 'Comércio', 'Escritório', 'Indústria', 'Motorista', 'Saúde', 'Professor', 'Estudante', 'Autônomo', 'Aposentado'];
+export const PROF = ['Sem ocupação', 'Comércio', 'Escritório', 'Indústria', 'Motorista', 'Saúde', 'Ensino', 'Estudante', 'Trabalho autônomo', 'Aposentadoria'];
 // memória: o que é, onde, com que certeza, quando, de quem veio e a quem ou a que se refere
 export const MEM = { NONE: 0, THREAT: 1, SHELTER: 2, FOOD: 3, FAMILY: 4, BLOCK: 5, ORDER: 6, SAFE: 7, LOSS: 8, NOISE: 9, FIRE: 10, BODY: 11, INVADED: 12, NEST: 13, CAR: 14, TROOP: 15, BOARD: 16, WATER: 17, RUN: 18, HELPED: 19, LEFT: 20, MEDIC: 21, SICK: 22, PREY: 23, DARK: 24 };
 export const MEM_NAME = ['', 'Ameaça', 'Abrigo conhecido', 'Lugar com comida', 'Onde estava a família', 'Caminho bloqueado', 'Ordem das autoridades', 'Área segura', 'Perdeu alguém', 'Barulho suspeito', 'Incêndio', 'Corpo na rua', 'Prédio invadido', 'Ninho', 'Veículo que dá para usar', 'Tropas', 'Ponto de embarque', 'Lugar com água', 'Gente correndo', 'Pessoa que ajudou', 'Pessoa que abandonou', 'Atendimento médico', 'Pessoa com sinais de doença', 'Presa', 'Região sem luz'];
@@ -16,18 +16,18 @@ const PERSON = new Set([MEM.PREY, MEM.FAMILY, MEM.HELPED, MEM.LEFT, MEM.SICK, ME
 export const ORD = { GERAL: 1, SAIR: 2 };
 export const REL = { NONE: 0, FAMILIA: 1, AMIGO: 2, VIZINHO: 3, COLEGA: 4, AJUDOU: 5, ABANDONOU: 6, AGREDIU: 7, GRUPO: 8 };
 export const REL_NAME = ['', 'Família', 'Amizade', 'Vizinhança', 'Trabalho', 'Ajudou', 'Abandonou', 'Agrediu', 'Mesmo grupo'];
-export const NMEM = 16, NREL = 8;
+export const NMEM = 16, NREL = 8, NT = 40; // lembranças, relações e pontos de trajetória por pessoa
 const F32 = ['x', 'y', 'z', 'vx', 'vy', 'hd', 'hp', 'mhp', 'hun', 'fat', 'soc', 'fun', 'fear', 'grief', 'inf', 'think', 'stT', 'seen', 'tx', 'ty', 'cd', 'cd2', 'burn', 'slow', 'stun', 'poison', 'conf', 'off', 'stuck', 'air', 'near', 'thi', 'sle', 'pain', 'str', 'sev', 'dt0', 'told', 'inf0', 'medT', 'chl'];
-const I32 = ['inb', 'home', 'work', 'fam', 'lead', 'tgt', 'tb', 'sq', 'veh', 'ammo', 'shelter', 'mate', 'last', 'uid', 'sus', 'bk', 'lastN', 'ride', 'iso', 'nst', 'cb'];
-const U8 = ['alive', 'sp', 'fac', 'st', 'step', 'alt', 'prof', 'arm', 'flags', 'kills', 'ini', 'cnt', 'gL', 'gM', 'rer', 'rp', 'age', 'why', 'qn', 'isk', 'med', 'cs', 'kn'];
-const MF = ['mX', 'mY', 'mW', 'mAt'], MI = ['mR', 'mB'], MU = ['mT', 'mS', 'mN'], RI = ['rI', 'rU'], RU = ['rK'];
+const I32 = ['inb', 'home', 'work', 'fam', 'lead', 'tgt', 'tb', 'sq', 'veh', 'ammo', 'shelter', 'mate', 'last', 'uid', 'sus', 'bk', 'lastN', 'ride', 'iso', 'nst', 'cb', 'tog', 'togU'];
+const U8 = ['alive', 'sp', 'fac', 'st', 'step', 'alt', 'prof', 'arm', 'flags', 'kills', 'ini', 'cnt', 'gL', 'gM', 'rer', 'rp', 'age', 'why', 'qn', 'isk', 'med', 'cs', 'kn', 'trN'];
+const MF = ['mX', 'mY', 'mW', 'mAt'], MI = ['mR', 'mB'], MU = ['mT', 'mS', 'mN'], RI = ['rI', 'rU'], RU = ['rK'], TR = ['trX', 'trY', 'trT'];
 // quantas posições cada campo ocupa por entidade (1 quando não aparece aqui)
-export const SLOTS = { per: 12, ...Object.fromEntries([...MF, ...MI, ...MU].map(k => [k, NMEM])), ...Object.fromEntries([...RI, ...RU, 'rT'].map(k => [k, NREL])) };
-export const SAVE_KEYS = [...F32, ...I32, ...U8, 'ac', 'eq', 'per', ...MU, ...MF, ...MI, ...RI, ...RU, 'rT'];
+export const SLOTS = { per: 12, ...Object.fromEntries(TR.map(k => [k, NT])), ...Object.fromEntries([...MF, ...MI, ...MU].map(k => [k, NMEM])), ...Object.fromEntries([...RI, ...RU, 'rT'].map(k => [k, NREL])) };
+export const SAVE_KEYS = [...F32, ...I32, ...U8, 'ac', 'eq', 'per', ...MU, ...MF, ...MI, ...RI, ...RU, 'rT', ...TR];
 export class Agents {
   constructor(cap) {
     this.cap = cap; for (const k of F32) this[k] = new Float32Array(cap); for (const k of I32) this[k] = new Int32Array(cap).fill(-1); for (const k of U8) this[k] = new Uint8Array(cap);
-    this.ride.fill(0); this.iso.fill(0); this.cb.fill(0); this.ac = new Int16Array(cap).fill(-1); this.eq = new Int16Array(cap).fill(-1); this.per = new Uint8Array(cap * 12);
+    this.ride.fill(0); this.iso.fill(0); this.cb.fill(0); this.tog.fill(0); this.togU.fill(0); this.trX = new Int16Array(cap * NT); this.trY = new Int16Array(cap * NT); this.trT = new Uint16Array(cap * NT); this.ac = new Int16Array(cap).fill(-1); this.eq = new Int16Array(cap).fill(-1); this.per = new Uint8Array(cap * 12);
     for (const k of MU) this[k] = new Uint8Array(cap * NMEM); for (const k of MF) this[k] = new Float32Array(cap * NMEM); for (const k of MI) this[k] = new Int32Array(cap * NMEM).fill(-1);
     for (const k of RI) this[k] = new Int32Array(cap * NREL).fill(-1); this.rK = new Uint8Array(cap * NREL); this.rT = new Float32Array(cap * NREL);
     this.pl = new Array(cap).fill(null); this.cz = new Array(cap).fill(null); // plano em andamento e motivo pendente
@@ -40,21 +40,21 @@ export class Population { // operações de vida, morte, transformação e ocupa
   spawn(sp, x, y, o = {}) {
     const A = this.A, i = A.free.pop(); if (i === undefined) { this.stats.capHit++; return -1; } const s = SPECIES[sp], r = this.rng; A.n++; if (i >= A.hi) A.hi = i + 1;
     A.alive[i] = 1; A.sp[i] = sp; A.fac[i] = s.fac; A.x[i] = x; A.y[i] = y; A.z[i] = s.alt || 0; A.vx[i] = A.vy[i] = 0; A.hd[i] = r.next() * 6.28; A.mhp[i] = A.hp[i] = s.hp * r.range(.85, 1.15);
-    for (const k of ['fear', 'grief', 'inf', 'burn', 'slow', 'stun', 'poison', 'conf', 'stuck', 'cd', 'cd2', 'seen', 'stT', 'near', 'thi', 'sle', 'pain', 'str', 'sev', 'dt0', 'gL', 'gM', 'rer', 'rp', 'age', 'why', 'bk', 'ride', 'qn', 'inf0', 'medT', 'chl', 'iso', 'isk', 'med', 'nst', 'cb', 'cs', 'kn']) A[k][i] = 0; A.told[i] = -99; for (const k of ['inb', 'home', 'work', 'fam', 'lead', 'tgt', 'tb', 'sq', 'veh', 'ammo', 'shelter', 'mate', 'last', 'sus']) A[k][i] = -1; A.uid[i] = ++this.people; A.lastN[i] = this.noiseId; A.pl[i] = A.cz[i] = null;
+    for (const k of ['fear', 'grief', 'inf', 'burn', 'slow', 'stun', 'poison', 'conf', 'stuck', 'cd', 'cd2', 'seen', 'stT', 'near', 'thi', 'sle', 'pain', 'str', 'sev', 'dt0', 'gL', 'gM', 'rer', 'rp', 'age', 'why', 'bk', 'ride', 'qn', 'inf0', 'medT', 'chl', 'iso', 'isk', 'med', 'nst', 'cb', 'cs', 'kn', 'tog', 'togU', 'trN']) A[k][i] = 0; A.told[i] = -99; for (const k of ['inb', 'home', 'work', 'fam', 'lead', 'tgt', 'tb', 'sq', 'veh', 'ammo', 'shelter', 'mate', 'last', 'sus']) A[k][i] = -1; A.uid[i] = ++this.people; A.lastN[i] = this.noiseId; A.pl[i] = A.cz[i] = null;
     A.hun[i] = r.next() * .6; A.fat[i] = r.next() * .5; A.soc[i] = r.next() * .6; A.fun[i] = r.next() * .6; A.st[i] = s.grp === 'civil' ? ST.ROT : s.grp === 'unidade' ? ST.UNIT : ST.CRE; A.prof[i] = A.arm[i] = A.flags[i] = A.kills[i] = A.ini[i] = A.step[i] = A.alt[i] = A.cnt[i] = 0; A.ac[i] = -1; A.eq[i] = -1; A.path[i] = null; A.pi[i] = 0; A.think[i] = this.t + r.next() * 2; A.off[i] = (r.next() < .5 ? -1 : 1) * r.range(.8, 1.15);
     for (let k = 0; k < 12; k++) A.per[i * 12 + k] = clamp((r.next() + r.next() + r.next()) / 3 * 1.5 - .25, 0, 1) * 255; if (s.int) A.per[i * 12 + 2] = clamp(A.per[i * 12 + 2] * .5 + s.int * 127, 0, 255);
     A.mT.fill(0, i * NMEM, i * NMEM + NMEM); A.rK.fill(0, i * NREL, i * NREL + NREL); if (s.grp === 'civil') this.temper(i); A.air[i] = s.mv === MV.FLY ? 1 : 0; Object.entries(o).forEach(([k, v]) => { A[k][i] = v; }); this.count[sp]++; this.facN[A.fac[i]]++; return i;
   }
   // registro de quem morreu, se transformou ou saiu: nome e destino continuam consultáveis
-  farewell(i, f, c = '') { const A = this.A; if (A.age[i] > 0 || SPECIES[A.sp[i]].grp === 'civil') this.gone.set(A.uid[i], { n: nameOf(i, A.fam[i]), f, c, t: Math.round(this.t), x: Math.round(A.x[i]), y: Math.round(A.y[i]), a: A.age[i], p: A.prof[i], o: A.fam[i] }); }
+  farewell(i, f, c = '', by = -1) { const A = this.A; if (A.age[i] > 0 || SPECIES[A.sp[i]].grp === 'civil') this.gone.set(A.uid[i], { n: nameOf(i, A.fam[i]), f, c, t: Math.round(this.t), x: Math.round(A.x[i]), y: Math.round(A.y[i]), a: A.age[i], p: A.prof[i], o: A.fam[i], ...this.lastFacts(i, f, by) }); if (this.favs.size) this.favGone(A.uid[i]); }
   release(i) { const A = this.A; if (!A.alive[i]) return; if (A.cs[i]) { this.cl.delete(i); this.fly.delete(i); } if (A.inb[i] >= 0) this.leave(i, true); if (A.veh[i] >= 0) this.veh.ejectDriver(i); if (A.ride[i]) this.offRide(i); A.alive[i] = 0; A.path[i] = null; A.free.push(i); A.n--; this.count[A.sp[i]]--; this.facN[A.fac[i]]--; const f = this.famM.get(A.fam[i]); if (f) { const k = f.indexOf(i); if (k >= 0) f.splice(k, 1); } if (A.sq[i] >= 0) { const q = this.squads.get(A.sq[i]); if (q) { const k = q.m.indexOf(i); if (k >= 0) q.m.splice(k, 1); } } }
   kill(i, cause = '', by = -1) {
     const A = this.A; if (!A.alive[i]) return; const s = SPECIES[A.sp[i]], x = A.x[i], y = A.y[i], fac = A.fac[i], inb = A.inb[i];
     if (by >= 0 && A.alive[by] && A.kills[by] < 255) A.kills[by]++; if (A.flags[i] & 128) this.dropBody(i);
     if (s.grp === 'civil') {
-      this.stats.dead++; this.stats.causes[cause] = (this.stats.causes[cause] || 0) + 1; if (A.inf[i] > 0 && !s.immune) { this.turn(i); this.stats.dead--; this.stats.causes[cause]--; return; } this.farewell(i, 'morreu', cause); if (this.nests.length) this.nestKill(x, y);
+      this.stats.dead++; this.stats.causes[cause] = (this.stats.causes[cause] || 0) + 1; if (A.inf[i] > 0 && !s.immune) { this.turn(i); this.stats.dead--; this.stats.causes[cause]--; return; } this.farewell(i, 'morreu', cause, by); if (this.nests.length) this.nestKill(x, y);
       for (let k = i * NREL; k < i * NREL + NREL; k++) if (A.rK[k] && A.rT[k] > .3) { const j = A.rI[k]; if (A.alive[j] && A.uid[j] === A.rU[k] && A.fac[j] === 0 && (inb >= 0 ? A.inb[j] === inb : inb === -2 && A.ride[i] > 0 ? A.ride[j] === A.ride[i] : A.inb[j] === -1 && (A.x[j] - x) ** 2 + (A.y[j] - y) ** 2 < 1600)) this.mourn(j, A.uid[i], x, y); } // só fica sabendo quem estava perto; os outros descobrem depois
-    } else if (s.grp === 'hostil') { this.stats.killed++; this.stats.bySp[A.sp[i]] = (this.stats.bySp[A.sp[i]] || 0) + 1; this.gov.money += 1.5 + s.hp / 90; } else if (s.grp === 'unidade') this.stats.unitsLost++; else if (s.nest) { this.nestDied(i, cause, by); this.release(i); return; }
+    } else if (s.grp === 'hostil') { this.noteKill(i, by, cause); this.stats.killed++; this.stats.bySp[A.sp[i]] = (this.stats.bySp[A.sp[i]] || 0) + 1; this.gov.money += 1.5 + s.hp / 90; } else if (s.grp === 'unidade') this.stats.unitsLost++; else if (s.nest) { this.nestDied(i, cause, by); this.release(i); return; }
     if (inb < 0 && !(inb === -2 && A.ride[i] > 0)) { this.corpses.push({ x, y, t: this.t, sp: A.sp[i], uid: s.grp === 'civil' ? A.uid[i] : 0, z: A.cs[i] ? A.z[i] : 0 }); if (this.corpses.length > 700) this.corpses.shift(); this.ev({ t: 'morte', x, y, sp: A.sp[i], s: s.size }); if (s.size >= 4) this.booms.push([x, y, s.size * 1.5]); }
     this.release(i);
   }
