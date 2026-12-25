@@ -9,6 +9,8 @@ export class RNG {
 export const hashStr = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
 export const h01 = n => { n = Math.imul(n ^ (n >>> 16), 0x45d9f3b); n = Math.imul(n ^ (n >>> 16), 0x45d9f3b); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
 export const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+// distância: raiz simples no lugar de Math.hypot, que é bem mais lento e pode arredondar diferente em cada navegador
+export const hyp = (a, b) => Math.sqrt(a * a + b * b);
 export const dist2 = (a, b, c, d) => (a - c) * (a - c) + (b - d) * (b - d);
 
 export class Heap { // heap binário mínimo sobre arrays tipados, reutilizado entre buscas

@@ -1,5 +1,5 @@
 // Mundo físico: geometria real -> grade de colisão, prédios, malha viária. Não depende da câmera.
-import { RNG, hashStr, h01, clamp } from './util.js';
+import { RNG, hashStr, h01, clamp, hyp } from './util.js';
 export const F = { BUILD: 1, WATER: 2, BRIDGE: 4, RUBBLE: 8, WALL: 16, OBST: 32, ROAD: 64, GATE: 128 };
 // tabela de passagem por tipo de locomoção (ver MV em species.js)
 export const PASS = Array.from({ length: 8 }, (_, mv) => Uint8Array.from({ length: 256 }, (_, f) => {
@@ -16,6 +16,7 @@ export const PASS = Array.from({ length: 8 }, (_, mv) => Uint8Array.from({ lengt
   }
 }));
 export const BCLS = ['Residência', 'Comércio', 'Indústria', 'Hospital', 'Escola', 'Templo', 'Órgão público', 'Transporte', 'Rural', 'Militar', 'Escritório', 'Polícia', 'Bombeiros', 'Mercado', 'Lazer'];
+const ROOM = [1, 2, 1, 2, 2.5, 2.5, 2, 2, 1, 1.5, 1.5, 1.5, 1.5, 2, 2];
 export const BC = { HOME: 0, SHOP: 1, IND: 2, MED: 3, SCHOOL: 4, CHURCH: 5, CIVIC: 6, TRANSP: 7, FARM: 8, MIL: 9, OFFICE: 10, POLICE: 11, FIRE: 12, FOOD: 13, FUN: 14 };
 export const ROAD_W = [16, 14, 12, 10, 8, 7, 5.5, 4.5, 6, 2.4]; // largura visual/lógica por classe
 export const ROAD_NAME = ['Rodovia', 'Via expressa', 'Avenida', 'Avenida secundária', 'Rua coletora', 'Rua', 'Rua calma', 'Via de serviço', 'Calçadão', 'Passagem de pedestres'];
@@ -72,7 +73,7 @@ export class World {
     this.bring = new Array(n); this.bdirty = new Set();
     for (let i = 0; i < n; i++) {
       const p = this.bring[i] = decodeRing(c.bg[i], q); let x = 0, y = 0; const m = p.length; for (let k = 0; k < m; k += 2) { x += p[k]; y += p[k + 1]; } x /= m / 2; y /= m / 2;
-      let r = 0; for (let k = 0; k < m; k += 2) r = Math.max(r, Math.hypot(p[k] - x, p[k + 1] - y));
+      let r = 0; for (let k = 0; k < m; k += 2) r = Math.max(r, hyp(p[k] - x, p[k + 1] - y));
       this.bx[i] = x; this.by[i] = y; this.brad[i] = r; const a = this.barea[i] = Math.abs(ringArea(p)) || 10, h = this.bh[i] = Math.max(2.5, c.bh[i] / 10);
       this.bmax[i] = this.bhp[i] = clamp(60 + Math.sqrt(a) * Math.pow(h, .8) * 2.2, 70, 6000); this.bdoorHp[i] = 40 + Math.min(120, Math.sqrt(a) * 2); this.bcap[i] = clamp(a * h / 60, 3, 900);
       const k = this.fillRings([p], c => { this.g[c] |= F.BUILD; this.gb[c] = i; });
@@ -96,14 +97,14 @@ export class World {
       let a = node(P[0], P[1]), len = 0, cur = [P[0] * q, P[1] * q];
       const close = (x, y) => { const b = node(x, y); if (b !== a && cur.length >= 4) { eA.push(a); eB.push(b); eC.push(k); eF.push(br ? 1 : 0); eN.push(nm); for (const v of cur) pts.push(v); eP.push(pts.length); } a = b; len = 0; cur = [x * q, y * q]; };
       for (let i = 2; i < P.length; i += 2) {
-        const x0 = P[i - 2], y0 = P[i - 1], x1 = P[i], y1 = P[i + 1], d = Math.hypot(x1 - x0, y1 - y0), m = Math.max(1, Math.ceil(d / STEP));
+        const x0 = P[i - 2], y0 = P[i - 1], x1 = P[i], y1 = P[i + 1], d = hyp(x1 - x0, y1 - y0), m = Math.max(1, Math.ceil(d / STEP));
         for (let s = 1; s <= m; s++) { const x = s === m ? x1 : Math.round(x0 + (x1 - x0) * s / m), y = s === m ? y1 : Math.round(y0 + (y1 - y0) * s / m); cur.push(x * q, y * q); len += d / m; if (len >= STEP || (s === m && ((use.get(key(x, y)) || 0) > 1 || i === P.length - 2))) close(x, y); }
       }
     }
     const ne = this.ne = eA.length, nn = this.nn = nx.length;
     this.nx = Float32Array.from(nx); this.ny = Float32Array.from(ny); this.eA = Int32Array.from(eA); this.eB = Int32Array.from(eB); this.eC = Uint8Array.from(eC); this.eF = Uint8Array.from(eF); this.eN = Int32Array.from(eN); this.eP = Int32Array.from(eP); this.pts = Float32Array.from(pts);
     this.eL = new Float32Array(ne); this.eHp = new Float32Array(ne);
-    for (let e = 0; e < ne; e++) { let L = 0; for (let i = eP[e] + 2; i < eP[e + 1]; i += 2) L += Math.hypot(pts[i] - pts[i - 2], pts[i + 1] - pts[i - 1]); this.eL[e] = Math.max(.5, L); this.eHp[e] = 260 + ROAD_W[eC[e]] * 45; this.rasterRoad(e); }
+    for (let e = 0; e < ne; e++) { let L = 0; for (let i = eP[e] + 2; i < eP[e + 1]; i += 2) L += hyp(pts[i] - pts[i - 2], pts[i + 1] - pts[i - 1]); this.eL[e] = Math.max(.5, L); this.eHp[e] = 260 + ROAD_W[eC[e]] * 45; this.rasterRoad(e); }
     const deg = new Int32Array(nn + 1); for (let e = 0; e < ne; e++) { deg[eA[e] + 1]++; deg[eB[e] + 1]++; } for (let i = 0; i < nn; i++) deg[i + 1] += deg[i];
     this.aS = deg; const f = deg.slice(); this.aE = new Int32Array(ne * 2); for (let e = 0; e < ne; e++) { this.aE[f[eA[e]]++] = e; this.aE[f[eB[e]]++] = e; }
     for (let e = 0; e < ne; e++) this.checkEdge(e);
@@ -112,7 +113,7 @@ export class World {
     const mx = new Float32Array(ne), my = new Float32Array(ne); for (let e = 0; e < ne; e++) { mx[e] = (this.nx[eA[e]] + this.nx[eB[e]]) / 2; my[e] = (this.ny[eA[e]] + this.ny[eB[e]]) / 2; } this.ehash = this.hash2(mx, my, ne, 64);
     this.carEdges = []; for (let e = 0; e < ne; e++) if (eC[e] < 7 && eC[e] !== 8 && !(this.eF[e] & 6) && this.carComp && this.carComp[eA[e]] === this.carMain) this.carEdges.push(e);
   }
-  walkEdge(e, step, fn) { const P = this.pts; for (let i = this.eP[e] + 2; i < this.eP[e + 1]; i += 2) { const x0 = P[i - 2], y0 = P[i - 1], dx = P[i] - x0, dy = P[i + 1] - y0, d = Math.hypot(dx, dy) || 1e-3, m = Math.max(1, Math.ceil(d / step)); for (let s = 0; s <= m; s++) fn(x0 + dx * s / m, y0 + dy * s / m, dx / d, dy / d); } }
+  walkEdge(e, step, fn) { const P = this.pts; for (let i = this.eP[e] + 2; i < this.eP[e + 1]; i += 2) { const x0 = P[i - 2], y0 = P[i - 1], dx = P[i] - x0, dy = P[i + 1] - y0, d = hyp(dx, dy) || 1e-3, m = Math.max(1, Math.ceil(d / step)); for (let s = 0; s <= m; s++) fn(x0 + dx * s / m, y0 + dy * s / m, dx / d, dy / d); } }
   rasterRoad(e) {
     const w = Math.max(this.cs * .5, ROAD_W[this.eC[e]] / 2 + (this.eC[e] < 8 ? 1.5 : 0)), cs = this.cs, g = this.g, m = Math.ceil(w / cs), foot = this.eC[e] === 9; let pc = -1;
     this.walkEdge(e, cs * .4, (x, y, ux, uy) => {
@@ -120,7 +121,7 @@ export class World {
       // a via real vence: becos mais estreitos que a célula, passagens cobertas e viadutos ficam livres só na linha central
       if (g[c] & F.BUILD) { g[c] &= ~F.BUILD; this.gb[c] = -1; }
       // a rua não pode se ligar só pela quina de dois prédios: abre a célula por onde a linha passa mais perto
-      if (pc >= 0 && pc !== c) { const X = c % this.gw, Y = c / this.gw | 0, U = pc % this.gw, V = pc / this.gw | 0; if (X !== U && Y !== V && Math.abs(X - U) === 1 && Math.abs(Y - V) === 1) { const a = V * this.gw + X, b = Y * this.gw + U; if (g[a] & F.BUILD && g[b] & F.BUILD) { const d = Math.hypot((X + .5) * cs - x, (V + .5) * cs - y) < Math.hypot((U + .5) * cs - x, (Y + .5) * cs - y) ? a : b; g[d] &= ~F.BUILD; this.gb[d] = -1; if (!foot) g[d] |= F.ROAD; } } } pc = c;
+      if (pc >= 0 && pc !== c) { const X = c % this.gw, Y = c / this.gw | 0, U = pc % this.gw, V = pc / this.gw | 0; if (X !== U && Y !== V && Math.abs(X - U) === 1 && Math.abs(Y - V) === 1) { const a = V * this.gw + X, b = Y * this.gw + U; if (g[a] & F.BUILD && g[b] & F.BUILD) { const d = hyp((X + .5) * cs - x, (V + .5) * cs - y) < hyp((U + .5) * cs - x, (Y + .5) * cs - y) ? a : b; g[d] &= ~F.BUILD; this.gb[d] = -1; if (!foot) g[d] |= F.ROAD; } } } pc = c;
       for (let k = -m; k <= m; k++) { const o = k * w / m, px = x - uy * o, py = y + ux * o; if (px < 0 || py < 0 || px >= this.W || py >= this.H) continue; const d = this.cell(px, py); if (g[d] & F.WATER) g[d] |= F.BRIDGE; if (!foot && !(g[d] & F.BUILD)) g[d] |= F.ROAD; }
     });
   }
@@ -152,8 +153,9 @@ export class World {
     return false;
   }
   components() {
-    const lab = (mask) => { const c = new Int32Array(this.nn).fill(-1), sz = []; const st = []; for (let s = 0; s < this.nn; s++) { if (c[s] >= 0) continue; const id = sz.length; let n = 0; c[s] = id; st.push(s); while (st.length) { const u = st.pop(); n++; for (let k = this.aS[u]; k < this.aS[u + 1]; k++) { const e = this.aE[k]; if (this.eF[e] & mask) continue; const v = this.eA[e] === u ? this.eB[e] : this.eA[e]; if (c[v] < 0) { c[v] = id; st.push(v); } } } sz.push(n); } let m = 0; sz.forEach((v, i) => { if (v > sz[m]) m = i; }); return [c, m, sz]; };
+    const lab = (mask, E = this.eF) => { const c = new Int32Array(this.nn).fill(-1), sz = []; const st = []; for (let s = 0; s < this.nn; s++) { if (c[s] >= 0) continue; const id = sz.length; let n = 0; c[s] = id; st.push(s); while (st.length) { const u = st.pop(); n++; for (let k = this.aS[u]; k < this.aS[u + 1]; k++) { const e = this.aE[k]; if (E[e] & mask) continue; const v = this.eA[e] === u ? this.eB[e] : this.eA[e]; if (c[v] < 0) { c[v] = id; st.push(v); } } } sz.push(n); } let m = 0; sz.forEach((v, i) => { if (v > sz[m]) m = i; }); return [c, m, sz]; };
     let sz; [this.comp, this.mainComp, sz] = lab(2); this.okc = Uint8Array.from(sz, n => n >= 40 || n === Math.max(...sz.slice(0, 50)) ? 1 : 0); this.okc[this.mainComp] = 1; /* a rede que já valia no começo continua valendo mesmo quando um muro a separa do resto */ if (!this.ok0) { this.ok0 = new Uint8Array(this.nn); for (let n = 0; n < this.nn; n++) this.ok0[n] = this.okc[this.comp[n]]; } else for (let n = 0; n < this.nn; n++) if (this.ok0[n]) this.okc[this.comp[n]] = 1; [this.carComp, this.carMain] = lab(4);
+    if (this.eF0 && this.nc0 !== this.ne) { this.nc0 = this.ne; this.comp0 = lab(2, this.eF0)[0]; } /* ligações da cidade como todos a conhecem, antes de qualquer estrago */
   }
   revalidate(x, y, r) { const l = []; this.near(this.ehash, x, y, r + 40, e => { this.checkEdge(e); l.push(e); }); this.compDirty = true; this.reflood(x, y, r + 12); return l; }
   classify() {
@@ -174,12 +176,13 @@ export class World {
   // Malha de acesso: cada célula caminhável sabe em que direção fica a rua mais próxima POR CAMINHO (não em linha reta).
   initAccess() {
     const N = this.g.length, gw = this.gw, own = this.own = new Int32Array(N).fill(-1), dir = this.adir = new Uint8Array(N).fill(255), Q = new Int32Array(N); this.adx = [1, 0, -1, 0, 1, -1, -1, 1]; this.ady = [0, 1, 0, -1, 1, 1, -1, -1]; this.dlt = this.adx.map((x, k) => x + this.ady[k] * gw); let t = 0;
-    for (let pass = 0; pass < 2; pass++) for (let e = 0; e < this.ne; e++) { if (this.eF[e] & 10 || (this.eF[e] & 1) !== pass || !this.okc[this.comp[this.eA[e]]]) continue; const L = this.eL[e] / 2, P = this.pts; let d = 0, px = P[this.eP[e]], py = P[this.eP[e] + 1]; this.walkEdge(e, this.cs * .8, (x, y) => { d += Math.hypot(x - px, y - py); px = x; py = y; const c = this.cell(x, y); if (own[c] < 0 && PASS[0][this.g[c]]) { own[c] = d < L ? this.eA[e] : this.eB[e]; dir[c] = 8; Q[t++] = c; } }); }
+    for (let pass = 0; pass < 2; pass++) for (let e = 0; e < this.ne; e++) { if (this.eF[e] & 10 || (this.eF[e] & 1) !== pass || !this.okc[this.comp[this.eA[e]]]) continue; const L = this.eL[e] / 2, P = this.pts; let d = 0, px = P[this.eP[e]], py = P[this.eP[e] + 1]; this.walkEdge(e, this.cs * .8, (x, y) => { d += hyp(x - px, y - py); px = x; py = y; const c = this.cell(x, y); if (own[c] < 0 && PASS[0][this.g[c]]) { own[c] = d < L ? this.eA[e] : this.eB[e]; dir[c] = 8; Q[t++] = c; } }); }
     this.flood(Q, 0, t);
   }
-  flood(Q, h, t) { const { own, adir: dir, g, gw, gh, dlt } = this, P = PASS[0]; while (h < t) { const c = Q[h++], x = c % gw, y = (c - x) / gw; for (let k = 0; k < 8; k++) { if (x + this.adx[k] < 0 || x + this.adx[k] >= gw || y + this.ady[k] < 0 || y + this.ady[k] >= gh) continue; const v = c + dlt[k]; if (own[v] >= 0 || !P[g[v]]) continue; if (k > 3 && !(P[g[c + this.adx[k]]] && P[g[c + this.ady[k] * gw]])) continue; own[v] = own[c]; dir[v] = k < 4 ? k ^ 2 : k === 4 ? 6 : k === 5 ? 7 : k === 6 ? 4 : 5; Q[t++] = v; } } }
+  flood(Q, h, t) { const { own, adir: dir, g, gw, dlt } = this, P = PASS[0], X1 = this.W / this.cs - .5, Y1 = this.H / this.cs - .5; /* a última fileira de células pode ter o centro fora do mapa: por ali ninguém anda */ while (h < t) { const c = Q[h++], x = c % gw, y = (c - x) / gw; for (let k = 0; k < 8; k++) { if (x + this.adx[k] < 0 || x + this.adx[k] >= X1 || y + this.ady[k] < 0 || y + this.ady[k] >= Y1) continue; const v = c + dlt[k]; if (own[v] >= 0 || !P[g[v]]) continue; if (k > 3 && !(P[g[c + this.adx[k]]] && P[g[c + this.ady[k] * gw]])) continue; own[v] = own[c]; dir[v] = k < 4 ? k ^ 2 : k === 4 ? 6 : k === 5 ? 7 : k === 6 ? 4 : 5; Q[t++] = v; } } }
   reflood(x, y, r) { const cs = this.cs, gw = this.gw, x0 = clamp((x - r) / cs | 0, 1, gw - 2), x1 = clamp((x + r) / cs | 0, 1, gw - 2), y0 = clamp((y - r) / cs | 0, 1, this.gh - 2), y1 = clamp((y + r) / cs | 0, 1, this.gh - 2), Q = []; for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) { const c = j * gw + i; if (this.own[c] >= 0 && PASS[0][this.g[c]]) Q.push(c); } this.flood(Q, 0, Q.length); }
   toRoad(x, y) { let c = this.cell(x, y); const n = this.own[c]; if (n < 0) return null; const o = [], cs = this.cs, gw = this.gw; for (let k = 0; k < 4000 && this.adir[c] < 8; k++) { c += this.dlt[this.adir[c]]; if (k % 2 || this.adir[c] === 8) o.push((c % gw + .5) * cs, ((c / gw | 0) + .5) * cs); } return { n, p: o }; }
+  room(b) { return this.bcap[b] * ROOM[this.bcls[b]]; } // quanta gente cabe: loja, escola e templo recebem bem mais por metro que uma casa
   door0(b) { return 40 + Math.min(120, Math.sqrt(this.barea[b]) * 2); } // resistência da porta inteira
   door(b) { // porta sob demanda: célula da borda com acesso REAL à rua, a mais próxima dela
     if (this.bdoorOk[b]) return this.bdoorOk[b] > 0; const cs = this.cs, gw = this.gw, r = this.brad[b] + cs * 2, x0 = clamp((this.bx[b] - r) / cs | 0, 1, gw - 2), x1 = clamp((this.bx[b] + r) / cs | 0, 1, gw - 2), y0 = clamp((this.by[b] - r) / cs | 0, 1, this.gh - 2), y1 = clamp((this.by[b] + r) / cs | 0, 1, this.gh - 2); let bs = 1e12, bc = -1;
@@ -189,14 +192,14 @@ export class World {
   // por onde se sai de um prédio: a porta ou, se ela não existe ou foi tapada por uma obra, o chão livre mais próximo que dá na rua
   wayOut(b) {
     if (this.door(b) && this.pass(this.bdx[b], this.bdy[b], 0)) return { x: this.bdx[b], y: this.bdy[b] }; const cs = this.cs, gw = this.gw, X = this.bx[b] / cs | 0, Y = this.by[b] / cs | 0, n = Math.ceil((this.brad[b] + 60) / cs); let f = null, fd = 1e9, g = null, gd = 1e9;
-    for (let r = 0; r <= n && !(f && r > fd); r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i += Math.abs(j) === r ? 1 : Math.max(1, 2 * r)) { const x = (X + i + .5) * cs, y = (Y + j + .5) * cs; if (!this.pass(x, y, 0)) continue; const d = Math.hypot(i, j), c = (Y + j) * gw + X + i; if (this.own[c] >= 0) { if (d < fd) { fd = d; f = { x, y }; } } else if (d < gd) { gd = d; g = { x, y }; } } return f || g;
+    for (let r = 0; r <= n && !(f && r > fd); r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i += Math.abs(j) === r ? 1 : Math.max(1, 2 * r)) { const x = (X + i + .5) * cs, y = (Y + j + .5) * cs; if (!this.pass(x, y, 0)) continue; const d = hyp(i, j), c = (Y + j) * gw + X + i; if (this.own[c] >= 0) { if (d < fd) { fd = d; f = { x, y }; } } else if (d < gd) { gd = d; g = { x, y }; } } return f || g;
   }
   nearestNode(x, y, R = 120, main = true) {
     let best = -1, bd = R * R; for (let r = 40; r <= R + 40; r *= 2) { this.near(this.nhash, x, y, Math.min(r, R), n => { if (main && !this.okc[this.comp[n]]) return; const d = (this.nx[n] - x) ** 2 + (this.ny[n] - y) ** 2; if (d < bd) { bd = d; best = n; } }); if (best >= 0 && bd <= r * r) break; } return best;
   }
   nearestB(k, x, y, R, ok) { const h = this.clsHash[k]; let b = -1, bd = R * R; for (let r = 160; r <= R * 2; r *= 2) { this.near(h, x, y, Math.min(r, R), j => { const i = h.map[j], d = (this.bx[i] - x) ** 2 + (this.by[i] - y) ** 2; if (d < bd && this.bst[i] < 2 && (!ok || ok(i))) { bd = d; b = i; } }); if (b >= 0 && bd <= r * r) break; } return b; }
   initTreeHash() { const n = this.trees.length >> 1, X = new Float32Array(n), Y = new Float32Array(n); for (let i = 0; i < n; i++) { X[i] = this.trees[2 * i]; Y[i] = this.trees[2 * i + 1]; } this.thash = this.hash2(X, Y, n, 48); }
-  initTerrain() { const el = this.city.el; this.slope = new Float32Array(4096); if (!el) return; const sx = this.W / 63, sy = this.H / 63; for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) { const a = el[j * 64 + Math.min(63, i + 1)] - el[j * 64 + Math.max(0, i - 1)], b = el[Math.min(63, j + 1) * 64 + i] - el[Math.max(0, j - 1) * 64 + i]; this.slope[j * 64 + i] = 1 / (1 + 1.4 * Math.hypot(a / (2 * sx), b / (2 * sy))); } }
+  initTerrain() { const el = this.city.el; this.slope = new Float32Array(4096); if (!el) return; const sx = this.W / 63, sy = this.H / 63; for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) { const a = el[j * 64 + Math.min(63, i + 1)] - el[j * 64 + Math.max(0, i - 1)], b = el[Math.min(63, j + 1) * 64 + i] - el[Math.max(0, j - 1) * 64 + i]; this.slope[j * 64 + i] = 1 / (1 + 1.4 * hyp(a / (2 * sx), b / (2 * sy))); } }
   slopeAt(x, y) { return this.slope[clamp(y / this.H * 63 | 0, 0, 63) * 64 + clamp(x / this.W * 63 | 0, 0, 63)] || 1; }
   streetName(x, y) { let b = '', bd = 1e9; this.near(this.ehash, x, y, 60, e => { if (this.eN[e] < 0) return; const n = this.eA[e], d = (this.nx[n] - x) ** 2 + (this.ny[n] - y) ** 2; if (d < bd) { bd = d; b = this.city.names[this.eN[e]]; } }); return b; }
 }

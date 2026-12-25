@@ -2,14 +2,14 @@
 // sobe pela escada do prédio e ataca lá em cima. E a busca: quem vasculha uma área e não acha nada na superfície conclui que está enterrado.
 import { SPECIES } from './species.js';
 import { CATALOG } from './catalog.js';
-import { clamp, h01 } from './util.js';
-const NEAR = 14, UP = 6, gap = (S, i, x, y) => Math.hypot(x - S.A.x[i], y - S.A.y[i]);
+import { clamp, h01, hyp } from './util.js';
+const NEAR = 14, UP = 6, gap = (S, i, x, y) => hyp(x - S.A.x[i], y - S.A.y[i]);
 export class Assault {
   initAssault() { this.asc = new Map(); } // quem está na escada: { u: quem é, b: prédio, t: quando chega }. Não vai para o arquivo salvo: ao recarregar, a pessoa sai pela porta e recomeça
   // foco localizado que este grupo não consegue atingir de onde está
   hardNest(i, q, e) {
     const S = this, A = S.A, w = S.w; let b = null, bd = 1e9; for (const N of S.nests) {
-      if (N.known !== 2 || N.z >= -1 && (N.z < 20 || N.b < 0 || w.bst[N.b] >= 2 || S.canHit(e, N.i, 1.7))) continue; const d = gap(S, i, N.x, N.y); if (d < bd && Math.min(d, Math.hypot(N.x - q.x, N.y - q.y)) < Math.max(70, q.r + 45)) { bd = d; b = N; }
+      if (N.known !== 2 || N.z >= -1 && (N.z < 20 || N.b < 0 || w.bst[N.b] >= 2 || S.canHit(e, N.i, 1.7))) continue; const d = gap(S, i, N.x, N.y); if (d < bd && Math.min(d, hyp(N.x - q.x, N.y - q.y)) < Math.max(70, q.r + 45)) { bd = d; b = N; }
     } return b;
   }
   // devolve 1 quando já decidiu o que a pessoa faz. go: anda até um ponto, com a mesma regra das outras ordens
@@ -32,12 +32,12 @@ export class Assault {
     const S = this, A = S.A, t = S.t, b = A.cb[i] - 1, x = A.x[i], y = A.y[i]; A.vx[i] = A.vy[i] = 0; if (t > A.think[i]) { A.think[i] = t + .45; let j = e.dmg || e.aoe ? S.acquire(x, y, A.z[i] + 1.7, e, b, e.range) : -1; if (j >= 0 && !S.safeShot(e, j)) j = -1; A.tgt[i] = j; }
     const j = A.tgt[i]; if (j >= 0 && A.alive[j] && A.fac[j] > 1 && gap(S, i, A.x[j], A.y[j]) < e.range && t >= A.cd[i] && (A.ammo[i] > 0 || !e.ammo)) { A.cd[i] = t + e.reload * S.rofMul(x, y) * S.rng.range(.85, 1.15); if (e.ammo) A.ammo[i]--; A.hd[i] = Math.atan2(A.y[j] - y, A.x[j] - x); S.fire(e, x, y, A.z[i] + 1.5, j, i); }
     if (S.t > A.cd2[i]) { A.cd2[i] = t + 1; if (A.ammo[i] <= 0 && e.ammo && S.rng.next() < .2) A.ammo[i] = Math.ceil(e.ammo * .5); }
-    const N = S.nests.find(N => N.b === b && N.known === 2 && N.z > 8), T = S.asc.get(i), stay = N && q.order !== 'recuar' && Math.hypot(q.x - N.x, q.y - N.y) < Math.max(160, q.r * 2 + 60) || q.order === 'perseguir' && N; if (stay) { q.as = { k: 'telhado', t }; if (T) S.asc.delete(i); return; }
+    const N = S.nests.find(N => N.b === b && N.known === 2 && N.z > 8), T = S.asc.get(i), stay = N && q.order !== 'recuar' && hyp(q.x - N.x, q.y - N.y) < Math.max(160, q.r * 2 + 60) || q.order === 'perseguir' && N; if (stay) { q.as = { k: 'telhado', t }; if (T) S.asc.delete(i); return; }
     if (!T || T.u !== A.uid[i]) { S.asc.set(i, { u: A.uid[i], b, t: t + 1 + clamp(S.w.bh[b] / 4, 1, 40) }); return; } if (t < T.t) return; S.asc.delete(i); const o = S.w.wayOut(b); S.onStreet(i, o ? o.x : x, o ? o.y : y);
   }
   // busca numa área suspeita: nada na superfície depois de um tempo quer dizer que está enterrado; insistindo, a equipe acaba achando a boca do túnel
   digHint(N) {
-    const S = this, A = S.A; if (N.known !== 1 || N.z >= 0) return; let n = 0; S.eachNear(N.ex, N.ey, Math.max(45, N.er), 0, j => { if (A.fac[j] === 1 && A.inb[j] === -1 && !A.z[j] && Math.hypot(A.x[j] - N.ex, A.y[j] - N.ey) < Math.max(45, N.er)) n++; }); if (n < 2) return; N.dig = (N.dig || 0) + 1;
+    const S = this, A = S.A; if (N.known !== 1 || N.z >= 0) return; let n = 0; S.eachNear(N.ex, N.ey, Math.max(45, N.er), 0, j => { if (A.fac[j] === 1 && A.inb[j] === -1 && !A.z[j] && hyp(A.x[j] - N.ex, A.y[j] - N.ey) < Math.max(45, N.er)) n++; }); if (n < 2) return; N.dig = (N.dig || 0) + 1;
     if (N.dig === 8) S.log('aviso', `As equipes não acharam nada na superfície${S.near1({ x: N.ex, y: N.ey })}. Deve estar debaixo da terra: um sensor sísmico mostra o ponto exato`, N.ex, N.ey); else if (N.dig >= 34) S.spotNest(N, 'tropa', 0);
   }
 }

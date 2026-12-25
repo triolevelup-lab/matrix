@@ -1,6 +1,7 @@
 // Chamados à polícia. Quem vê uma ameaça e tem sinal pode telefonar; ligações sobre o mesmo lugar viram uma ocorrência só. A ronda a pé mais
 // próxima atende o que está perto, a viatura sai para o que está longe e, terminado o atendimento, a equipe volta à ronda.
 // A polícia só sabe o que lhe contam: sem sinal, sem testemunha ou sem delegacia, ninguém vem.
+import { hyp } from './util.js';
 import { SPECIES, MV } from './species.js';
 import { CATALOG } from './catalog.js';
 import { MEM, NMEM } from './agents.js';
@@ -14,14 +15,14 @@ export class Police {
   policeUp() { return !this.scn.noGuard && this.w.byCls[BC.POLICE].some(b => this.w.bst[b] < 2); }
   // a lembrança que vale uma ligação: ameaça ou prédio invadido, recente, que esta pessoa ainda não contou à polícia
   toReport(i) {
-    const A = this.A, u = A.uid[i]; let b = -1, bt = this.t - 70; for (let k = i * NMEM; k < i * NMEM + NMEM; k++) if ((A.mT[k] === MEM.THREAT || A.mT[k] === MEM.INVADED) && A.mAt[k] > bt && this.sure(k) > .35 && A.mS[k] <= 2 && !this.sos.some(c => (c.who.includes(u) || c.done > A.mAt[k]) && Math.hypot(c.x - A.mX[k], c.y - A.mY[k]) < JUNTO)) { b = k; bt = A.mAt[k]; } return b;
+    const A = this.A, u = A.uid[i]; let b = -1, bt = this.t - 70; for (let k = i * NMEM; k < i * NMEM + NMEM; k++) if ((A.mT[k] === MEM.THREAT || A.mT[k] === MEM.INVADED) && A.mAt[k] > bt && this.sure(k) > .35 && A.mS[k] <= 2 && !this.sos.some(c => (c.who.includes(u) || c.done > A.mAt[k]) && hyp(c.x - A.mX[k], c.y - A.mY[k]) < JUNTO)) { b = k; bt = A.mAt[k]; } return b;
   }
   callPolice(i) {
     const A = this.A, k = this.toReport(i); if (k < 0 || !this.policeUp()) return false; this.sosAt(A.mX[k], A.mY[k], A.uid[i], A.mT[k] === MEM.THREAT ? Math.max(1, A.mN[k]) : 1); A.told[i] = this.t; A.str[i] = Math.max(0, A.str[i] - .05); add(this.stats, 'sosCalls'); this.life(i, 'policia', A.x[i], A.y[i]); return true;
   }
   // registra o aviso; a informação mais nova corrige o lugar
   sosAt(x, y, u, n) {
-    const t = this.t; let c = this.sos.find(c => Math.hypot(c.x - x, c.y - y) < JUNTO); if (!c) { if (this.sos.length > 40) this.sos.shift(); this.sos.push(c = { id: ++this.sosId, x, y, t, t0: t, n: 0, hos: 0, who: [], to: 0 }); add(this.stats, 'sosNew'); if (t - this.sosSaid > 40) { this.sosSaid = t; this.log('aviso', `Chamado à polícia: ${n > 1 ? 'criaturas' : 'uma criatura'}${this.near1({ x, y })}`, x, y); } }
+    const t = this.t; let c = this.sos.find(c => hyp(c.x - x, c.y - y) < JUNTO); if (!c) { if (this.sos.length > 40) this.sos.shift(); this.sos.push(c = { id: ++this.sosId, x, y, t, t0: t, n: 0, hos: 0, who: [], to: 0 }); add(this.stats, 'sosNew'); if (t - this.sosSaid > 40) { this.sosSaid = t; this.log('aviso', `Chamado à polícia: ${n > 1 ? 'criaturas' : 'uma criatura'}${this.near1({ x, y })}`, x, y); } }
     if (c.done) { c.done = c.to = c.n = 0; c.t0 = t; } c.x = x; c.y = y; c.p = this.placeName(x, y); c.t = t; c.n++; c.hos = Math.max(c.hos * .8 | 0, n); if (!c.who.includes(u) && c.who.length < 14) c.who.push(u); const q = c.to && this.squads.get(c.to); if (q && q.base) { q.x = x; q.y = y; } return c;
   }
   // grupo armado a pé, em ronda, sem combate e sem outro chamado
@@ -33,11 +34,11 @@ export class Police {
     const A = this.A, t = this.t; let np = 0; for (const c of this.sos) if (c.to && !this.squads.get(c.to)?.m.length) c.to = 0; this.sos = this.sos.filter(c => t - c.t < (c.done ? 90 : c.to ? 420 : VALE));
     for (const q of this.squads.values()) {
       if (q.auto && !q.post && CATALOG[q.eq].dmg && q.m.length) np++; const b = q.base, j = q.m[0]; if (!b || j === undefined || A.ride[j]) continue; const T = this.tacs.get(q.id); if (q.order !== 'patrulhar') { const c = this.sos.find(c => c.id === b.c); if (c) c.to = 0; q.base = null; continue; } /* quem joga deu outra ordem */
-      if (T && T.n) { b.a = b.t = t; continue; } if (!b.a && Math.hypot(A.x[j] - q.x, A.y[j] - q.y) < 26) b.a = t; if (b.a ? t - b.a > 22 : t - b.t > 260) this.endSos(q); // conferiu o lugar e não há mais nada, ou não conseguiu chegar
+      if (T && T.n) { b.a = b.t = t; continue; } if (!b.a && hyp(A.x[j] - q.x, A.y[j] - q.y) < 26) b.a = t; if (b.a ? t - b.a > 22 : t - b.t > 260) this.endSos(q); // conferiu o lugar e não há mais nada, ou não conseguiu chegar
     }
     const l = this.sos.filter(c => !c.to && !c.done).sort((a, b) => b.n + b.hos * .3 - a.n - a.hos * .3 || a.id - b.id); if (!l.length || !this.policeUp()) return;
     for (const c of l) {
-      const far = car && np < 3 + this.pop0 / 1200, lim = far ? PERTO : PERTO * 2; let b = null, bd = lim; for (const q of this.squads.values()) { if (!this.canAnswer(q)) continue; const d = Math.hypot(A.x[q.m[0]] - c.x, A.y[q.m[0]] - c.y); if (d < bd && (q.auto || d < 260)) { bd = d; b = q; } } if (b) { this.sendPatrol(b, c); continue; }
+      const far = car && np < 3 + this.pop0 / 1200, lim = far ? PERTO : PERTO * 2; let b = null, bd = lim; for (const q of this.squads.values()) { if (!this.canAnswer(q)) continue; const d = hyp(A.x[q.m[0]] - c.x, A.y[q.m[0]] - c.y); if (d < bd && (q.auto || d < 260)) { bd = d; b = q; } } if (b) { this.sendPatrol(b, c); continue; }
       if (far) { const H = this.dispatch(BC.POLICE, 4, c.x, c.y), q = H && this.squads.get(H.sq); if (q) { q.base.c = c.id; c.to = q.id; } car = 0; }
     }
   }

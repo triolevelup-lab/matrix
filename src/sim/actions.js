@@ -3,12 +3,12 @@
 //   plano: passos em sequência separados por ";". Alternativas dentro do passo com "/": se a primeira falhar tenta a próxima (seletor).
 export const FEAT = ['coragem', 'medo', 'inteligencia', 'curiosidade', 'agressividade', 'sociabilidade', 'lealdade', 'sobrevivencia', 'lideranca', 'adaptacao', 'ajuda', 'experiencia',
   'fome', 'sono', 'solidao', 'tedio', 'noite', 'expediente', 'estudante', 'motorista', 'toque', 'ordemabrigo', 'ordemevac', 'emcasa', 'dentro', 'familia', 'famlonge', 'famperto', 'luto', 'ameaca', 'horda', 'colado', 'abrigo', 'zona', 'evac', 'soldado', 'policia', 'machucado', 'infectado', 'vizinhoferido', 'fogo', 'carro', 'armado', 'grupo', 'lider', 'multidao', 'porta', 'barricada', 'predioperto', 'parque', 'agua', 'destroco', 'lembraperigo', 'cansaco', 'bloqueado',
-  'presa', 'presadentro', 'barulho', 'faro', 'soldadoperto', 'isolada', 'bando', 'comandante', 'longeagua', 'recarga', 'vida', 'corpo', 'sede', 'estresse', 'rastro', 'luz', 'chuva', 'mautempo', 'frio', 'calor', 'neve', 'ninho', 'guarda', 'ninholonge', 'ninhoperigo', 'carga', 'fundar', 'escala', 'alto', 'salto', 'telhado', 'presaalta', 'rede', 'escuro'];
+  'presa', 'presadentro', 'barulho', 'faro', 'soldadoperto', 'isolada', 'bando', 'comandante', 'longeagua', 'recarga', 'vida', 'corpo', 'sede', 'estresse', 'rastro', 'luz', 'chuva', 'mautempo', 'frio', 'calor', 'neve', 'ninho', 'guarda', 'ninholonge', 'ninhoperigo', 'carga', 'fundar', 'escala', 'alto', 'salto', 'telhado', 'presaalta', 'rede', 'escuro', 'trabalholonge', 'ruadecarro', 'genteperto'];
 export const TRAITS = FEAT.slice(0, 12);
 export const DOM = ['rotina', 'alerta', 'panico', 'abrigo', 'evacuacao', 'ferido', 'infectado', 'zumbi', 'espreita', 'alien', 'comando', 'nave', 'tita', 'fera', 'escava', 'voador', 'aquatico', 'fauna', 'trepa'];
 const SRC = `
 rotina|Trabalhar|.1+expediente*1.25-toque*2-fome*.3|in:work:180-420|viver
-rotina|Voltar para casa|noite*.6+sono*.5+toque*1.6-emcasa*1.5|in:home:80-200|viver
+rotina|Voltar para casa|noite*.6+sono*.5+toque*1.6-emcasa*1.5|in:home:80-200/drive:home|viver
 rotina|Dormir|noite*1.05+sono*1.25-fome*.3-expediente*.4|in:home:260-440;fx:dormir|viver
 rotina|Cozinhar e comer em casa|fome*1.15+emcasa*.25|in:home:40-90;fx:comer|viver
 rotina|Comprar comida no mercado|fome*1.2-toque-noite*.3|in:food:15-45;fx:comer|viver
@@ -22,7 +22,7 @@ rotina|Sentar e descansar|cansaco*1.2+sono*.2-toque-chuva*.9-mautempo*.8-frio*.5
 rotina|Observar a água|agua*tedio*.9+agua*.15-noite*.4-toque-chuva*.9-mautempo*.8|go:agua;wait:20-60;fx:lazer|viver
 rotina|Ir a um lugar de lazer|tedio*.9+sociabilidade*.2+noite*.1-toque|in:fun:50-140;fx:lazer|viver
 rotina|Encontrar amigos à noite|noite*solidao*.9+noite*sociabilidade*.35-sono*.6-toque|in:fun:60-160;fx:social|viver
-rotina|Conversar com alguém na rua|solidao*.8+sociabilidade*.35-toque-chuva*.8-mautempo*.7-frio*.3|talk:12-30;fx:social|viver
+rotina|Conversar com alguém na rua|genteperto*solidao*.8+genteperto*sociabilidade*.35-toque-chuva*.8-mautempo*.7-frio*.3|talk:12-30;fx:social|viver
 rotina|Visitar um amigo|solidao*1+sociabilidade*.25-noite*.3-toque|in:amigo:60-150;fx:social|viver
 rotina|Visitar a família|famlonge*.4+lealdade*.4+solidao*.4-toque|in:familia:60-150;fx:social|viver
 rotina|Telefonar para a família|familia*lealdade*.45+solidao*.3|fx:telefonar;wait:6-14|viver
@@ -33,14 +33,14 @@ rotina|Ir ao médico|machucado*2.2|in:medical:40-100;fx:tratar|viver
 rotina|Explorar outro bairro|curiosidade*.65+tedio*.3-noite*.6-toque-medo*.2-chuva*.6-mautempo*.8|go:longe;wait:8-20;fx:lazer|viver
 rotina|Caminhar sem rumo|tedio*.45+.1-noite*.4-toque-chuva*.8-mautempo*.8|go:rua;go:rua;fx:lazer|viver
 rotina|Fotografar de um prédio alto|curiosidade*.4+tedio*.3-noite*.5-toque-chuva*.5-mautempo*.6|in:alto:15-40;fx:lazer|viver
-rotina|Dirigir para o trabalho|expediente*1.15+carro*.3-toque*2|drive:work;in:work:180-420|viver
-rotina|Dirigir até outro bairro|curiosidade*.3+tedio*.4-noite*.2-toque-mautempo*.8|drive:longe;go:rua;fx:lazer|viver
-rotina|Dirigir ônibus ou entregas|motorista*expediente*1.9-toque*2|drive:longe:onibus;drive:longe:onibus;fx:trabalhar|viver
+rotina|Dirigir para o trabalho|expediente*trabalholonge*1.7-toque*2|drive:work;in:work:180-420|viver
+rotina|Dirigir até outro bairro|ruadecarro*curiosidade*.3+ruadecarro*tedio*.4-noite*.2-toque-mautempo*.8|drive:longe;go:rua;fx:lazer|viver
+rotina|Dirigir ônibus ou entregas|motorista*expediente*ruadecarro*1.9-toque*2|drive:longe:onibus;drive:longe:onibus;fx:trabalhar|viver
 rotina|Dar carona a um familiar|familia*carro*.35+lealdade*.2-toque|drive:familia;in:familia:30-80;fx:social|viver
 rotina|Cuidar da calçada de casa|emcasa*.3+tedio*.3-noite-toque*.5-chuva*.8-mautempo*.8|go:home;wait:20-50;fx:limpar|viver
 rotina|Remover destroços da rua|destroco*ajuda*1.3+destroco*.3-toque|go:destroco;wait:15-30;fx:limpar|ajudar
 rotina|Socorrer uma pessoa ferida|vizinhoferido*ajuda*2+vizinhoferido*.3|go:ferido:run;wait:6-10;fx:socorrer|ajudar
-rotina|Reunir um grupo de vizinhos|lideranca*sociabilidade*.8+lembraperigo*lideranca*.5-toque|talk:8-16;fx:formargrupo|ajudar
+rotina|Reunir um grupo de vizinhos|genteperto*lideranca*sociabilidade*.8+genteperto*lembraperigo*lideranca*.5-toque|talk:8-16;fx:formargrupo|ajudar
 rotina|Acompanhar o grupo|grupo*.75+lealdade*grupo*.3|follow:lider:30-80|viver
 rotina|Fazer ronda comunitária|lembraperigo*coragem*1.1+lideranca*lembraperigo*.4-toque|go:rua;wait:5-10;go:rua;fx:vigiar|ajudar
 rotina|Reforçar portas de casa|lembraperigo*.7+inteligencia*lembraperigo*.6+ordemabrigo*.4|in:home:20-40;fx:barricar;in:home:30-60|sobreviver

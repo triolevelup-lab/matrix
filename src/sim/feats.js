@@ -1,5 +1,6 @@
 // Conquistas: durante a partida a simulação mede fatos (onde houve infecção, tempo de tempestade com ameaças, quem saiu em transporte)
 // e monta uma ficha de resultado. Toda conquista é julgada só por essa ficha: nenhuma depende de apertar um botão.
+import { hyp } from './util.js';
 import { CATALOG } from './catalog.js';
 import { SP, FAC } from './species.js';
 const SQK = new Set(['esquadra', 'veiculo', 'blindado', 'tanque', 'heli', 'aviao', 'drone', 'barco']), HEAVY = new Set(['artilharia', 'morteiro', 'ataque', 'barragem', 'bombardeio']), BY_FOOT = new Set(['própria', 'de carro', 'saída', 'teletransporte']);
@@ -21,7 +22,7 @@ export class Feats {
   measureSheet() {
     const s = this.stats, f = this.fe, g = this.gov, m = this.scn, R = this.rules, b = f.box, o = this.over; let troops = 0, heavy = 0, built = 0, big = 0; for (const k in s.used) { const e = CATALOG[k], n = s.used[k]; if (isTroop(e)) troops += n; else if (isHeavy(e)) heavy += n; else built += n; } for (const k of GIANTS) big += s.bySp[SP[k]] || 0;
     return { mid: m.mid || '', mode: m.mode || 'livre', day: m.day?.id || '', on: m.day?.on ? 1 : 0, code: m.day?.code || '', city: this.city.id, cname: this.city.name, ok: !R.freeMoney && !R.unlockAll && m.mode !== 'sandbox' && m.mode !== 'tutorial' ? 1 : 0, t: Math.round(this.t), pop0: this.pop0, alive: this.facN[FAC.CITY], evac: s.evac, leaked: s.leaked, lost: Math.max(0, this.pop0 - this.facN[FAC.CITY] - s.evac), saved: f.ev, bus: f.bus, foes: s.spawned + s.turned, killed: s.killed, peak: s.peak, first: Math.round(s.first), last: Math.round(s.last), big, colossus: s.bySp[SP.colosso] || 0, high: f.high,
-      inf: f.inf, area: b ? Math.round(Math.hypot(b[2] - b[0], b[3] - b[1])) : 0, confirmed: s.confirmed || 0, cured: s.cured, nestsK: s.nestsKilled || 0, nests: this.nests.length, bLost: s.bDestroyed, nb: this.w.nb, fires: s.extinguished, storm: f.storm, dark: f.dark, out: this.pe ? this.pe.out : 0, troops, heavy, built, spent: Math.round(g.spent), start: Math.round(g.start), shots: s.shots, friendly: s.friendly, hoisted: s.hoisted || 0, reun: f.reun, approval: g.approval, ld: f.ld, over: o ? { win: o.win ? 1 : 0, total: o.score.total, grade: o.score.grade, t: Math.round(o.t), text: o.text } : null };
+      inf: f.inf, area: b ? Math.round(hyp(b[2] - b[0], b[3] - b[1])) : 0, confirmed: s.confirmed || 0, cured: s.cured, nestsK: s.nestsKilled || 0, nests: this.nests.length, bLost: s.bDestroyed, nb: this.w.nb, fires: s.extinguished, storm: f.storm, dark: f.dark, out: this.pe ? this.pe.out : 0, troops, heavy, built, spent: Math.round(g.spent), start: Math.round(g.start), shots: s.shots, friendly: s.friendly, hoisted: s.hoisted || 0, reun: f.reun, approval: g.approval, ld: f.ld, over: o ? { win: o.win ? 1 : 0, total: o.score.total, grade: o.score.grade, t: Math.round(o.t), text: o.text } : null };
   }
   dumpFeats() { return { ...this.fe, tape: this.tape, fin: this.fin }; }
   loadFeats(d) { if (d) { const { tape, fin, ...f } = d; Object.assign(this.fe, f); if (tape && this.tape) this.tape = tape; if (fin) this.fin = fin; } this.fe.ld = 1; }

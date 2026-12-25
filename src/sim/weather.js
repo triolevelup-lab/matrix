@@ -1,6 +1,6 @@
 // Clima: estado próprio, que muda sozinho conforme o lugar, o mês e a hora, com sorteios separados dos da cidade.
 // Nada do que o jogador faz decide o tempo; a chuva artificial só acrescenta água ao que já existe. Todo efeito sai dos números daqui.
-import { RNG, clamp, hashStr } from './util.js';
+import { RNG, clamp, hashStr, hyp } from './util.js';
 import { SPECIES, MV } from './species.js';
 import { EXTRA_CAUSE } from './explain.js';
 // nuvens, água caindo, neblina, vento, trovoada, duração mínima e máxima (s = minutos do jogo)
@@ -76,11 +76,11 @@ export class Weather {
   // o raio procura o ponto mais alto entre os que estão no caminho; boa parte fica entre as nuvens
   lightning() {
     const r = this.wxr, w = this.w; let x = r.next() * w.W, y = r.next() * w.H; this.stats.bolts = (this.stats.bolts || 0) + 1; if (r.next() < .5) { this.ev({ t: 'raio', x: Math.round(x), y: Math.round(y), n: 1 }); return; }
-    let b = -1, s = -1; for (let k = 0; k < 8; k++) { const px = r.next() * w.W, py = r.next() * w.H; let q = -1, h = 1; w.near(w.bhash, px, py, 40, j => { if (w.bst[j] < 2 && w.bh[j] > h && Math.hypot(w.bx[j] - px, w.by[j] - py) < 40) { h = w.bh[j]; q = j; } }); const v = (h + 4) * (.4 + r.next()); if (v > s) { s = v; b = q; x = q >= 0 ? w.bx[q] : px; y = q >= 0 ? w.by[q] : py; } } this.strikeAt(x, y, b);
+    let b = -1, s = -1; for (let k = 0; k < 8; k++) { const px = r.next() * w.W, py = r.next() * w.H; let q = -1, h = 1; w.near(w.bhash, px, py, 40, j => { if (w.bst[j] < 2 && w.bh[j] > h && hyp(w.bx[j] - px, w.by[j] - py) < 40) { h = w.bh[j]; q = j; } }); const v = (h + 4) * (.4 + r.next()); if (v > s) { s = v; b = q; x = q >= 0 ? w.bx[q] : px; y = q >= 0 ? w.by[q] : py; } } this.strikeAt(x, y, b);
   }
   strikeAt(x, y, b = -1) {
     const w = this.w, A = this.A, r = this.wxr, h = b >= 0 ? w.bh[b] : 0, st = this.stats; st.boltHits = (st.boltHits || 0) + 1; this.ev({ t: 'raio', x: Math.round(x), y: Math.round(y), h: Math.round(h), n: 0 }); this.noise(x, y, 420, 0, 9);
-    if (b >= 0) { this.damageB(b, w.bmax[b] * .02 + 6, 'eletrico'); if (r.next() < .3 * this.rules.fire * (1 - .55 * this.wx.rain)) this.igniteB(b, .28, 1); } else { this.fallTrees(x, y, 5, r.next() < .3 ? 2 : 1); this.eachNear(x, y, 8, 2, i => { if (A.z[i] < 6) this.hurt(i, 120 * (1 - Math.hypot(A.x[i] - x, A.y[i] - y) / 9), 'relampago'); }); }
+    if (b >= 0) { this.damageB(b, w.bmax[b] * .02 + 6, 'eletrico'); if (r.next() < .3 * this.rules.fire * (1 - .55 * this.wx.rain)) this.igniteB(b, .28, 1); } else { this.fallTrees(x, y, 5, r.next() < .3 ? 2 : 1); this.eachNear(x, y, 8, 2, i => { if (A.z[i] < 6) this.hurt(i, 120 * (1 - hyp(A.x[i] - x, A.y[i] - y) / 9), 'relampago'); }); }
     this.eachNear(x, y, 45, 2, i => { if (A.z[i] > 10 && SPECIES[A.sp[i]].fac !== 3) this.hurt(i, A.mhp[i] * .22, 'relampago'); }); if (this.boltPower) this.boltPower(x, y, b);
   }
   driftSmoke() { const W = this.wx, s = this.smoke, n = this.sw, dx = Math.round(Math.cos(W.dir)), dy = Math.round(Math.sin(W.dir)), k = .16 * W.wind, H = Math.floor(s.length / n), q = this.smokeB && this.smokeB.length === s.length ? this.smokeB.fill(0) : (this.smokeB = new Float32Array(s.length)); let any = 0; for (let c = 0; c < s.length; c++) if (s[c] > .02) { const m = s[c] * k, x = c % n + dx, y = (c / n | 0) + dy; s[c] -= m; any = 1; if (x >= 0 && y >= 0 && x < n && y < H) q[y * n + x] += m; } if (any) for (let c = 0; c < s.length; c++) if (q[c]) s[c] = Math.min(4, s[c] + q[c]); }

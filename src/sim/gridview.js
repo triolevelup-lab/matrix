@@ -3,7 +3,7 @@
 import { ROAD_W, F } from './world.js';
 import { NC, PCAT_NAME, PLANT } from './grid.js';
 import { FK } from './power.js';
-import { h01 } from './util.js'; import { CATALOG } from './catalog.js'; import { needOf } from './blackout.js';
+import { h01, hyp } from './util.js'; import { CATALOG } from './catalog.js'; import { needOf } from './blackout.js';
 export const FKEY = Object.keys(FK); // ordem usada na lista de estragos enviada à tela
 const FREE = (w, x, y, br) => x > 1 && y > 1 && x < w.W - 1 && y < w.H - 1 && !(w.g[w.cell(x, y)] & (br ? F.BUILD : F.BUILD | F.WATER));
 export class GridView {
@@ -14,12 +14,12 @@ export class GridView {
     const row = (e, fw, prev, wire) => {
       const a0 = w.eP[e], a1 = w.eP[e + 1], pts = w.pts, L = w.eL[e], N = L < 12 ? 0 : Math.max(1, Math.round(L / gap)), o = ROAD_W[w.eC[e]] / 2 + 1, br = w.eF[e] & 1, s0 = pe.length;
       for (let k = 0; k < N; k++) {
-        let d = (fw ? k + .5 : N - k - .5) / N * L, i = a0; while (i + 5 < a1 && d > Math.hypot(pts[i + 2] - pts[i], pts[i + 3] - pts[i + 1])) { d -= Math.hypot(pts[i + 2] - pts[i], pts[i + 3] - pts[i + 1]); i += 2; } const dx = pts[i + 2] - pts[i], dy = pts[i + 3] - pts[i + 1], l = Math.hypot(dx, dy) || 1, x = pts[i] + dx / l * Math.min(d, l), y = pts[i + 1] + dy / l * Math.min(d, l), a = Math.atan2(dy, dx);
+        let d = (fw ? k + .5 : N - k - .5) / N * L, i = a0; while (i + 5 < a1 && d > hyp(pts[i + 2] - pts[i], pts[i + 3] - pts[i + 1])) { d -= hyp(pts[i + 2] - pts[i], pts[i + 3] - pts[i + 1]); i += 2; } const dx = pts[i + 2] - pts[i], dy = pts[i + 3] - pts[i + 1], l = hyp(dx, dy) || 1, x = pts[i] + dx / l * Math.min(d, l), y = pts[i + 1] + dy / l * Math.min(d, l), a = Math.atan2(dy, dx);
         for (const q of [o, -o, o - 1.7, 1.7 - o]) { const X = x - Math.sin(a) * q, Y = y + Math.cos(a) * q; if (!FREE(w, X, Y, br)) continue; P.push(X, Y, a + (q > 0 ? -1.5708 : 1.5708), prev); if (wire) prev = pe.length; pe.push(e); pk.push((w.eC[e] > 8 ? 0 : 1) | (wire ? 0 : 4)); break; }
       } if (pe.length > s0) { span[2 * e] = s0; span[2 * e + 1] = pe.length; } return prev;
     };
     const done = new Uint8Array(w.ne); if (G.air) for (const n of G.ord) { const e = G.par[n], m = G.pn[n]; last[n] = m >= 0 ? last[m] : -1; if (e < 0 || e >= w.ne) continue; done[e] = 1; last[n] = row(e, w.eA[e] === m, last[n], 1); } for (let e = 0; e < w.ne; e++) if (!done[e] && w.eC[e] < 9) row(e, true, -1, 0);
-    const T = G.tr, tp = new Int32Array(T.n).fill(-1); if (G.air) for (let t = 0; t < T.n; t++) { const n = T.v[t]; let bd = 34; for (let k = w.aS[n]; k < w.aS[n + 1]; k++) { const e = w.aE[k]; for (let i = span[2 * e]; i >= 0 && i < span[2 * e + 1]; i++) { const d = Math.hypot(P[4 * i] - T.x[t], P[4 * i + 1] - T.y[t]); if (d < bd && !(pk[i] & 6)) { bd = d; tp[t] = i; } } } if (tp[t] >= 0) pk[tp[t]] |= 2; }
+    const T = G.tr, tp = new Int32Array(T.n).fill(-1); if (G.air) for (let t = 0; t < T.n; t++) { const n = T.v[t]; let bd = 34; for (let k = w.aS[n]; k < w.aS[n + 1]; k++) { const e = w.aE[k]; for (let i = span[2 * e]; i >= 0 && i < span[2 * e + 1]; i++) { const d = hyp(P[4 * i] - T.x[t], P[4 * i + 1] - T.y[t]); if (d < bd && !(pk[i] & 6)) { bd = d; tp[t] = i; } } } if (tp[t] >= 0) pk[tp[t]] |= 2; }
     // uma coluna por aproximação: posição, sentido de quem chega, via principal ou transversal, atraso do ciclo e número do cruzamento
     const sg = []; G.sig.forEach((n, j) => { const V = this.veh, ax = V.axis(n), off = h01(n * 7 + 3) * 26; for (let k = w.aS[n]; k < w.aS[n + 1]; k++) { const e = w.aE[k]; if (w.eC[e] > 7) continue; const f = w.eA[e] === n, i = f ? w.eP[e] : w.eP[e + 1] - 2, q = f ? i + 2 : i - 2, a = Math.atan2(w.pts[i + 1] - w.pts[q + 1], w.pts[i] - w.pts[q]); let D = 3; for (let r = w.aS[n]; r < w.aS[n + 1]; r++) if (r !== k) D = Math.max(D, ROAD_W[w.eC[w.aE[r]]] / 2 + 2); for (const s of [ROAD_W[w.eC[e]] / 2 + .9, ROAD_W[w.eC[e]] / 2 - .6]) { const x = w.nx[n] - Math.cos(a) * D - Math.sin(a) * s, y = w.ny[n] - Math.sin(a) * D + Math.cos(a) * s; if (!FREE(w, x, y, w.eF[e] & 1)) continue; sg.push(x, y, a, Math.abs(Math.cos(a - ax)) > .707 ? 1 : 0, off, j); break; } } });
     const V = G.plants.length, at = i => i < V ? G.plants[i] : G.subs[i - V], ln = G.lines.map(l => { const p = [at(l.a).x, at(l.a).y]; if (l.k === 'cabo') { let m = -1; const E = l.ed || []; E.forEach((e, i) => { const a = w.eA[e], b = w.eB[e], n = E[i + 1], fw = n === undefined ? m === a : w.eA[n] === b || w.eB[n] === b; m = fw ? b : a; p.push(w.nx[m], w.ny[m]); }); } else for (let i = l.t0; i < l.t1; i++) p.push(G.tx[i], G.ty[i]); p.push(at(l.b).x, at(l.b).y); return { a: l.a, b: l.b, k: l.k, t0: l.t0, p: Float32Array.from(p) }; });
@@ -40,8 +40,8 @@ export class GridView {
   // ---------- toque e fichas ----------
   gridPick(x, y, r) {
     const G = this.pg, E = this.pe; if (!E) return null; const in_ = (o, m) => o.b < 0 && Math.abs(o.x - x) < Math.max(o.hw, m) && Math.abs(o.y - y) < Math.max(o.hh, m), m = Math.min(26, r * 1.5); for (let k = 0; k < G.subs.length; k++) if (in_(G.subs[k], m)) return { k: 'e', t: 'se', id: k };
-    for (let k = 0; k < G.plants.length; k++) { const p = G.plants[k]; if (p.k === 'eolica' ? p.parts.some(q => Math.hypot(q[0] - x, q[1] - y) < Math.max(5, m)) : in_(p, m)) return { k: 'e', t: 'us', id: k }; }
-    let b = null, bd = Math.max(3.5, r); for (let i = 0; i < G.tx.length; i++) { const d = Math.hypot(G.tx[i] - x, G.ty[i] - y); if (d < bd) { bd = d; b = { k: 'e', t: 'to', id: i }; } } if (b) return b; bd = Math.min(5, Math.max(2, r)); this.w.near(E.hT, x, y, 8, i => { const d = Math.hypot(G.tr.x[i] - x, G.tr.y[i] - y); if (d < bd) { bd = d; b = { k: 'e', t: 'tr', id: i }; } }); return b;
+    for (let k = 0; k < G.plants.length; k++) { const p = G.plants[k]; if (p.k === 'eolica' ? p.parts.some(q => hyp(q[0] - x, q[1] - y) < Math.max(5, m)) : in_(p, m)) return { k: 'e', t: 'us', id: k }; }
+    let b = null, bd = Math.max(3.5, r); for (let i = 0; i < G.tx.length; i++) { const d = hyp(G.tx[i] - x, G.ty[i] - y); if (d < bd) { bd = d; b = { k: 'e', t: 'to', id: i }; } } if (b) return b; bd = Math.min(5, Math.max(2, r)); this.w.near(E.hT, x, y, 8, i => { const d = hyp(G.tr.x[i] - x, G.tr.y[i] - y); if (d < bd) { bd = d; b = { k: 'e', t: 'tr', id: i }; } }); return b;
   }
   // prédio que abriga equipamento da rede
   gridAt(b) { const G = this.pg; if (!this.pe) return null; let k = G.subs.findIndex(s => s.b === b); if (k >= 0) return ['se', k, G.subs[k].name]; k = G.plants.findIndex(p => p.b === b); if (k >= 0) return ['us', k, G.plants[k].name]; k = G.pumps.findIndex(p => p.b === b); if (k >= 0) return ['bo', k, 'Estação de água']; k = G.ants.findIndex(a => a.b === b); return k >= 0 ? ['an', k, 'Antena de telefonia'] : null; }
