@@ -19,6 +19,7 @@ export class Robo {
     const S = this.S, A = S.A, t = S.t, O = S.scn.objectives || [], k = Math.round(t); if (k === 1) this.start(O); if (k % 5) return; const h = this.seen(), sq = [...S.squads.values()].filter(q => q.m.length);
     if (S.pe && k % 20 === 0) for (const f of S.pe.faults) if (f.kn && !f.pr && f.k === 'se') this.cmd({ c: 'energia', k: 'falha', i: f.id });
     if (O.some(o => o.t === 'ninhos') || S.nests.length) for (const N of S.nests) if (N.known === 2 && t - (this.sent.get(N.id) || -99) > 45) { this.sent.set(N.id, t); let near = 0; for (const q of sq) if (Math.hypot(A.x[q.m[0]] - N.x, A.y[q.m[0]] - N.y) < 220) near++; if (near < 3) this.squad(N.x, N.y, 30); /* tropa nova chega de transporte; a que está longe iria a pé */ this.cmd({ c: 'foco', k: 'tropas', id: N.id }); }
+    if (!O.some(o => o.t === 'ninhos')) for (const N of S.nests) if (N.known === 1 && t - (this.sent.get('r' + N.id) || -99) > 60) { this.sent.set('r' + N.id, t); if (!sq.some(q => Math.hypot(A.x[q.m[0]] - N.ex, A.y[q.m[0]] - N.ey) < 260)) this.squad(N.ex, N.ey, 6); this.cmd({ c: 'foco', k: 'tropas', id: N.id, n: 2 }); } /* área suspeita: o mesmo que o botão Investigar */
     if (O.some(o => o.t === 'ninhos') && !S.nests.some(N => N.known === 2) && S.nests.length) this.hunt(k, sq);
     if (S.evacPts.length < 3 && O.some(o => o.t === 'evacuar') && k % 60 === 0) this.stop();
     if (h.length && t - this.last > 10) {

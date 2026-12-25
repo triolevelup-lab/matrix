@@ -163,7 +163,7 @@ export class Nests {
   spotNest(N, how, er = 0, name = '') {
     const t = this.t; N.kt = t; if (N.known === 2) return; N.rep++; const n0 = N.known, K = NEST_K[N.k]; if (er < 24 || n0 && N.rep >= 4) { N.known = 2; N.er = 0; N.ex = N.x; N.ey = N.y; } else if (!n0) { const a = this.rng.next() * 6.28, d = er * .6 * this.rng.next(); N.known = 1; N.er = er; N.ex = N.x + Math.cos(a) * d; N.ey = N.y + Math.sin(a) * d; } else { N.er = Math.min(N.er, er) * .7; N.ex += (N.x - N.ex) * .5; N.ey += (N.y - N.ey) * .5; if (N.er < 24) { N.known = 2; N.er = 0; N.ex = N.x; N.ey = N.y; } }
     if (N.known > n0 || !N.how) N.how = how; if (name) N.who = name; if (N.known === n0) return; this.stats[N.known === 2 ? 'nestFound' : 'nestHint'] = (this.stats[N.known === 2 ? 'nestFound' : 'nestHint'] || 0) + 1; const at = this.placeName(N.ex, N.ey), where = at ? inSt(at) : '';
-    if (N.known === 2) { this.log('alerta', `${K.n} localizad${K.f ? 'a' : 'o'}${where}`, N.x, N.y); this.nestAlarm(N, 2); } else { this.nestAlarm(N, 1); this.log('aviso', how === 'sumico' ? `Pessoas estão desaparecendo${where || ' em uma região da cidade'}` : `Relatos de algo estranho${where}`, N.ex, N.ey); }
+    if (N.known === 2) { this.log('alerta', `${K.n} localizad${K.f ? 'a' : 'o'}${where}`, N.x, N.y); this.nestAlarm(N, 2); } else { this.nestAlarm(N, 1); this.log('aviso', how === 'sumico' ? `Pessoas estão desaparecendo${where || ' em uma região da cidade'}` : how === 'rastro' ? `O rastro das criaturas abatidas leva a uma região${where || ' da cidade'}` : how === 'busca' ? `Equipes de busca encontraram sinais de atividade${where || ' em uma região da cidade'}` : `Relatos de algo estranho${where}`, N.ex, N.ey); }
   }
   nestAlarm(N, n) { // patrulhas automáticas da cidade vão conferir
     let k = 0; const l = [...this.squads.values()].filter(q => q.auto && q.m.length && CATALOG[q.eq].dmg && !q.post).map(q => [Math.hypot(this.A.x[q.m[0]] - N.ex, this.A.y[q.m[0]] - N.ey), q]).filter(q => q[0] < 1100).sort((a, b) => a[0] - b[0]); for (const [, q] of l) { if (k++ >= n) break; q.x = N.ex; q.y = N.ey; for (const j of q.m) { this.A.path[j] = null; this.A.stT[j] = 0; } }
@@ -178,6 +178,9 @@ export class Nests {
   nestHurt(i, dmg, by) { const N = this.nestBy(i); if (!N) return; N.hurtT = this.t; if (by >= 0 && this.A.alive[by] && this.A.fac[by] === 1) this.spotNest(N, 'tropa', 0); }
   nestKill(x, y) { // morte de morador no território: alimento para o foco e pista para quem investiga
     for (const N of this.nests) if (Math.hypot(N.x - x, N.y - y) < N.inf * 1.4 + 12) { N.food = Math.min(14, N.food + .5); N.miss++; if (!N.known && N.miss >= 3) this.spotNest(N, 'sumico', 130); return; }
+  }
+  nestTrail(i) { // cada cria abatida é uma pista: as equipes refazem o caminho dela e, somando rastros, apontam de onde veio. Perto do foco a trilha é mais clara
+    const N = this.nestOf(i); if (!N || N.known === 2) return; const d = Math.hypot(this.A.x[i] - N.x, this.A.y[i] - N.y); N.trail = (N.trail || 0) + clamp(420 / (d + 60), .25, 2); if (N.trail < 6) return; N.trail = 0; this.stats.trails = (this.stats.trails || 0) + 1; this.spotNest(N, 'rastro', clamp(d * .4, 110, 240));
   }
   nestFeed(i, v) { const N = this.nestOf(i) || this.nestAt(this.A.x[i], this.A.y[i], 900, this.A.fac[i]); if (N) { N.food = Math.min(14, N.food + v); N.vict++; } }
   // ---------- fim de um foco: o lugar nunca volta a ser o mesmo ----------
