@@ -196,7 +196,7 @@ O jogo mudou e alguns testes antigos deixaram de medir o que interessava. Os aju
 - `escalada`: tentativas em que os moradores fugiram antes não contam; o resgate soma 6 partidas; a emboscada começa com a aranha já à espera; o jogo salvo é conferido em até 4 partidas.
 - `historias`: só moradores entram no caderno de favoritos; os avisos são contados por até 5 minutos, com quem está mais perto do perigo.
 - `conquistas`: a contagem é conferida com 15 criaturas abatidas ou mais.
-- `ui`: a tela de conquistas usa 24 criaturas e a do desafio, outro dia do calendário. Nas histórias, o teste da trajetória escolhe alguém que saiu do lugar; quem ficou parado é conferido à parte.
+- `ui`: a tela de conquistas usa 24 criaturas e a do desafio, outro dia do calendário. Nas histórias, o teste da trajetória escolhe alguém que saiu do lugar; quem ficou parado é conferido à parte. No clima, a luz da tempestade é medida fora do clarão dos relâmpagos. No tutorial, o prédio é escolhido de novo se esvaziar antes do clique.
 - `play`: pessoas em telhados são contadas à parte.
 - Auditoria: ignora mordida antiga, pública e já curada; quem mora ou trabalha num prédio cheio ainda pode se apertar para entrar, até o dobro da lotação.
 
