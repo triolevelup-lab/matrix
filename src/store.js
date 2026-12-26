@@ -1,15 +1,17 @@
 // Persistência no navegador (IndexedDB): partidas em blocos de 512 m, cidades importadas e cenários criados.
 // O salvamento é incremental: só regrava os blocos cuja assinatura mudou desde a última gravação do mesmo espaço.
+// o motivo dado pelo navegador vem em inglês e não ajuda: traduz e diz o que fazer
+const why = e => e?.name === 'QuotaExceededError' ? new Error('acabou o espaço que o navegador reserva para o jogo. Apague partidas antigas e tente de novo.') : ['SecurityError', 'InvalidStateError', 'NotAllowedError', 'UnknownError'].includes(e?.name) ? new Error('o armazenamento está bloqueado nesta página. Se estiver jogando por um link ou em janela anônima, abra o arquivo index.html para poder salvar.') : e;
 const open = () => new Promise((ok, no) => {
   if (typeof indexedDB === 'undefined') return no(new Error('Este navegador não oferece IndexedDB'));
   const r = indexedDB.open('zar', 1);
   r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('saves', { keyPath: 'slot' }); d.createObjectStore('chunks'); d.createObjectStore('cities', { keyPath: 'id' }); d.createObjectStore('scenarios', { keyPath: 'id' }); };
-  r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); r.onblocked = () => no(new Error('Banco bloqueado por outra aba'));
+  r.onsuccess = () => ok(r.result); r.onerror = () => no(why(r.error)); r.onblocked = () => no(new Error('Banco bloqueado por outra aba'));
 });
-const req = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
-const done = t => new Promise((ok, no) => { t.oncomplete = () => ok(); t.onerror = t.onabort = () => no(t.error || new Error('Gravação cancelada')); });
+const req = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(why(r.error)); });
+const done = t => new Promise((ok, no) => { t.oncomplete = () => ok(); t.onerror = t.onabort = () => no(why(t.error) || new Error('Gravação cancelada')); });
 export class Store {
-  db() { return this.p || (this.p = open().catch(e => { this.p = null; throw e; })); }
+  db() { return this.p || (this.p = open().catch(e => { this.p = null; throw why(e); })); }
   async list(s) { return req((await this.db()).transaction(s).objectStore(s).getAll()); }
   async get(s, k) { return req((await this.db()).transaction(s).objectStore(s).get(k)); }
   async put(s, v) { const t = (await this.db()).transaction(s, 'readwrite'); t.objectStore(s).put(v); return done(t); }
