@@ -5,6 +5,7 @@ import { MEM, NMEM } from './agents.js';
 import { ACTIONS, BYDOM, score } from './actions.js';
 import { clamp, h01, hyp } from './util.js';
 import { nearDoor } from './brain.js'; import { F as GF } from './world.js';
+import { matan2, mcos, msin, sqr } from './num.js';
 const RUN = 0, OK = 1, FAIL = 2, IDLE = /^(roam|rest|sniff|herd|rejoin|noise|circle|swim|lurk|breach|hunt|search|migrate|tolight|ambush|nestguard|nesthome|haulbody|perch|rooftrail|hideup|descend)$/;
 const still = (S, i) => { S.A.vx[i] = S.A.vy[i] = 0; }, gap = (S, i, x, y) => hyp(x - S.A.x[i], y - S.A.y[i]);
 export class Beasts {
@@ -22,7 +23,7 @@ export class Beasts {
   // a cada 6 s, enquanto vaga ou procura: se algo ao redor vale bem mais do que o que está fazendo, muda de ideia
   reconsider(i, s) { const A = this.A, c = ACTIONS[A.ac[i]], op = c && c.steps[0][0].op; if (!c || !IDLE.test(op) || op === 'breach' || op === 'hunt' || op === 'ambush') return; const V = this.featCreature(i); let cur = 0, b = null, bs = -9; for (const a of BYDOM[s.dom]) { const v = score(a.terms, V) + this.quirk(i, a.id); if (a === c) cur = v; if (v > bs) { bs = v; b = a; } } if (b !== c && bs > cur + .3) this.interrupt(i); }
   // perto da água o anfíbio dá um bote: arranca bem mais rápido do que em terra firme
-  shore(x, y) { const w = this.w; for (let r = 0; r < 25; r += 8) for (let k = 0; k < 8; k++) { const X = x + Math.cos(k * .785) * r, Y = y + Math.sin(k * .785) * r; if (X > 0 && Y > 0 && X < w.W && Y < w.H && w.g[w.cell(X, Y)] & GF.WATER) return true; if (!r) break; } return false; }
+  shore(x, y) { const w = this.w; for (let r = 0; r < 25; r += 8) for (let k = 0; k < 8; k++) { const X = x + mcos(k * .785) * r, Y = y + msin(k * .785) * r; if (X > 0 && Y > 0 && X < w.W && Y < w.H && w.g[w.cell(X, Y)] & GF.WATER) return true; if (!r) break; } return false; }
   // faro: 0 a 1, conforme a distância pelas ruas até gente e o alcance da espécie; multidões são percebidas de mais longe
   scent(i, s, peek = 0) { const n = this.w.own[this.w.cell(this.A.x[i], this.A.y[i])], D = s.mv === 2 ? this.openPrey(i, s.smell, peek).d : n >= 0 ? this.nav.fields[s.climb ? 'preyC' : s.out ? 'preyO' : 'prey'][n] : 1e9; return D > 1e8 ? 0 : clamp(1.4 - D / (s.smell * (1 - .5 * this.wet())), 0, 1); }
   // quem voa não segue as ruas: percebe do alto a gente ao ar livre, de preferência o grupo maior e mais próximo
@@ -41,7 +42,7 @@ export class Beasts {
     let L = this.winC.get(b); if (L) return L; const w = this.w, p = w.bring[b], n = p.length; L = []; if (w.door(b)) for (let k = 0; k < n && L.length < 6; k += 2) { const q = (k + 2) % n, ex = p[q] - p[k], ey = p[q + 1] - p[k + 1], l = hyp(ex, ey); if (l < 2.5) continue; const mx = (p[k] + p[q]) / 2, my = (p[k + 1] + p[q + 1]) / 2; let nx = ey / l, ny = -ex / l; if ((mx - w.bx[b]) * nx + (my - w.by[b]) * ny < 0) { nx = -nx; ny = -ny; } for (const o of [1.6, 2.8]) { const X = mx + nx * o, Y = my + ny * o; if (X < 2 || Y < 2 || X > w.W - 2 || Y > w.H - 2 || !w.pass(X, Y, 0) || w.own[w.cell(X, Y)] < 0 || hyp(X - w.bdx[b], Y - w.bdy[b]) < 5) continue; L.push([X, Y]); break; } } this.winC.set(b, L); return L;
   }
   glow(x, y) { // claridade que chama atenção no escuro: fogo e sinalizadores
-    let g = null, bd = 230 * 230; for (const h of this.haz) if (h.k === 'luz' || h.k === 'fogo') { const d = (h.x - x) ** 2 + (h.y - y) ** 2; if (d < bd) { bd = d; g = h; } } for (const b of this.burning) if (this.w.bfire[b] > .3) { const d = (this.w.bx[b] - x) ** 2 + (this.w.by[b] - y) ** 2; if (d < bd) { bd = d; g = { x: this.w.bdx[b] || this.w.bx[b], y: this.w.bdy[b] || this.w.by[b] }; } } return g && bd > 400 ? g : null;
+    let g = null, bd = 230 * 230; for (const h of this.haz) if (h.k === 'luz' || h.k === 'fogo') { const d = sqr(h.x - x) + sqr(h.y - y); if (d < bd) { bd = d; g = h; } } for (const b of this.burning) if (this.w.bfire[b] > .3) { const d = sqr(this.w.bx[b] - x) + sqr(this.w.by[b] - y); if (d < bd) { bd = d; g = { x: this.w.bdx[b] || this.w.bx[b], y: this.w.bdy[b] || this.w.by[b] }; } } return g && bd > 400 ? g : null;
   }
   // bando: companheiros da mesma espécie até onde chega um uivo. A lista é refeita a cada segundo; quem só consulta (peek) não a altera
   packOf(i, peek = 0) {
@@ -52,7 +53,7 @@ export class Beasts {
   packMate(i) { const A = this.A; let b = -1, bs = 0; for (const j of this.packOf(i)) { const d = hyp(A.x[j] - A.x[i], A.y[j] - A.y[i]); if (d < 24) continue; const v = (1 + this.packN(j)) / (90 + d); if (v > bs) { bs = v; b = j; } } return b; }
   // cada criatura tem preferências fixas: duas da mesma espécie não fazem sempre a mesma coisa
   quirk(i, id) { return (h01(this.A.uid[i] * 13 + id * 7) - .5) * .4; }
-  dropPrey(i, x, y, R = 24) { const A = this.A; for (let k = i * NMEM; k < i * NMEM + NMEM; k++) if (A.mT[k] === MEM.PREY && (A.mX[k] - x) ** 2 + (A.mY[k] - y) ** 2 < R * R) A.mT[k] = 0; }
+  dropPrey(i, x, y, R = 24) { const A = this.A; for (let k = i * NMEM; k < i * NMEM + NMEM; k++) if (A.mT[k] === MEM.PREY && sqr(A.mX[k] - x) + sqr(A.mY[k] - y) < R * R) A.mT[k] = 0; }
 }
 export const BOPS = {
   // perdido do bando: uiva, escuta a resposta e corre ao encontro do companheiro, corrigindo o rumo enquanto o outro também se move
@@ -64,20 +65,20 @@ export const BOPS = {
   // vai até onde viu a presa pela última vez, procura sinais e confere os prédios ao lado
   hunt: (S, i, o, dt) => {
     const A = S.A, w = S.w, s = SPECIES[A.sp[i]]; if (!A.ini[i]) { const m = S.recall(i, MEM.PREY, .15); if (m < 0) return FAIL; A.tx[i] = A.mX[m]; A.ty[i] = A.mY[m]; const p = S.plan(i, A.tx[i], A.ty[i]); if (p === null) return RUN; if (!p) { A.mT[m] = 0; return FAIL; } A.ini[i] = 1; }
-    if (A.ini[i] === 1) { const r = S.follow(i, S.spd(i, 1) * .85, dt, s.mv); if (r === RUN) return RUN; const x = A.tx[i], y = A.ty[i]; S.dropPrey(i, x, y); if (r === FAIL) return FAIL; A.ini[i] = 2; A.stT[i] = S.t + 2 + 3 * S.rng.next(); still(S, i); S.stats.hunts = (S.stats.hunts || 0) + 1; let b = -1, bd = 14 * 14; w.near(w.bhash, x, y, 34, k => { if (w.bst[k] >= 2 || !(w.bdoorOk[k] > 0) || !S.occ.get(k)) return; const d = (w.bdx[k] - x) ** 2 + (w.bdy[k] - y) ** 2; if (d < bd) { bd = d; b = k; } }); if (b >= 0 && S.rng.next() < .4 + .5 * s.int) A.tb[i] = b; return RUN; }
+    if (A.ini[i] === 1) { const r = S.follow(i, S.spd(i, 1) * .85, dt, s.mv); if (r === RUN) return RUN; const x = A.tx[i], y = A.ty[i]; S.dropPrey(i, x, y); if (r === FAIL) return FAIL; A.ini[i] = 2; A.stT[i] = S.t + 2 + 3 * S.rng.next(); still(S, i); S.stats.hunts = (S.stats.hunts || 0) + 1; let b = -1, bd = 14 * 14; w.near(w.bhash, x, y, 34, k => { if (w.bst[k] >= 2 || !(w.bdoorOk[k] > 0) || !S.occ.get(k)) return; const d = sqr(w.bdx[k] - x) + sqr(w.bdy[k] - y); if (d < bd) { bd = d; b = k; } }); if (b >= 0 && S.rng.next() < .4 + .5 * s.int) A.tb[i] = b; return RUN; }
     A.hd[i] += 1.5 * dt * (i & 1 ? 1 : -1); return S.t > A.stT[i] || A.tb[i] >= 0 ? OK : RUN;
   },
   // vasculha os arredores em pequenos trechos
-  search: (S, i, o, dt) => { const A = S.A, mv = SPECIES[A.sp[i]].mv; if (!A.ini[i]) { A.ini[i] = 1; A.stT[i] = S.t + o.lo + (o.hi - o.lo) * S.rng.next(); A.path[i] = null; } if (S.t > A.stT[i]) return OK; if (!A.path[i]) { const a = A.hd[i] + S.rng.range(-1.9, 1.9), d = S.rng.range(7, 24), x = clamp(A.x[i] + Math.cos(a) * d, 3, S.w.W - 3), y = clamp(A.y[i] + Math.sin(a) * d, 3, S.w.H - 3); if (S.nav.clearWalk(A.x[i], A.y[i], x, y, mv)) { A.path[i] = [x, y]; A.pi[i] = 0; } else { A.hd[i] += 1.1; still(S, i); } return RUN; } S.follow(i, S.spd(i, 0) * 1.25, dt, mv); return RUN; },
+  search: (S, i, o, dt) => { const A = S.A, mv = SPECIES[A.sp[i]].mv; if (!A.ini[i]) { A.ini[i] = 1; A.stT[i] = S.t + o.lo + (o.hi - o.lo) * S.rng.next(); A.path[i] = null; } if (S.t > A.stT[i]) return OK; if (!A.path[i]) { const a = A.hd[i] + S.rng.range(-1.9, 1.9), d = S.rng.range(7, 24), x = clamp(A.x[i] + mcos(a) * d, 3, S.w.W - 3), y = clamp(A.y[i] + msin(a) * d, 3, S.w.H - 3); if (S.nav.clearWalk(A.x[i], A.y[i], x, y, mv)) { A.path[i] = [x, y]; A.pi[i] = 0; } else { A.hd[i] += 1.1; still(S, i); } return RUN; } S.follow(i, S.spd(i, 0) * 1.25, dt, mv); return RUN; },
   // avança pelas ruas mantendo o rumo; é assim que uma horda sem pista nenhuma percorre a cidade
   migrate: (S, i, o, dt) => {
-    const A = S.A, w = S.w, s = SPECIES[A.sp[i]]; if (!A.ini[i]) { const x = A.x[i], y = A.y[i], c = S.core || { x: w.W / 2, y: w.H / 2 }, dc = hyp(c.x - x, c.y - y), ac = Math.atan2(c.y - y, c.x - x); let a = A.hd[i]; const da = Math.atan2(Math.sin(ac - a), Math.cos(ac - a)); a += da * (dc > 350 ? .6 : .1) + S.rng.range(-.7, .7); for (const e of [0, .7, -.7, 1.6, -1.6, 3]) { const d = S.rng.range(130, 300), n = w.nearestNode(clamp(x + Math.cos(a + e) * d, 4, w.W - 4), clamp(y + Math.sin(a + e) * d, 4, w.H - 4), 110); if (n < 0 || hyp(w.nx[n] - x, w.ny[n] - y) < 40) continue; const p = S.plan(i, w.nx[n], w.ny[n]); if (p === null) return RUN; if (p) { A.ini[i] = 1; break; } } if (!A.ini[i]) return FAIL; A.stT[i] = S.t + 110; }
+    const A = S.A, w = S.w, s = SPECIES[A.sp[i]]; if (!A.ini[i]) { const x = A.x[i], y = A.y[i], c = S.core || { x: w.W / 2, y: w.H / 2 }, dc = hyp(c.x - x, c.y - y), ac = matan2(c.y - y, c.x - x); let a = A.hd[i]; const da = matan2(msin(ac - a), mcos(ac - a)); a += da * (dc > 350 ? .6 : .1) + S.rng.range(-.7, .7); for (const e of [0, .7, -.7, 1.6, -1.6, 3]) { const d = S.rng.range(130, 300), n = w.nearestNode(clamp(x + mcos(a + e) * d, 4, w.W - 4), clamp(y + msin(a + e) * d, 4, w.H - 4), 110); if (n < 0 || hyp(w.nx[n] - x, w.ny[n] - y) < 40) continue; const p = S.plan(i, w.nx[n], w.ny[n]); if (p === null) return RUN; if (p) { A.ini[i] = 1; break; } } if (!A.ini[i]) return FAIL; A.stT[i] = S.t + 110; }
     const r = S.follow(i, S.spd(i, 0) * 1.3, dt, s.mv), end = S.t > A.stT[i] ? OK : r; if (end) A.hun[i] *= .25; return end;
   },
   tolight: (S, i, o, dt) => { const A = S.A; if (!A.ini[i]) { const g = S.glow(A.x[i], A.y[i]); if (!g) return FAIL; const p = S.plan(i, g.x + S.rng.range(-9, 9), g.y + S.rng.range(-9, 9)); if (p === null) return RUN; if (!p) return FAIL; A.ini[i] = 1; } return S.follow(i, S.spd(i, 0) * 1.4, dt, SPECIES[A.sp[i]].mv); },
   // variante inteligente: espera do lado de fora de um abrigo até alguém sair
   ambush: (S, i, o, dt) => {
-    const A = S.A, w = S.w, s = SPECIES[A.sp[i]]; if (!A.ini[i]) { const b = A.tb[i] >= 0 ? A.tb[i] : S.findOccupied(A.x[i], A.y[i], 110, s); if (b < 0 || !w.door(b)) return FAIL; for (let k = 0; k < 9; k++) { const a = S.rng.next() * 6.28, d = S.rng.range(11, 22), x = w.bdx[b] + Math.cos(a) * d, y = w.bdy[b] + Math.sin(a) * d; if (!w.pass(x, y, s.mv) || !S.nav.los(x, y, w.bdx[b], w.bdy[b])) continue; const p = S.plan(i, x, y); if (p === null) return RUN; if (p) { A.ini[i] = 1; A.tb[i] = b; break; } } if (!A.ini[i]) return FAIL; }
+    const A = S.A, w = S.w, s = SPECIES[A.sp[i]]; if (!A.ini[i]) { const b = A.tb[i] >= 0 ? A.tb[i] : S.findOccupied(A.x[i], A.y[i], 110, s); if (b < 0 || !w.door(b)) return FAIL; for (let k = 0; k < 9; k++) { const a = S.rng.next() * 6.28, d = S.rng.range(11, 22), x = w.bdx[b] + mcos(a) * d, y = w.bdy[b] + msin(a) * d; if (!w.pass(x, y, s.mv) || !S.nav.los(x, y, w.bdx[b], w.bdy[b])) continue; const p = S.plan(i, x, y); if (p === null) return RUN; if (p) { A.ini[i] = 1; A.tb[i] = b; break; } } if (!A.ini[i]) return FAIL; }
     if (A.ini[i] === 1) { const r = S.follow(i, S.spd(i, 0), dt, s.mv); if (r === RUN) return RUN; if (r === FAIL) return FAIL; A.ini[i] = 2; A.stT[i] = S.t + o.lo + (o.hi - o.lo) * S.rng.next(); still(S, i); S.stats.ambush = (S.stats.ambush || 0) + 1; } return S.t > A.stT[i] || A.tgt[i] >= 0 && A.near[i] < 21 ? OK : RUN;
   },
   // porta primeiro; se ela não cede, há fila ou a criatura é esperta, procura uma janela
@@ -89,7 +90,7 @@ export const BOPS = {
       if (s.size < 1.6 && w.bbarr[b] + w.bdoorHp[b] > s.bdmg * 5 && A.cnt[i] > 4 + h01(A.uid[i]) * 9 - s.int * 7) { A.cnt[i] = 0; const L = S.windows(b); if (L.length) { const q = L[(A.uid[i] + (t | 0)) % L.length], p = S.plan(i, q[0], q[1]); if (p) { A.flags[i] |= 8; A.tx[i] = q[0]; A.ty[i] = q[1]; A.ini[i] = 1; S.stats.windows = (S.stats.windows || 0) + 1; } } } return RUN;
     }
     if (gap(S, i, A.tx[i], A.ty[i]) > 2.4) { const r = S.follow(i, S.spd(i, 1), dt, s.mv); if (r === RUN) return RUN; if (r === FAIL || gap(S, i, A.tx[i], A.ty[i]) > 3.4) { A.flags[i] &= ~8; return FAIL; } }
-    still(S, i); let h = S.winHp.get(b) ?? 22 + w.bbarr[b] * .5; if (h > 0 && t >= A.cd[i]) { A.cd[i] = t + s.rof; A.hd[i] = Math.atan2(w.by[b] - A.y[i], w.bx[b] - A.x[i]); h -= s.bdmg * S.rng.range(.7, 1.3) + 2; S.winHp.set(b, h); S.doorHit.set(b, t); S.noise(A.x[i], A.y[i], 36, 0, 5); if (h <= 0) S.ev({ t: 'vidro', x: A.x[i], y: A.y[i] }); }
+    still(S, i); let h = S.winHp.get(b) ?? 22 + w.bbarr[b] * .5; if (h > 0 && t >= A.cd[i]) { A.cd[i] = t + s.rof; A.hd[i] = matan2(w.by[b] - A.y[i], w.bx[b] - A.x[i]); h -= s.bdmg * S.rng.range(.7, 1.3) + 2; S.winHp.set(b, h); S.doorHit.set(b, t); S.noise(A.x[i], A.y[i], 36, 0, 5); if (h <= 0) S.ev({ t: 'vidro', x: A.x[i], y: A.y[i] }); }
     if (h > 0) return RUN; A.flags[i] &= ~8; if (!S.enter(i, b)) return FAIL; S.stats.byWindow = (S.stats.byWindow || 0) + 1; return OK;
   },
 };

@@ -1,6 +1,7 @@
 // Armazenamento das entidades (estrutura de arrays): barato para dezenas de milhares e fácil de salvar.
 import { SPECIES, SP, MV, FAC, NEST } from './species.js';
 import { h01, clamp } from './util.js';
+import { mexp, sqr } from './num.js';
 export const ST = { ROT: 0, ALERT: 1, PANIC: 2, SHELT: 3, EVAC: 4, INJ: 5, INF: 6, UNIT: 7, CRE: 8 };
 export const ST_NAME = ['Rotina', 'Alerta', 'Pânico', 'Abrigado', 'Evacuando', 'Ferido', 'Infectado', 'Em serviço', 'Criatura'];
 export const PROF = ['Sem ocupação', 'Comércio', 'Escritório', 'Indústria', 'Motorista', 'Saúde', 'Ensino', 'Estudante', 'Trabalho autônomo', 'Aposentadoria'];
@@ -59,7 +60,7 @@ export class Population { // operações de vida, morte, transformação e ocupa
     if (by >= 0 && A.alive[by] && A.kills[by] < 255) A.kills[by]++; if (A.flags[i] & 128) this.dropBody(i);
     if (s.grp === 'civil') {
       this.stats.dead++; this.stats.causes[cause] = (this.stats.causes[cause] || 0) + 1; if (A.inf[i] > 0 && !s.immune) { this.turn(i); this.stats.dead--; this.stats.causes[cause]--; return; } this.farewell(i, 'morreu', cause, by); if (this.nests.length) this.nestKill(x, y);
-      for (let k = i * NREL; k < i * NREL + NREL; k++) if (A.rK[k] && A.rT[k] > .3) { const j = A.rI[k]; if (A.alive[j] && A.uid[j] === A.rU[k] && A.fac[j] === 0 && (inb >= 0 ? A.inb[j] === inb : inb === -2 && A.ride[i] > 0 ? A.ride[j] === A.ride[i] : A.inb[j] === -1 && (A.x[j] - x) ** 2 + (A.y[j] - y) ** 2 < 1600)) this.mourn(j, A.uid[i], x, y); } // só fica sabendo quem estava perto; os outros descobrem depois
+      for (let k = i * NREL; k < i * NREL + NREL; k++) if (A.rK[k] && A.rT[k] > .3) { const j = A.rI[k]; if (A.alive[j] && A.uid[j] === A.rU[k] && A.fac[j] === 0 && (inb >= 0 ? A.inb[j] === inb : inb === -2 && A.ride[i] > 0 ? A.ride[j] === A.ride[i] : A.inb[j] === -1 && sqr(A.x[j] - x) + sqr(A.y[j] - y) < 1600)) this.mourn(j, A.uid[i], x, y); } // só fica sabendo quem estava perto; os outros descobrem depois
     } else if (s.grp === 'hostil') { this.noteKill(i, by, cause); this.stats.killed++; if (A.nst[i] > 0 && (by < 0 || A.fac[by] < 2)) this.nestTrail(i); if (A.cs[i]) this.fe.high++; this.stats.bySp[A.sp[i]] = (this.stats.bySp[A.sp[i]] || 0) + 1; this.gov.money += 1.5 + s.hp / 90; } else if (s.grp === 'unidade') this.stats.unitsLost++; else if (s.nest) { this.nestDied(i, cause, by); this.release(i); return; }
     if (inb < 0 && !(inb === -2 && A.ride[i] > 0)) { this.corpses.push({ x, y, t: this.t, sp: A.sp[i], uid: s.grp === 'civil' ? A.uid[i] : 0, z: A.cs[i] ? A.z[i] : 0 }); if (this.corpses.length > 700) this.corpses.shift(); this.ev({ t: 'morte', x, y, sp: A.sp[i], s: s.size }); if (s.size >= 4) this.booms.push([x, y, s.size * 1.5]); }
     this.release(i);
@@ -73,13 +74,13 @@ export class Population { // operações de vida, morte, transformação e ocupa
   enter(i, b) { const A = this.A; if (A.inb[i] === b) return true; if (A.inb[i] >= 0) this.leave(i); let l = this.occ.get(b); if (!l) this.occ.set(b, l = []); if (l.length >= this.w.room(b) * (A.home[i] === b || A.work[i] === b ? 2 : 1) || this.w.bst[b] >= 2) return false; /* quem mora ou trabalha ali ainda se aperta para entrar */ l.push(i); A.inb[i] = b; A.vx[i] = A.vy[i] = 0; A.path[i] = null; if (A.cs[i]) { A.cs[i] = A.cb[i] = A.z[i] = 0; A.flags[i] &= ~64; } if (this.w.bdoorOk[b] > 0) { A.x[i] = this.w.bdx[b]; A.y[i] = this.w.bdy[b]; } if (A.fac[i] > 1) this.hostB.add(b); return true; }
   leave(i, quiet) { const A = this.A, b = A.inb[i]; if (b < 0) return; const l = this.occ.get(b); if (l) { const k = l.indexOf(i); if (k >= 0) { l[k] = l[l.length - 1]; l.pop(); } if (!l.length) { this.occ.delete(b); this.hostB.delete(b); if (this.w.bst[b] < 2) this.w.bbarr[b] = Math.min(this.w.bbarr[b], 20); } } A.inb[i] = -1; if (!quiet) { const o = this.w.wayOut(b); if (o) { A.x[i] = o.x; A.y[i] = o.y; } } }
   // certeza atual de uma lembrança: cai com o tempo, em ritmo que depende do assunto
-  sure(k) { const A = this.A; return A.mT[k] ? A.mW[k] * Math.exp(-(this.t - A.mAt[k]) / TAU[A.mT[k]]) : 0; }
+  sure(k) { const A = this.A; return A.mT[k] ? A.mW[k] * mexp(-(this.t - A.mAt[k]) / TAU[A.mT[k]]) : 0; }
   // guarda uma informação. o = { s: fonte, by: quem contou, r: a quem/que se refere, n: quantidade, at: quando foi observada }. Devolve a posição, ou -1 se já sabia melhor
   remember(i, type, x, y, w, o = {}) {
     if (this.wy && this.wy.i === i) this.wy = null; /* lembrança nova: o caminho que tinha em mente precisa ser refeito */
     const A = this.A, s = i * NMEM, ref = o.r ?? -1, at = o.at ?? this.t, who = PERSON.has(type), what = PLACE.has(type), R = type === MEM.THREAT || type === MEM.NOISE || type === MEM.RUN ? 2500 : 900; let k = -1, lo = 9, hit = 0;
-    for (let j = s; j < s + NMEM; j++) { const T = A.mT[j]; if (T === type && (who || what && ref >= 0 && A.mR[j] >= 0 ? A.mR[j] === ref : (A.mX[j] - x) ** 2 + (A.mY[j] - y) ** 2 < R)) { k = j; hit = 1; break; } const v = T ? this.sure(j) * (T === type ? .8 : 1) * (T === MEM.LOSS || T === MEM.HELPED || T === MEM.LEFT ? 1.5 : 1) : -1; if (v < lo) { lo = v; k = j; } }
-    if (hit && at < A.mAt[k] - 1 && this.sure(k) >= w * Math.exp(-(this.t - at) / TAU[type])) return -1; if (!hit && lo > w * 1.6) return -1;
+    for (let j = s; j < s + NMEM; j++) { const T = A.mT[j]; if (T === type && (who || what && ref >= 0 && A.mR[j] >= 0 ? A.mR[j] === ref : sqr(A.mX[j] - x) + sqr(A.mY[j] - y) < R)) { k = j; hit = 1; break; } const v = T ? this.sure(j) * (T === type ? .8 : 1) * (T === MEM.LOSS || T === MEM.HELPED || T === MEM.LEFT ? 1.5 : 1) : -1; if (v < lo) { lo = v; k = j; } }
+    if (hit && at < A.mAt[k] - 1 && this.sure(k) >= w * mexp(-(this.t - at) / TAU[type])) return -1; if (!hit && lo > w * 1.6) return -1;
     A.mT[k] = type; A.mX[k] = x; A.mY[k] = y; A.mW[k] = hit ? Math.min(1, Math.max(w, this.sure(k) * .5 + w * .7)) : w; A.mAt[k] = at; A.mR[k] = ref; A.mS[k] = o.s ?? SRC.VIU; A.mB[k] = o.by ?? -1; A.mN[k] = Math.min(255, o.n ?? 1); if (w > .34 && A.fac[i] === 0) this.heard(i, type, x, y, A.mS[k] === SRC.VIU); return k;
   }
   recall(i, type, min = .08) { const A = this.A, s = i * NMEM; let b = -1, bw = min; for (let j = s; j < s + NMEM; j++) if (A.mT[j] === type) { const v = this.sure(j); if (v > bw) { bw = v; b = j; } } return b; }

@@ -1,5 +1,6 @@
 // Mundo físico: geometria real -> grade de colisão, prédios, malha viária. Não depende da câmera.
 import { RNG, hashStr, h01, clamp, hyp } from './util.js';
+import { mpow, sqr } from './num.js';
 export const F = { BUILD: 1, WATER: 2, BRIDGE: 4, RUBBLE: 8, WALL: 16, OBST: 32, ROAD: 64, GATE: 128 };
 // tabela de passagem por tipo de locomoção (ver MV em species.js)
 export const PASS = Array.from({ length: 8 }, (_, mv) => Uint8Array.from({ length: 256 }, (_, f) => {
@@ -75,7 +76,7 @@ export class World {
       const p = this.bring[i] = decodeRing(c.bg[i], q); let x = 0, y = 0; const m = p.length; for (let k = 0; k < m; k += 2) { x += p[k]; y += p[k + 1]; } x /= m / 2; y /= m / 2;
       let r = 0; for (let k = 0; k < m; k += 2) r = Math.max(r, hyp(p[k] - x, p[k + 1] - y));
       this.bx[i] = x; this.by[i] = y; this.brad[i] = r; const a = this.barea[i] = Math.abs(ringArea(p)) || 10, h = this.bh[i] = Math.max(2.5, c.bh[i] / 10);
-      this.bmax[i] = this.bhp[i] = clamp(60 + Math.sqrt(a) * Math.pow(h, .8) * 2.2, 70, 6000); this.bdoorHp[i] = 40 + Math.min(120, Math.sqrt(a) * 2); this.bcap[i] = clamp(a * h / 60, 3, 900);
+      this.bmax[i] = this.bhp[i] = clamp(60 + Math.sqrt(a) * mpow(h, .8) * 2.2, 70, 6000); this.bdoorHp[i] = 40 + Math.min(120, Math.sqrt(a) * 2); this.bcap[i] = clamp(a * h / 60, 3, 900);
       const k = this.fillRings([p], c => { this.g[c] |= F.BUILD; this.gb[c] = i; });
       if (!k) { const c = this.cell(x, y); this.g[c] |= F.BUILD; this.gb[c] = i; }
     }
@@ -192,7 +193,7 @@ export class World {
   door0(b) { return 40 + Math.min(120, Math.sqrt(this.barea[b]) * 2); } // resistência da porta inteira
   door(b) { // porta sob demanda: célula da borda com acesso REAL à rua, a mais próxima dela
     if (this.bdoorOk[b]) return this.bdoorOk[b] > 0; const cs = this.cs, gw = this.gw, r = this.brad[b] + cs * 2, x0 = clamp((this.bx[b] - r) / cs | 0, 1, gw - 2), x1 = clamp((this.bx[b] + r) / cs | 0, 1, gw - 2), y0 = clamp((this.by[b] - r) / cs | 0, 1, this.gh - 2), y1 = clamp((this.by[b] + r) / cs | 0, 1, this.gh - 2); let bs = 1e12, bc = -1;
-    for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) { const c = j * gw + i; if (this.gb[c] !== b) continue; for (let k = 0; k < 4; k++) { const v = c + this.dlt[k]; if (this.own[v] < 0 || !PASS[0][this.g[v]] || (v % gw + .5) * cs >= this.W || ((v / gw | 0) + .5) * cs >= this.H) continue; const n = this.own[v], s = (this.nx[n] - (v % gw + .5) * cs) ** 2 + (this.ny[n] - ((v / gw | 0) + .5) * cs) ** 2; if (s < bs) { bs = s; bc = v; } } }
+    for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) { const c = j * gw + i; if (this.gb[c] !== b) continue; for (let k = 0; k < 4; k++) { const v = c + this.dlt[k]; if (this.own[v] < 0 || !PASS[0][this.g[v]] || (v % gw + .5) * cs >= this.W || ((v / gw | 0) + .5) * cs >= this.H) continue; const n = this.own[v], s = sqr(this.nx[n] - (v % gw + .5) * cs) + sqr(this.ny[n] - ((v / gw | 0) + .5) * cs); if (s < bs) { bs = s; bc = v; } } }
     if (bc < 0) { this.bdoorOk[b] = -1; return false; } this.bdx[b] = (bc % gw + .5) * cs; this.bdy[b] = ((bc / gw | 0) + .5) * cs; this.bnode[b] = this.own[bc]; this.bdoorOk[b] = 1; return true;
   }
   // por onde se sai de um prédio: a porta ou, se ela não existe ou foi tapada por uma obra, o chão livre mais próximo que dá na rua
@@ -201,11 +202,11 @@ export class World {
     for (let r = 0; r <= n && !(f && r > fd); r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i += Math.abs(j) === r ? 1 : Math.max(1, 2 * r)) { const x = (X + i + .5) * cs, y = (Y + j + .5) * cs; if (!this.pass(x, y, 0)) continue; const d = hyp(i, j), c = (Y + j) * gw + X + i; if (this.own[c] >= 0) { if (d < fd) { fd = d; f = { x, y }; } } else if (d < gd) { gd = d; g = { x, y }; } } return f || g;
   }
   nearestNode(x, y, R = 120, main = true) {
-    let best = -1, bd = R * R; for (let r = 40; r <= R + 40; r *= 2) { this.near(this.nhash, x, y, Math.min(r, R), n => { if (main && !this.okc[this.comp[n]]) return; const d = (this.nx[n] - x) ** 2 + (this.ny[n] - y) ** 2; if (d < bd) { bd = d; best = n; } }); if (best >= 0 && bd <= r * r) break; } return best;
+    let best = -1, bd = R * R; for (let r = 40; r <= R + 40; r *= 2) { this.near(this.nhash, x, y, Math.min(r, R), n => { if (main && !this.okc[this.comp[n]]) return; const d = sqr(this.nx[n] - x) + sqr(this.ny[n] - y); if (d < bd) { bd = d; best = n; } }); if (best >= 0 && bd <= r * r) break; } return best;
   }
-  nearestB(k, x, y, R, ok) { const h = this.clsHash[k]; let b = -1, bd = R * R; for (let r = 160; r <= R * 2; r *= 2) { this.near(h, x, y, Math.min(r, R), j => { const i = h.map[j], d = (this.bx[i] - x) ** 2 + (this.by[i] - y) ** 2; if (d < bd && this.bst[i] < 2 && (!ok || ok(i))) { bd = d; b = i; } }); if (b >= 0 && bd <= r * r) break; } return b; }
+  nearestB(k, x, y, R, ok) { const h = this.clsHash[k]; let b = -1, bd = R * R; for (let r = 160; r <= R * 2; r *= 2) { this.near(h, x, y, Math.min(r, R), j => { const i = h.map[j], d = sqr(this.bx[i] - x) + sqr(this.by[i] - y); if (d < bd && this.bst[i] < 2 && (!ok || ok(i))) { bd = d; b = i; } }); if (b >= 0 && bd <= r * r) break; } return b; }
   initTreeHash() { const n = this.trees.length >> 1, X = new Float32Array(n), Y = new Float32Array(n); for (let i = 0; i < n; i++) { X[i] = this.trees[2 * i]; Y[i] = this.trees[2 * i + 1]; } this.thash = this.hash2(X, Y, n, 48); }
   initTerrain() { const el = this.city.el; this.slope = new Float32Array(4096); if (!el) return; const sx = this.W / 63, sy = this.H / 63; for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) { const a = el[j * 64 + Math.min(63, i + 1)] - el[j * 64 + Math.max(0, i - 1)], b = el[Math.min(63, j + 1) * 64 + i] - el[Math.max(0, j - 1) * 64 + i]; this.slope[j * 64 + i] = 1 / (1 + 1.4 * hyp(a / (2 * sx), b / (2 * sy))); } }
   slopeAt(x, y) { return this.slope[clamp(y / this.H * 63 | 0, 0, 63) * 64 + clamp(x / this.W * 63 | 0, 0, 63)] || 1; }
-  streetName(x, y) { let b = '', bd = 1e9; this.near(this.ehash, x, y, 60, e => { if (this.eN[e] < 0) return; const n = this.eA[e], d = (this.nx[n] - x) ** 2 + (this.ny[n] - y) ** 2; if (d < bd) { bd = d; b = this.city.names[this.eN[e]]; } }); return b; }
+  streetName(x, y) { let b = '', bd = 1e9; this.near(this.ehash, x, y, 60, e => { if (this.eN[e] < 0) return; const n = this.eA[e], d = sqr(this.nx[n] - x) + sqr(this.ny[n] - y); if (d < bd) { bd = d; b = this.city.names[this.eN[e]]; } }); return b; }
 }

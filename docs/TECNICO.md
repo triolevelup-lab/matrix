@@ -6,11 +6,11 @@ Estado em 25 de dezembro de 2026, versão 0.2.0. O jogo é jogável do começo a
 
 A simulação roda em um Web Worker e não sabe onde a câmera está. A cada 0,1 s ela calcula um passo; 1 segundo de simulação vale 1 minuto na cidade. A tela recebe só o retrato do momento e desenha com PixiJS (WebGL 2).
 
-Ninguém deixa de existir por estar fora da tela. A mesma semente com as mesmas ordens dá a mesma partida: os sorteios vêm de geradores próprios, com estado salvo.
+Ninguém deixa de existir por estar fora da tela. A mesma semente com as mesmas ordens dá a mesma partida, em qualquer navegador: os sorteios vêm de geradores próprios, com estado salvo, e as contas de seno, potência e afins são feitas por `sim/num.js`, porque as do navegador variam no último dígito de um para outro.
 
 | Parte | Arquivos em `src/` | Função |
 |---|---|---|
-| Laço e mundo | `sim/sim.js`, `core.js`, `worker.js`, `world.js`, `agents.js` | relógio, malha de colisão, prédios, ruas, entidades |
+| Laço e mundo | `sim/sim.js`, `core.js`, `worker.js`, `world.js`, `agents.js`, `num.js` | relógio, malha de colisão, prédios, ruas, entidades, matemática igual em todo navegador |
 | Mente dos moradores | `sim/mind.js`, `options.js`, `news.js`, `drive.js`, `explain.js` | percepção, memória, objetivos, planejamento, recados entre conhecidos, decisões ao volante, explicação em palavras |
 | Comportamento das criaturas | `sim/brain.js`, `beasts.js`, `actions.js`, `species.js` | utilidade, planos com alternativas, sentidos por espécie |
 | Caminhos | `sim/nav.js`, `climb.js`, `roof.js`, `facade.js` | rotas nas ruas, desvios, escalada, telhados |
@@ -142,7 +142,6 @@ Todos os sistemas da tabela "O que a versão 0.2.0 acrescentou", além do que j�
 ### Limitações conhecidas
 
 - Uma partida recarregada começa no mesmo estado, mas segue um pouco diferente da original: os caminhos em andamento são recalculados.
-- A mesma partida só é idêntica entre navegadores com o mesmo motor de cálculo.
 - Em Brasília e Banff, zumbis lentos demoram a encontrar moradores: as distâncias são grandes.
 - O trem de Brasília chega de uma saída a 3,7 km do centro.
 - Hallstatt tem uma única estrada. Numa evacuação ela congestiona, como aconteceria de verdade.
@@ -162,7 +161,7 @@ node tests/clima.mjs voo # um grupo de um arquivo
 
 | Arquivo | O que confere |
 |---|---|
-| `core.mjs` | câmera sem efeito, vida fora da tela, colisão, fogo, evacuação, jogo salvo, partidas antigas |
+| `core.mjs` | contas iguais em todo navegador, câmera sem efeito, vida fora da tela, colisão, fogo, evacuação, jogo salvo, partidas antigas |
 | `intel.mjs` | rotina, memória, família, objetivos, diferenças entre pessoas, limites da percepção, aviso a quem está junto, planos levados até o fim, não insistir no caminho perigoso, planos possíveis no dia a dia e na crise, reação diante da criatura, recados e cautela, decisões ao volante |
 | `criaturas.mjs` | nenhuma espécie fica parada para sempre quando não há presa; tocaia no alto; ataque por baixo do chão |
 | `species.mjs`, `equipment.mjs` | as 17 espécies hostis e os 539 equipamentos, um a um |
@@ -172,7 +171,7 @@ node tests/clima.mjs voo # um grupo de um arquivo
 | `clima.mjs`, `energia.mjs`, `ninhos.mjs`, `escalada.mjs` | cada sistema e seus efeitos nos outros |
 | `historias.mjs`, `conquistas.mjs`, `desafio.mjs`, `tutorial.mjs` | histórias só com fatos, conquistas por mérito, desafio igual para todos, 12 etapas |
 | `integracao.mjs` | tudo ao mesmo tempo, com auditoria; jogo salvo no meio da crise; P.M.G. sem apagar mentes |
-| `play.mjs`, `phone.mjs`, `ui.mjs`, `som.mjs` | o jogo no navegador, em tela grande e de celular; nenhum botão pode ser recriado enquanto alguém clica |
+| `play.mjs`, `phone.mjs`, `ui.mjs`, `som.mjs` | o jogo no navegador, em tela grande e de celular; nenhum botão pode ser recriado enquanto alguém clica; a mesma partida é idêntica no Node e no Chromium |
 
 `tests/robo.mjs` é um jogador automático que só usa ordens que uma pessoa poderia dar.
 
@@ -243,7 +242,7 @@ A configuração depende só da data do aparelho e de `DAILY_V` (`src/sim/daily.
 | `GET {url}/desafios/{código}` | `{ "lista": [{ "nome", "pontos", "venceu", "tempo" }] }` |
 | `POST {url}/desafios/{código}` | envia `{ "v", "nome", "dia", "codigo", "resultado": { "t", "over" }, "ordens" }` e recebe `{ "posicao" }` |
 
-O servidor deve refazer a partida com `verify` antes de aceitar o resultado. Isso pode levar um minuto ou mais numa cidade grande; por isso o envio espera até 3 minutos (`sendMs`) e a consulta, 8 segundos. A conferência só é garantida entre navegadores com o mesmo motor de cálculo, e não vale para partidas recarregadas de um jogo salvo.
+O servidor deve refazer a partida com `verify` antes de aceitar o resultado. Isso pode levar um minuto ou mais numa cidade grande; por isso o envio espera até 3 minutos (`sendMs`) e a consulta, 8 segundos. A conferência vale entre navegadores diferentes (o teste compara o Node com o Chromium, passo a passo), mas não para partidas recarregadas de um jogo salvo.
 
 ## Próximas implementações
 

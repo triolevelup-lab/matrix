@@ -6,6 +6,7 @@ import { SPECIES } from './species.js';
 import { EXTRA_LIFE, EXTRA_CAUSE } from './explain.js';
 import { ROAD_W } from './world.js';
 import { hyp, clamp, h01 } from './util.js';
+import { sqr } from './num.js';
 const WATCH = new Set([MEM.THREAT, MEM.INVADED, MEM.NEST, MEM.FIRE, MEM.BLOCK]);
 EXTRA_LIFE.desviou = (a, at) => (a ? 'Desistiu do destino e deu meia-volta de carro por causa do perigo' : 'Mudou de caminho de carro para não passar pelo perigo') + at;
 EXTRA_CAUSE.desviou = () => 'Desistiu de seguir de carro por causa do perigo no caminho';
@@ -17,7 +18,7 @@ export class Driving {
     let L = 0, q = 0, worst = 0, n = 0, px = x, py = y; const r0 = this.riskAt(x, y); for (; k < p.length; k += 2) {
       const dx = p[k] - px, dy = p[k + 1] - py, d = hyp(dx, dy), m = n < 150 ? Math.max(1, Math.ceil(d / 14)) : 0; for (let z = 1; z <= m; z++) { n++; const r = this.riskAt(px + dx * z / m, py + dy * z / m); q += r * d / m; if (r > worst && (r > r0 + .04 || L + d * z / m > 60)) worst = r; } /* deixar para trás o perigo que está aqui não conta como ir ao encontro dele */ L += d; px = p[k]; py = p[k + 1];
     }
-    const end = this.riskAt(px, py); return { L, r: worst, end, c: L + mk * q + 3000 * Math.max(0, worst - lim) ** 2 + 900 * Math.max(0, end - lim * .7) };
+    const end = this.riskAt(px, py); return { L, r: worst, end, c: L + mk * q + 3000 * sqr(Math.max(0, worst - lim)) + 900 * Math.max(0, end - lim * .7) };
   }
   // caminho novo a partir do meio da rua: sai por uma das pontas da quadra em que o carro está, conforme a distância e o perigo de cada lado
   wayFrom(v, goal, mk, rear) { // rear: a rua está fechada à frente, só dá para sair por onde veio
@@ -26,7 +27,7 @@ export class Driving {
     } else { const a = this.startNode(v); if (a < 0) return null; src = [a, 0, 0]; }
     const R = this.nav.drive(src, goal, mk); if (!R) return null; let r = R, n = R.src; if (e < 0) { const o = V.lay(n, r); o.k = 0; return o.length > 3 ? o : null; }
     if (r.length && r[0] === e) { n = n === w.eA[e] ? w.eB[e] : w.eA[e]; r = r.slice(1); } /* voltaria por esta mesma rua: basta sair pela outra ponta */ const o = V.lay(n === w.eA[e] ? w.eB[e] : w.eA[e], [e, ...r]); let b = 0, bd = 1e12;
-    for (let j = 0; j + 3 < o.length && o.ed[(j >> 1) + 1] === e; j += 2) { const ax = o[j], ay = o[j + 1], dx = o[j + 2] - ax, dy = o[j + 3] - ay, l = dx * dx + dy * dy || 1, z = clamp(((x - ax) * dx + (y - ay) * dy) / l, 0, 1), d = (ax + dx * z - x) ** 2 + (ay + dy * z - y) ** 2; if (d < bd) { bd = d; b = j + 2; } } /* o trecho da quadra que já ficou para trás não entra */ o.k = b; return o.length - b > 1 ? o : null;
+    for (let j = 0; j + 3 < o.length && o.ed[(j >> 1) + 1] === e; j += 2) { const ax = o[j], ay = o[j + 1], dx = o[j + 2] - ax, dy = o[j + 3] - ay, l = dx * dx + dy * dy || 1, z = clamp(((x - ax) * dx + (y - ay) * dy) / l, 0, 1), d = sqr(ax + dx * z - x) + sqr(ay + dy * z - y); if (d < bd) { bd = d; b = j + 2; } } /* o trecho da quadra que já ficou para trás não entra */ o.k = b; return o.length - b > 1 ? o : null;
   }
   // parado há tempo demais: contorna o obstáculo ou aprende que ali está fechado para carros e volta por outro caminho.
   // devolve 1 se achou como seguir, 2 se vai esperar mais um pouco e 0 se desiste do carro

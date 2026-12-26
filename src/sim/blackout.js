@@ -7,6 +7,7 @@ import { BC } from './world.js';
 import { OPS } from './brain.js';
 import { EXTRA_CAUSE, EXTRA_LIFE } from './explain.js';
 import { clamp, hyp } from './util.js';
+import { matan2, mcos, msin, sqr } from './num.js';
 const RUN = 0, OK = 1, FAIL = 2, GS = 32, near2 = (a, b, c, d, r) => (a - c) * (a - c) + (b - d) * (b - d) < r * r, add = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; };
 // ---------- equipamentos que dependem de energia: segundos de bateria e o que acontece sem ela ----------
 const SELF = /Balão|Drone|Satélite|Radar orbital|Boia|Designador|Sonar|Torre de observação|Rota sinalizada/, ELEC = new Set(['laser', 'plasma', 'eletrico', 'sonico', 'gravidade', 'emp', 'gelo']), needs = new Map();
@@ -23,7 +24,7 @@ export class Blackout {
   initBlackout() { this.unlit = new Set(); this.candle = new Map(); this.sab = new Map(); this.lum = new Map(); this.lumV = 0; }
   // ---------- luz ----------
   // claridade de um ponto à noite: 1 sob um poste aceso, 0 no escuro; fogo, holofotes e torres de luz também contam
-  lightAt(x, y) { const w = this.w; let v = 0; const n = w.own[w.cell(x, y)]; if (n >= 0 && this.lamp(n)) { const d = (w.nx[n] - x) ** 2 + (w.ny[n] - y) ** 2; v = d < 1600 ? 1 : d < 5000 ? .6 : .25; } if (v < 1 && this.lum.size) { const q = this.lum.get((y / GS | 0) * 4096 + (x / GS | 0)); if (q > v) v = q; } return v; }
+  lightAt(x, y) { const w = this.w; let v = 0; const n = w.own[w.cell(x, y)]; if (n >= 0 && this.lamp(n)) { const d = sqr(w.nx[n] - x) + sqr(w.ny[n] - y); v = d < 1600 ? 1 : d < 5000 ? .6 : .25; } if (v < 1 && this.lum.size) { const q = this.lum.get((y / GS | 0) * 4096 + (x / GS | 0)); if (q > v) v = q; } return v; }
   darkAt(x, y) { return this.night && this.lightAt(x, y) < .2; }
   lumMap() { const M = this.lum, w = this.w; M.clear(); const put = (x, y, r, v) => { const a = Math.max(0, (x - r) / GS | 0), b = (x + r) / GS | 0, c = Math.max(0, (y - r) / GS | 0), d = (y + r) / GS | 0; for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) if (hyp((i + .5) * GS - x, (j + .5) * GS - y) < r + GS * .4) { const k = j * 4096 + i; if (!(M.get(k) >= v)) M.set(k, v); } }; if (!this.night) return; let n = 0; for (const b of this.burning) if (w.bfire[b] > .25 && n++ < 80) put(w.bx[b], w.by[b], w.brad[b] + 26, .8); for (const h of this.haz) if (h.k === 'luz') put(h.x, h.y, h.r, 1); else if (h.k === 'fogo' && n++ < 120) put(h.x, h.y, h.r + 14, .7); for (const I of this.inst) { const X = CATALOG[I.eq].x; if (X.luz && I.on) put(I.x, I.y, X.luz, 1); } for (const H of this.hauls.values()) if (H.k === 'eletrica' && H.st === 'obra' && H.v >= 0) put(this.veh.x[H.v], this.veh.y[H.v], 22, .8); }
   // luz acesa denuncia quem está dentro à noite; vela denuncia menos
@@ -33,7 +34,7 @@ export class Blackout {
   // ---------- telefone e água ----------
   netAt(x, y) { const E = this.pe; if (!E || !E.G.ants.length) return 1; const G = E.G, C = 128, W = Math.ceil(this.w.W / C); if (!E.cov) { const c = E.cov = new Uint8Array(W * Math.ceil(this.w.H / C)); G.ants.forEach((a, k) => { if (!E.an[k].on) return; const x0 = Math.max(0, (a.x - a.r) / C | 0), x1 = Math.min(W - 1, (a.x + a.r) / C | 0), y0 = Math.max(0, (a.y - a.r) / C | 0), y1 = Math.min(c.length / W - 1, (a.y + a.r) / C | 0); for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) if (hyp((i + .5) * C - a.x, (j + .5) * C - a.y) < a.r + 40) c[j * W + i] = 1; }); } return E.cov[Math.min(E.cov.length - 1, (y / C | 0) * W + Math.min(W - 1, x / C | 0))]; }
   phoneOk(i) { const A = this.A; return !(A.age[i] > 0 && A.age[i] < 9) && !!this.netAt(A.x[i], A.y[i]) && !(this.nests.length && this.jam(A.x[i], A.y[i])); }
-  pumpOf(x, y) { const P = this.pe.G.pumps; let k = -1, bd = 1e18; for (const p of P) { const d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < bd) { bd = d; k = p.id; } } return k; }
+  pumpOf(x, y) { const P = this.pe.G.pumps; let k = -1, bd = 1e18; for (const p of P) { const d = sqr(p.x - x) + sqr(p.y - y); if (d < bd) { bd = d; k = p.id; } } return k; }
   dryAt(x, y) { const E = this.pe; if (!E || !E.G.pumps.length) return false; return E.pu[this.pumpOf(x, y)].res <= 0; }
   tapOk(b) { return !this.dryAt(this.w.bx[b], this.w.by[b]); }
   // ---------- hospitais ----------
@@ -100,7 +101,7 @@ export class Blackout {
   trade(C) { const p = this.A.prof[C.i]; return p === 3 ? .75 + .4 * C.e : p === 8 ? .5 + .4 * C.e : 0; }
   fixable(C, n) { const E = this.pe, A = this.A, k = this.trade(C); if (!E || C.kid || k < .6 || A.hp[C.i] < A.mhp[C.i] * .6) return []; let b = null, bd = 130; for (const f of E.faults) { if (f.k !== 'trafo' && f.k !== 'cabo' || f.cr) continue; const d = hyp(f.x - C.x, f.y - C.y); if (d < bd && (f.kn || d < 70)) { bd = d; b = f; } } if (!b) return []; const s = this.spotOf(b); this.trip(C, n, s.x, s.y); return [{ x: s.x, y: s.y, t: 20 + this.em / C.walk, r: this.er + .12 * (1 - k * .5), p: .4 + .4 * k, q: -.3 + .75 * C.j + .4 * C.c }]; }
   // rua iluminada mais próxima, à vista ou onde a pessoa sabe que há movimento
-  litSpots(C, n) { const w = this.w, out = []; for (const R of [60, 130, 240]) { for (let k = 0; k < 8; k++) { const a = k * .785 + C.i, m = w.nearestNode(clamp(n.x + Math.cos(a) * R, 1, w.W - 1), clamp(n.y + Math.sin(a) * R, 1, w.H - 1), 40); if (m < 0 || !this.lamp(m)) continue; this.trip(C, n, w.nx[m], w.ny[m]); out.push({ x: w.nx[m], y: w.ny[m], t: this.em / C.walk, r: this.er, p: .85, q: 0 }); if (out.length > 1) return out; } if (out.length) return out; } return out; }
+  litSpots(C, n) { const w = this.w, out = []; for (const R of [60, 130, 240]) { for (let k = 0; k < 8; k++) { const a = k * .785 + C.i, m = w.nearestNode(clamp(n.x + mcos(a) * R, 1, w.W - 1), clamp(n.y + msin(a) * R, 1, w.H - 1), 40); if (m < 0 || !this.lamp(m)) continue; this.trip(C, n, w.nx[m], w.ny[m]); out.push({ x: w.nx[m], y: w.ny[m], t: this.em / C.walk, r: this.er, p: .85, q: 0 }); if (out.length > 1) return out; } if (out.length) return out; } return out; }
   inDark(i, b, x, y) { if (!this.pe || !this.pe.out) return 0; if (b >= 0) return !this.powered(b) && !(this.candle.get(b) > this.t) && !(this.A.kn[i] & 8) && (this.night || this.hour < 7 || this.hour > 18) ? 1 : 0; return this.night && !(this.A.kn[i] & 8) && this.lightAt(x, y) < .2 ? 1 : 0; }
   // ---------- criaturas ----------
   // peça da rede que vale a pena derrubar: subestação primeiro, depois torre de transmissão
@@ -115,7 +116,7 @@ Object.assign(OPS, {
   // alcança uma peça da rede elétrica e a destrói; outras tarefas mais urgentes interrompem
   sabota: (S, i, o, dt) => {
     const A = S.A, s = SPECIES[A.sp[i]]; let g = S.sab.get(i); if (!A.ini[i]) { g = S.gridTarget(i); if (!g) return FAIL; A.ini[i] = 1; A.stT[i] = S.t + 150; A.path[i] = null; S.sab.set(i, g); } if (!g || S.t > A.stT[i] || !S.gridUp(g)) { if (g && !S.gridUp(g)) add(S.stats, 'sabotage'); S.sab.delete(i); A.cd2[i] = S.t + 40; return OK; }
-    const x = A.x[i], y = A.y[i], d = hyp(Math.max(0, Math.abs(x - g.x) - g.hw), Math.max(0, Math.abs(y - g.y) - g.hh)), R = s.ranged ? Math.min(55, s.sight * .5) : 3.5 + s.size * .6; if (d > R) { if (s.mv === 2) S.move(i, g.x, g.y, s.run * dt, 2); else { const a = Math.atan2(y - g.y, x - g.x), r = S.walkTo(i, g.x + Math.cos(a) * (g.hw + 2.5), g.y + Math.sin(a) * (g.hh + 2.5), 1, dt); if (r === FAIL) { S.sab.delete(i); A.cd2[i] = S.t + 60; return FAIL; } } return RUN; }
-    A.vx[i] = A.vy[i] = 0; A.path[i] = null; A.hd[i] = Math.atan2(g.y - y, g.x - x); if (S.t > A.cd[i]) { A.cd[i] = S.t + 1; if (s.ranged) S.ev({ t: 'tiro', x, y, z: A.z[i] + 1.4, X: g.x + S.rng.range(-3, 3), Y: g.y + S.rng.range(-3, 3), Z: 3, k: 'plasma', b: 0 }); S.hitGrid(g, 26 + s.dmg * 1.6 + (s.bdmg || 1) * 5); S.noise(x, y, 90, 0, 1); } return RUN;
+    const x = A.x[i], y = A.y[i], d = hyp(Math.max(0, Math.abs(x - g.x) - g.hw), Math.max(0, Math.abs(y - g.y) - g.hh)), R = s.ranged ? Math.min(55, s.sight * .5) : 3.5 + s.size * .6; if (d > R) { if (s.mv === 2) S.move(i, g.x, g.y, s.run * dt, 2); else { const a = matan2(y - g.y, x - g.x), r = S.walkTo(i, g.x + mcos(a) * (g.hw + 2.5), g.y + msin(a) * (g.hh + 2.5), 1, dt); if (r === FAIL) { S.sab.delete(i); A.cd2[i] = S.t + 60; return FAIL; } } return RUN; }
+    A.vx[i] = A.vy[i] = 0; A.path[i] = null; A.hd[i] = matan2(g.y - y, g.x - x); if (S.t > A.cd[i]) { A.cd[i] = S.t + 1; if (s.ranged) S.ev({ t: 'tiro', x, y, z: A.z[i] + 1.4, X: g.x + S.rng.range(-3, 3), Y: g.y + S.rng.range(-3, 3), Z: 3, k: 'plasma', b: 0 }); S.hitGrid(g, 26 + s.dmg * 1.6 + (s.bdmg || 1) * 5); S.noise(x, y, 90, 0, 1); } return RUN;
   },
 });

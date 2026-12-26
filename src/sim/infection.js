@@ -7,6 +7,7 @@ import { F, BC } from './world.js';
 import { MEM, REL, SRC, NMEM, nameOf } from './agents.js';
 import { EXTRA_CAUSE, EXTRA_LIFE } from './explain.js';
 import { clamp, h01, hyp } from './util.js';
+import { matan2, mcos, msin } from './num.js';
 const RUN = 0, OK = 1, FAIL = 2, VALE = 420; // VALE: por quantos segundos a liberação da triagem é aceita
 export const IK = { ASSINT: 1, SABE: 2, ESCONDE: 4, FERIDA: 8, CONTATO: 16, SOZINHO: 32, TENTOU: 64 };
 // incubação base em segundos de simulação; por espécie: multiplicador do tempo e chance relativa de não haver sintomas
@@ -108,13 +109,13 @@ export class Infection {
     if (z.eq !== undefined) { for (const I of this.inst) if (I.cells && I.gate && I.eq === z.eq && Math.abs(hyp(I.x - z.x, I.y - z.y) - z.r) < 9) for (let k = 0; k < I.cells.length; k += 2) if (I.cells[k + 1] === F.GATE) { const q = I.cells[k]; pts.push([(q % w.gw + .5) * w.cs, ((q / w.gw | 0) + .5) * w.cs]); } }
     else for (let e = 0; e < w.ne; e++) { if (w.eF[e] & 10) continue; const P = w.pts, D = (x, y) => hyp(x - z.x, y - z.y) - z.r; for (let k = w.eP[e] + 2; k < w.eP[e + 1]; k += 2) { const x0 = P[k - 2], y0 = P[k - 1], x1 = P[k], y1 = P[k + 1], a = D(x0, y0); if (a * D(x1, y1) >= 0) continue; let lo = 0, hi = 1; for (let n = 0; n < 12; n++) { const m = (lo + hi) / 2; if (D(x0 + (x1 - x0) * m, y0 + (y1 - y0) * m) * a > 0) lo = m; else hi = m; } pts.push([x0 + (x1 - x0) * lo, y0 + (y1 - y0) * lo]); } }
     for (const [x, y] of pts) { let g = null; for (const q of G) if (hyp(q.sx / q.n - x, q.sy / q.n - y) < 15) { g = q; break; } if (!g) G.push(g = { sx: 0, sy: 0, n: 0, p: [] }); g.sx += x; g.sy += y; g.n++; g.p.push([x, y]); }
-    const l = []; for (const g of G) { const mx = g.sx / g.n, my = g.sy / g.n; let b = null, bd = 1e9; for (const p of g.p) { const d = hyp(p[0] - mx, p[1] - my); if (d < bd && w.pass(p[0], p[1], 0)) { bd = d; b = p; } } if (b) l.push({ x: b[0], y: b[1], a: Math.atan2(b[1] - z.y, b[0] - z.x) }); } this.gateC.set(z.id, { v, l }); return l;
+    const l = []; for (const g of G) { const mx = g.sx / g.n, my = g.sy / g.n; let b = null, bd = 1e9; for (const p of g.p) { const d = hyp(p[0] - mx, p[1] - my); if (d < bd && w.pass(p[0], p[1], 0)) { bd = d; b = p; } } if (b) l.push({ x: b[0], y: b[1], a: matan2(b[1] - z.y, b[0] - z.x) }); } this.gateC.set(z.id, { v, l }); return l;
   }
   postAt(z, g) { return this.posts.find(p => p.on && p.k === 'zona' && p.ref === z.id && hyp(p.gx - g.x, p.gy - g.y) < 8); }
   taken(g) { return this.posts.some(p => hyp(p.gx - g.x, p.gy - g.y) < 8) || this.pend.some(p => p.f === 'inst' && CATALOG[p.e].kind === 'triagem' && hyp(p.X - g.x, p.Y - g.y) < 8); }
   // onde montar: entrada livre mais perto, ponto de embarque ou, longe de tudo, um posto avulso
   postSpot(x, y, ref) {
-    const w = this.w, side = L => L.K ? Math.atan2(L.y - L.K.y, L.x - L.K.x) : 0, put = (k, r, gx, gy, a) => { for (const road of [0, 1]) for (const da of [.9, -.9, 1.5, -1.5, .3, 0]) for (const d of [8, 11, 6, 15]) { const px = gx + Math.cos(a + da) * d, py = gy + Math.sin(a + da) * d; if (w.pass(px, py, 0) && (road || !(w.g[w.cell(px, py)] & F.ROAD)) && this.nav.clearWalk(gx, gy, px, py, 0)) return { k, ref: r, gx, gy, a, x: px, y: py }; } const f = this.freeSpot(gx, gy, 0, 30); return f ? { k, ref: r, gx, gy, a, x: f.x, y: f.y } : { err: 'Sem espaço para a barraca de triagem' }; };
+    const w = this.w, side = L => L.K ? matan2(L.y - L.K.y, L.x - L.K.x) : 0, put = (k, r, gx, gy, a) => { for (const road of [0, 1]) for (const da of [.9, -.9, 1.5, -1.5, .3, 0]) for (const d of [8, 11, 6, 15]) { const px = gx + mcos(a + da) * d, py = gy + msin(a + da) * d; if (w.pass(px, py, 0) && (road || !(w.g[w.cell(px, py)] & F.ROAD)) && this.nav.clearWalk(gx, gy, px, py, 0)) return { k, ref: r, gx, gy, a, x: px, y: py }; } const f = this.freeSpot(gx, gy, 0, 30); return f ? { k, ref: r, gx, gy, a, x: f.x, y: f.y } : { err: 'Sem espaço para a barraca de triagem' }; };
     if (ref !== undefined) {
       const z = this.zones.find(z => z.id === ref), K = this.core || { x: w.W / 2, y: w.H / 2 }; if (z) { const g = this.gates(z).filter(g => !this.taken(g)).sort((a, b) => hyp(a.x - K.x, a.y - K.y) - hyp(b.x - K.x, b.y - K.y))[0]; return g ? put('zona', z.id, g.x, g.y, g.a) : { err: this.gates(z).length ? 'Todas as entradas já têm triagem' : 'Esta área não tem entrada livre' }; }
       const L = this.evacPts.find(l => l.id === ref); if (!L) return { err: 'Local inexistente' }; if (this.taken(L)) return { err: 'Este ponto já tem triagem' }; return put('ponto', L.id, L.x, L.y, side(L));
@@ -123,13 +124,13 @@ export class Infection {
     if (b) return put(...b); const f = this.freeSpot(x, y, 0, 40); return f ? put('livre', 0, f.x, f.y, 0) : { err: 'Terreno bloqueado' };
   }
   openPost(I, e, x, y, X, Y) {
-    const own = e.kind === 'evac', w = this.w, L = own ? this.evacPts.find(l => l.id === I.id) : null; let s = own ? { k: 'ponto', ref: I.id, gx: L.x, gy: L.y, a: L.K ? Math.atan2(L.y - L.K.y, L.x - L.K.x) : 0, x: L.x, y: L.y } : this.postSpot(X ?? x, Y ?? y); if (s.err) s = { k: 'livre', ref: 0, gx: x, gy: y, a: 0, x, y }; if (!own) { I.x = s.x; I.y = s.y; I.ang = s.a; }
+    const own = e.kind === 'evac', w = this.w, L = own ? this.evacPts.find(l => l.id === I.id) : null; let s = own ? { k: 'ponto', ref: I.id, gx: L.x, gy: L.y, a: L.K ? matan2(L.y - L.K.y, L.x - L.K.x) : 0, x: L.x, y: L.y } : this.postSpot(X ?? x, Y ?? y); if (s.err) s = { k: 'livre', ref: 0, gx: x, gy: y, a: 0, x, y }; if (!own) { I.x = s.x; I.y = s.y; I.ang = s.a; }
     const q = this.bedSpot(s);
     const P = { id: I.id, eq: e.id, k: s.k, ref: s.ref, gx: s.gx, gy: s.gy, a: s.a, x: s.x, y: s.y, ix: q[0], iy: q[1], q: [], now: [], in: [], who: 'todos', ex: { entrevista: 1, temperatura: 1, corpo: 1, sangue: 0 }, iso: 'suspeitos', ent: 'liberados', n: 0, sq: 0, staff: 0, beds: e.x.beds || 8, on: 1, dry: 0, cars: [], let: [], s: { ex: 0, ok: 0, sus: 0, conf: 0, iso: 0, ref: 0, pas: 0, rush: 0 } };
     this.posts.push(P); this.staffPost(P, e.x.staff || 2); P.staff = P.n; this.announce(MEM.MEDIC, P.gx, P.gy, .85, { R: 260, p: this.gov.reach * .5, salt: I.id }); return P;
   }
   // tenda de isolamento: ao lado da barraca, fora da rua
-  bedSpot(s) { const w = this.w; for (const da of [2.2, -2.2, 1.2, -1.2, 0, 3.1]) for (const d of [9, 12, 7]) { const px = s.x + Math.cos(s.a + da) * d, py = s.y + Math.sin(s.a + da) * d; if (w.pass(px, py, 0) && !(w.g[w.cell(px, py)] & F.ROAD) && this.nav.clearWalk(s.x, s.y, px, py, 0)) return [px, py]; } return [s.x, s.y]; }
+  bedSpot(s) { const w = this.w; for (const da of [2.2, -2.2, 1.2, -1.2, 0, 3.1]) for (const d of [9, 12, 7]) { const px = s.x + mcos(s.a + da) * d, py = s.y + msin(s.a + da) * d; if (w.pass(px, py, 0) && !(w.g[w.cell(px, py)] & F.ROAD) && this.nav.clearWalk(s.x, s.y, px, py, 0)) return [px, py]; } return [s.x, s.y]; }
   // o ponto de embarque mudou de rua: a equipe desmonta a barraca e vai a pé até o lugar novo
   movePost(P, L) {
     const far = hyp(L.x - P.gx, L.y - P.gy) > 30, k = this.posts.indexOf(P); if (!far) { P.gx = L.x; P.gy = L.y; return; } this.posts.splice(k, 1); const s = this.postSpot(0, 0, L.id); this.posts.splice(k, 0, P); if (s.err) { P.k = 'livre'; P.ref = 0; return; } const I = this.inst.find(I => I.id === P.id), q = this.squads.get(P.sq); Object.assign(P, { gx: s.gx, gy: s.gy, a: s.a, x: s.x, y: s.y, mv: 1, q: [], now: [] }); [P.ix, P.iy] = this.bedSpot(s); if (I && P.id !== L.id) { I.x = s.x; I.y = s.y; I.ang = s.a; } if (q) { q.order = 'defender'; q.x = s.x; q.y = s.y; q.r = 8; for (const j of q.m) { this.A.stT[j] = 0; this.A.path[j] = null; } }
@@ -138,7 +139,7 @@ export class Infection {
   // profissionais: tropa de verdade, parada nas mesas; pode ferir-se, morrer ou receber outra ordem
   staffPost(P, n) {
     const A = this.A, e = CATALOG.find(c => c.name === 'Equipe de paramédicos'), q = this.squads.get(P.sq), s = this.spawnSquad(e, P.x, P.y, { n, order: 'posicao', r: 25 }); s.name = 'Equipe de triagem'; s.post = P.id; P.n = (q ? q.m.length : 0) + s.m.length; if (q && q.m.length) { for (const j of s.m) { A.sq[j] = q.id; q.m.push(j); } s.m = []; this.squads.delete(s.id); } else P.sq = s.id;
-    const l = this.squads.get(P.sq).m; l.forEach((j, k) => { const [x, y] = this.desk(P, k), px = x - Math.cos(P.a) * 1.3, py = y - Math.sin(P.a) * 1.3; if (this.w.pass(Math.fround(px), Math.fround(py), 0)) { A.x[j] = px; A.y[j] = py; A.hd[j] = P.a; } }); return s;
+    const l = this.squads.get(P.sq).m; l.forEach((j, k) => { const [x, y] = this.desk(P, k), px = x - mcos(P.a) * 1.3, py = y - msin(P.a) * 1.3; if (this.w.pass(Math.fround(px), Math.fround(py), 0)) { A.x[j] = px; A.y[j] = py; A.hd[j] = P.a; } }); return s;
   }
   closePost(id) { const k = this.posts.findIndex(p => p.id === id); if (k < 0) return; const P = this.posts[k], q = this.squads.get(P.sq); this.posts.splice(k, 1); this.freeCars(P); for (const e of P.in.slice()) this.freeIso(e.i); if (q) { q.post = 0; q.order = 'proteger'; q.name = 'Equipe de paramédicos'; } }
   freeCars(P) { for (const c of P.cars) if (this.veh.st[c.v] === 1) this.veh.hold[c.v] = 0; P.cars = []; }
@@ -151,9 +152,9 @@ export class Infection {
     if ((A.isk[i] & 4 || A.isk[i] & 2 && pr(10) + pr(6) < .75) && this.rng.next() < .35 + .6 * pr(2)) { let b = null, bd = 1e9; for (const q of G) if (!this.postAt(z, q)) { const d = hyp(q.x - A.x[i], q.y - A.y[i]); if (d < bd) { bd = d; b = q; } } if (b) { s = { op: 'goT', T: { x: b.x, y: b.y }, R: 4, run: o.run, k: 'Procurar uma entrada sem controle' }; add(this.stats, 'dodged'); } }
     S.s.splice(S.k, 0, s || { op: 'triage', p: P.id, T: { x: P.gx, y: P.gy }, run: o.run, k: 'Passar pela triagem' }); A.ini[i] = 0; A.path[i] = null; return 1;
   }
-  desk(P, k) { const ux = Math.cos(P.a), uy = Math.sin(P.a), w = this.w; for (const r of [2.8, 1.8, 3.8]) { const o = (k >> 1) * 1.8 * (k & 1 ? 1 : -1) + (k & 1 ? .9 : -.9), x = P.gx + ux * r - uy * o, y = P.gy + uy * r + ux * o; if (w.pass(x, y, 0)) return [x, y]; } return [P.gx, P.gy]; }
+  desk(P, k) { const ux = mcos(P.a), uy = msin(P.a), w = this.w; for (const r of [2.8, 1.8, 3.8]) { const o = (k >> 1) * 1.8 * (k & 1 ? 1 : -1) + (k & 1 ? .9 : -.9), x = P.gx + ux * r - uy * o, y = P.gy + uy * r + ux * o; if (w.pass(x, y, 0)) return [x, y]; } return [P.gx, P.gy]; }
   // lugar na fila: duas colunas para fora da entrada, contornando o que estiver no caminho
-  postSlot(P, k) { const w = this.w, r = 5.4 + (k >> 1) * 1.3, o = k & 1 ? .6 : -.6; for (const da of [0, .5, -.5, 1, -1, 1.5, -1.5]) { const ux = Math.cos(P.a + da), uy = Math.sin(P.a + da), x = P.gx + ux * r - uy * o, y = P.gy + uy * r + ux * o; if (w.pass(x, y, 0) && this.nav.clearWalk(P.gx, P.gy, x, y, 0)) return [x, y]; } const f = this.freeSpot(P.gx + Math.cos(P.a) * 6, P.gy + Math.sin(P.a) * 6, 0, 14); return f ? [f.x, f.y] : null; }
+  postSlot(P, k) { const w = this.w, r = 5.4 + (k >> 1) * 1.3, o = k & 1 ? .6 : -.6; for (const da of [0, .5, -.5, 1, -1, 1.5, -1.5]) { const ux = mcos(P.a + da), uy = msin(P.a + da), x = P.gx + ux * r - uy * o, y = P.gy + uy * r + ux * o; if (w.pass(x, y, 0) && this.nav.clearWalk(P.gx, P.gy, x, y, 0)) return [x, y]; } const f = this.freeSpot(P.gx + mcos(P.a) * 6, P.gy + msin(P.a) * 6, 0, 14); return f ? [f.x, f.y] : null; }
   triageStep(i, o, dt) {
     const A = this.A, P = this.posts.find(p => p.id === o.p), t = this.t; if (!P || !P.on) return OK; o.t0 ??= t; if (o.res === 1) return OK; if (o.res === 2) { this.turnedAway(P, i); return FAIL; }
     if (A.near[i] < 15 && A.seen[i] > t - 2) { P.s.rush++; return OK; } /* criatura em cima da fila: ninguém espera exame */ let k = P.q.indexOf(i); const e = P.now.find(e => e.i === i); if (k < 0 && !e) { k = P.q.length; P.q.push(i); }
@@ -176,7 +177,7 @@ export class Infection {
     const A = this.A; if (A.fac[i] !== 0 || A.iso[i] > 0) return false; if (this.rng.next() < .3 * A.per[i * 12 + 4] / 255 * (1.3 - this.gov.approval)) { add(this.stats, 'resisted'); return false; } if (A.inb[i] >= 0) this.leave(i); A.flags[i] &= ~2; A.iso[i] = P.id; P.in.push({ i, u: A.uid[i], t0: this.t, nx: this.t + 45, neg: 0 }); P.s.iso++; add(this.stats, 'isolated');
     this.healthPlan(i, [{ op: 'isol', p: P.id, k: 'Ficar em isolamento' }], { c: 'isolado' }); this.life(i, 'isolado', A.x[i], A.y[i]); return true;
   }
-  isolStep(i, o, dt) { const A = this.A, P = this.posts.find(p => p.id === o.p); if (!P || A.iso[i] !== P.id) return OK; const k = Math.max(0, P.in.findIndex(e => e.i === i)), r = 1.1 * Math.sqrt(k), a = k * 2.4; let x = P.ix + Math.cos(a) * r, y = P.iy + Math.sin(a) * r; if (!this.w.pass(x, y, 0)) { x = P.ix; y = P.iy; } if (hyp(x - A.x[i], y - A.y[i]) > 1.2) { this.walkTo(i, x, y, 0, dt); return RUN; } A.vx[i] = A.vy[i] = 0; return RUN; }
+  isolStep(i, o, dt) { const A = this.A, P = this.posts.find(p => p.id === o.p); if (!P || A.iso[i] !== P.id) return OK; const k = Math.max(0, P.in.findIndex(e => e.i === i)), r = 1.1 * Math.sqrt(k), a = k * 2.4; let x = P.ix + mcos(a) * r, y = P.iy + msin(a) * r; if (!this.w.pass(x, y, 0)) { x = P.ix; y = P.iy; } if (hyp(x - A.x[i], y - A.y[i]) > 1.2) { this.walkTo(i, x, y, 0, dt); return RUN; } A.vx[i] = A.vy[i] = 0; return RUN; }
   freeIso(i, quiet = 0) { const A = this.A, id = A.iso[i]; if (!id) return; A.iso[i] = 0; const P = this.posts.find(p => p.id === id); if (P) { const k = P.in.findIndex(e => e.i === i); if (k >= 0) P.in.splice(k, 1); } if (!quiet && A.alive[i] && A.fac[i] === 0) { this.endPlan(i); this.alert(i, { c: 'libertado' }, 1); } }
   // fim da inspeção de uma pessoa
   examDone(P, i, R) {
@@ -208,7 +209,7 @@ export class Infection {
     const V = this.veh, crew = v => { const H = V.haul[v] > 0 ? this.hauls.get(V.haul[v]) : null; return [V.drv[v], ...(H ? H.pax : [])].filter(j => j >= 0 && A.alive[j] && A.fac[j] === 0); }, go = v => { if (V.st[v] === 1) V.hold[v] = 0; };
     P.cars = P.cars.filter(c => { const ok = V.st[c.v] === 1 && V.drv[c.v] === c.d && A.alive[c.d] && A.uid[c.d] === c.u; if (!ok) go(c.v); return ok; }); if (P.cars.length && this.threatN(P.gx, P.gy)) { for (const c of P.cars) { go(c.v); P.s.rush++; } P.cars = []; return; }
     const c = P.cars[0]; if (c && c.t && t >= c.t) { P.cars.shift(); const L = crew(c.v).filter(j => this.needExam(P, j)), R = L.map(j => this.exam(P, j)); go(c.v); if (R.some(r => r.hit.length)) V.pullOver(c.v); L.forEach((j, k) => { if (this.verdict(P, j, R[k]) === 2) this.turnedAway(P, j); }); }
-    V.each(P.gx, P.gy, 12, v => { if (P.cars.length > 5 || V.st[v] !== 1 || V.job[v] >= 0 || V.hold[v] || V.panic[v] || V.drv[v] < 0 || A.fac[V.drv[v]] !== 0 || !inward(V.x[v], V.y[v], Math.cos(V.hd[v]), Math.sin(V.hd[v])) || !crew(v).some(j => this.needExam(P, j))) return; V.hold[v] = 1; V.v[v] = 0; P.cars.push({ v, d: V.drv[v], u: A.uid[V.drv[v]], t: 0 }); });
+    V.each(P.gx, P.gy, 12, v => { if (P.cars.length > 5 || V.st[v] !== 1 || V.job[v] >= 0 || V.hold[v] || V.panic[v] || V.drv[v] < 0 || A.fac[V.drv[v]] !== 0 || !inward(V.x[v], V.y[v], mcos(V.hd[v]), msin(V.hd[v])) || !crew(v).some(j => this.needExam(P, j))) return; V.hold[v] = 1; V.v[v] = 0; P.cars.push({ v, d: V.drv[v], u: A.uid[V.drv[v]], t: 0 }); });
     const h = P.cars[0]; if (h && !h.t) { const k = Math.max(1, crew(h.v).filter(j => this.needExam(P, j)).length); h.t = t + this.examTime(P) * k / Math.min(n, k); }
   }
   // recusado: guarda na memória que por ali não passa e escolhe outra coisa para fazer

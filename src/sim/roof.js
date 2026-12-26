@@ -7,6 +7,7 @@ import { OPS } from './brain.js';
 import { EXTRA_CAUSE, EXTRA_LIFE } from './explain.js';
 import { CS, WIN, HATCH } from './climb.js';
 import { clamp, h01, hyp } from './util.js';
+import { matan2, mcos, msin, sqr } from './num.js';
 const RUN = 0, OK = 1, FAIL = 2, STAY = new Set(['wait', 'look', 'fx', 'phone', 'shout', 'report', 'roof', 'hop', 'jumpoff', 'hide']);
 const gap = (S, i, x, y) => hyp(x - S.A.x[i], y - S.A.y[i]), still = (S, i) => { S.A.vx[i] = S.A.vy[i] = 0; };
 EXTRA_CAUSE.escala = c => c.how === 'viu' ? 'Viu uma criatura escalando um prédio' : c.how === 'oficial' ? 'O comunicado oficial avisou que há criaturas que escalam prédios' : 'Soube que há criaturas que escalam prédios';
@@ -46,7 +47,7 @@ export class Roof {
   jumpOpt(C) { const S = this, A = S.A, u = A.cb[C.i] - 1; if (!C.roof || !(C.im > .35 || C.below || C.fire) || S.w.bh[u] > (C.im > .8 || C.fire ? Math.min(10.4, 1.4 + A.hp[C.i] / 11) : 7.5)) return []; /* encurralada, aceita uma queda pior, desde que sobreviva a ela */ const f = S.faceNear(u, C.x, C.y, 0, 900), h = S.w.bh[u]; return f && (gap(S, C.i, f.rx, f.ry) <= 2.5 || S.roofPath(u, C.x, C.y, f.rx, f.ry)) ? [{ x: f.x, y: f.y, t: 2, r: .1 + Math.max(0, h - 2.4) * .12 + S.riskAt(f.x, f.y) * .5, p: .85, q: 0 }] : []; }
   // ---------- no telhado ----------
   goRoof(i, b) {
-    const S = this, A = S.A, w = S.w, a = h01(A.uid[i] * 17 + b) * 6.28, R = Math.min(w.brad[b] * .5, 9) * Math.sqrt(h01(A.uid[i] * 5 + 3)); if ((S.roofN.get(b) || 0) >= Math.max(2, w.barea[b] / 3)) return false; const p = S.roofSpot(b, w.bx[b] + Math.cos(a) * R, w.by[b] + Math.sin(a) * R); if (!p) return false;
+    const S = this, A = S.A, w = S.w, a = h01(A.uid[i] * 17 + b) * 6.28, R = Math.min(w.brad[b] * .5, 9) * Math.sqrt(h01(A.uid[i] * 5 + 3)); if ((S.roofN.get(b) || 0) >= Math.max(2, w.barea[b] / 3)) return false; const p = S.roofSpot(b, w.bx[b] + mcos(a) * R, w.by[b] + msin(a) * R); if (!p) return false;
     S.leave(i, true); S.onRoof(i, b, p.x, p.y); S.roofN.set(b, (S.roofN.get(b) || 0) + 1); S.nRoof++; S.stats.toRoof = (S.stats.toRoof || 0) + 1; S.life(i, 'telhado', p.x, p.y, b); return true;
   }
   // desce pela escada; quem está lá dentro a encontra no caminho
@@ -72,13 +73,13 @@ export class Roof {
   // caminho inverso: para chegar a alguém num pátio fechado, entra pela porta da frente de um prédio que dá para ele
   yardTo(i, tx, ty) {
     const S = this, A = S.A, w = S.w, c0 = w.cell(tx, ty), ok = PASS[0]; if (w.own[c0] >= 0 || !ok[w.g[c0]] || w.g[c0] & F.WATER) return null; const Q = [c0], seen = new Set(Q); let b = -1, e = -1, bd = 1e12;
-    for (let h = 0; h < Q.length && h < 900 && b < 0; h++) for (let k = 0; k < 4; k++) { const v = Q[h] + w.dlt[k]; if (seen.has(v) || v < 0 || v >= w.g.length) continue; seen.add(v); const u = w.gb[v]; if (u >= 0) { if (u === b || w.bst[u] >= 2 || w.bfire[u] > .3 || !w.door(u) || w.bdoorOk[u] <= 0) continue; const d = (w.bdx[u] - A.x[i]) ** 2 + (w.bdy[u] - A.y[i]) ** 2; if (d < bd) { bd = d; b = u; e = Q[h]; } } else if (ok[w.g[v]]) Q.push(v); }
+    for (let h = 0; h < Q.length && h < 900 && b < 0; h++) for (let k = 0; k < 4; k++) { const v = Q[h] + w.dlt[k]; if (seen.has(v) || v < 0 || v >= w.g.length) continue; seen.add(v); const u = w.gb[v]; if (u >= 0) { if (u === b || w.bst[u] >= 2 || w.bfire[u] > .3 || !w.door(u) || w.bdoorOk[u] <= 0) continue; const d = sqr(w.bdx[u] - A.x[i]) + sqr(w.bdy[u] - A.y[i]); if (d < bd) { bd = d; b = u; e = Q[h]; } } else if (ok[w.g[v]]) Q.push(v); }
     if (b < 0) return null; S.yards.set(i, { u: A.uid[i], b, x: w.bdx[b], y: w.bdy[b], t: 0, X: (e % w.gw + .5) * w.cs, Y: ((e / w.gw | 0) + .5) * w.cs }); return { x: w.bdx[b], y: w.bdy[b] };
   }
   // junto à parede dos fundos: gente abre a porta e atravessa; criatura precisa quebrar a janela
   crossYard(i) {
     const S = this, A = S.A, w = S.w, q = S.yards.get(i), s = SPECIES[A.sp[i]], b = q.b, end = () => { S.yards.delete(i); A.path[i] = null; return RUN; }; if (q.u !== A.uid[i] || A.inb[i] !== -1 || A.cs[i] || w.bst[b] >= 2 || gap(S, i, q.x, q.y) > 2) { S.yards.delete(i); return q.u === A.uid[i] ? RUN : OK; }
-    still(S, i); A.path[i] = [q.x, q.y]; A.pi[i] = 0; A.hd[i] = Math.atan2(w.by[b] - A.y[i], w.bx[b] - A.x[i]);
+    still(S, i); A.path[i] = [q.x, q.y]; A.pi[i] = 0; A.hd[i] = matan2(w.by[b] - A.y[i], w.bx[b] - A.x[i]);
     if (A.fac[i] > 1) { let h = S.winHp.get(b) ?? 22 + w.bbarr[b] * .5; if (h > 0) { if (S.t < A.cd[i]) return RUN; A.cd[i] = S.t + s.rof; h -= (s.bdmg || 1) * S.rng.range(.7, 1.3) + 2; S.winHp.set(b, h); S.doorHit.set(b, S.t); S.noise(A.x[i], A.y[i], 36, 0, 5); if (h > 0) return RUN; S.ev({ t: 'vidro', x: A.x[i], y: A.y[i] }); } if (S.enter(i, b)) { S.stats.byWindow = (S.stats.byWindow || 0) + 1; return end(); } S.onStreet(i, w.bdx[b], w.bdy[b]); return end(); }
     if (!q.t) q.t = S.t + 2 + w.brad[b] * .12 + (w.bbarr[b] > 0 ? 2 : 0); if (S.t < q.t) return RUN; S.stats.yards = (S.stats.yards || 0) + 1; if (q.X) { S.onStreet(i, q.X, q.Y); return end(); } if (A.fac[i] !== 0 || !S.enter(i, b)) S.onStreet(i, w.bdx[b], w.bdy[b]); return end();
   }

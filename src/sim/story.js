@@ -4,6 +4,7 @@ import { hyp } from './util.js';
 import { SPECIES, NEST } from './species.js';
 import { PROF, ST, NT, nameOf } from './agents.js';
 import { EXTRA_LIFE, DEATH, inSt } from './explain.js';
+import { sqr } from './num.js';
 
 const N = (n, a, b) => `${n} ${n === 1 ? a : b}`, list = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1], uniq = l => [...new Set(l)], low = k => (SPECIES[k] ? SPECIES[k].name : 'criatura').toLowerCase(), first = n => n.split(' ')[0];
 // um segundo da simulação vale um minuto no relógio da cidade
@@ -79,10 +80,10 @@ export class Story {
   trackList(i, max = NT) { const A = this.A, o = i * NT, n = A.trN[i], l = [], q = Math.max(1, n / max); for (let k = 0; k < n; k += q) { const j = o + (k | 0); l.push([A.trX[j], A.trY[j], A.trT[j]]); } const e = l[l.length - 1], x = Math.round(A.x[i]), y = Math.round(A.y[i]); const p = [x, y, Math.round(this.t)]; if (!e || hyp(e[0] - x, e[1] - y) > 3) l.push(p); else l[l.length - 1] = p; /* a linha termina exatamente onde a pessoa está */ return l; }
   // tempo em que cada pessoa andou ao lado de quem lidera, só enquanto há perigo na cidade
   together(i, L) {
-    const A = this.A; if (!A.alive[L] || A.fac[L] !== 0 || L === i) return; const u = A.uid[L]; if (A.togU[i] !== u) { A.togU[i] = u; A.tog[i] = 0; } const near = A.inb[i] >= 0 ? A.inb[L] === A.inb[i] : A.ride[i] > 0 ? A.ride[L] === A.ride[i] : A.inb[L] === -1 && (A.x[i] - A.x[L]) ** 2 + (A.y[i] - A.y[L]) ** 2 < 2025; if (!near) return;
+    const A = this.A; if (!A.alive[L] || A.fac[L] !== 0 || L === i) return; const u = A.uid[L]; if (A.togU[i] !== u) { A.togU[i] = u; A.tog[i] = 0; } const near = A.inb[i] >= 0 ? A.inb[L] === A.inb[i] : A.ride[i] > 0 ? A.ride[L] === A.ride[i] : A.inb[L] === -1 && sqr(A.x[i] - A.x[L]) + sqr(A.y[i] - A.y[L]) < 2025; if (!near) return;
     const s = ++A.tog[i]; if (s < 45) return; let B = this.bands.get(u); if (!B) this.bands.set(u, B = { t0: Math.max(0, Math.round(this.t - 45)), x: Math.round(A.x[L]), y: Math.round(A.y[L]), m: {} }); B.m[A.uid[i]] = s; if (s === 45) this.life(i, 'juntos', A.x[i], A.y[i], u);
   }
-  zoneWatch() { const A = this.A; for (const z of this.zones) { let n = 0; this.eachNear(z.x, z.y, z.r, 1, j => { if (!NEST[A.sp[j]] && (A.x[j] - z.x) ** 2 + (A.y[j] - z.y) ** 2 < z.r * z.r) n++; }); if (n) { if (!z.brk) { this.log('perda', 'Criaturas entraram na área segura' + this.at(z.x, z.y), z.x, z.y); this.eachNear(z.x, z.y, z.r, 0, j => { if (A.fac[j] === 0 && (A.x[j] - z.x) ** 2 + (A.y[j] - z.y) ** 2 < z.r * z.r) this.life(j, 'zonacaiu', A.x[j], A.y[j]); }); } z.brk = this.t; } else if (z.brk && this.t - z.brk > 30) z.brk = 0; } }
+  zoneWatch() { const A = this.A; for (const z of this.zones) { let n = 0; this.eachNear(z.x, z.y, z.r, 1, j => { if (!NEST[A.sp[j]] && sqr(A.x[j] - z.x) + sqr(A.y[j] - z.y) < z.r * z.r) n++; }); if (n) { if (!z.brk) { this.log('perda', 'Criaturas entraram na área segura' + this.at(z.x, z.y), z.x, z.y); this.eachNear(z.x, z.y, z.r, 0, j => { if (A.fac[j] === 0 && sqr(A.x[j] - z.x) + sqr(A.y[j] - z.y) < z.r * z.r) this.life(j, 'zonacaiu', A.x[j], A.y[j]); }); } z.brk = this.t; } else if (z.brk && this.t - z.brk > 30) z.brk = 0; } }
   // marcos da partida, medidos nas estatísticas reais
   milestones(hot) {
     const M = this.mark, s = this.stats, up = (k, v, steps, f, kind = 'marco') => { const a = M[k] || 0; let b = a; for (const q of steps) if (v >= q && q > b) b = q; if (b > a) { M[k] = b; this.chronicle(kind, f(b)); } }, big = [50, 100, 250, 500, 1000, 2500, 5000, 10000], F = n => n.toLocaleString('pt-BR');
@@ -92,10 +93,10 @@ export class Story {
   chronicle(k, n, x, y) { const L = this.chron, t = Math.round(this.t), w = WT[k] || 1; for (let q = L.length - 1; q >= 0 && t - L[q].t < 60; q--) if (L[q].n === n) return; L.push({ t, k, n, x, y, w }); if (L.length > 320) { let b = 4; for (let q = 4; q < 200; q++) if (L[q].w < L[b].w) b = q; L.splice(b, 1); } }
   // ---------- fatos registrados por outros módulos ----------
   // chegada a pé a uma área segura: quantas pessoas do mesmo grupo ou da mesma família vieram junto e a que distância começou a caminhada
-  reached(i, from) { const A = this.A, L = A.lead[i], f = A.fam[i]; let n = 0; this.eachNear(A.x[i], A.y[i], 24, 0, j => { if (j !== i && A.fac[j] === 0 && (A.x[j] - A.x[i]) ** 2 + (A.y[j] - A.y[i]) ** 2 < 576 && (A.lead[j] === i || L >= 0 && (j === L || A.lead[j] === L) || f >= 0 && A.fam[j] === f)) n++; }); this.life(i, 'chegou', A.x[i], A.y[i], [n, Math.round(hyp(A.x[i] - from[0], A.y[i] - from[1]))]); }
+  reached(i, from) { const A = this.A, L = A.lead[i], f = A.fam[i]; let n = 0; this.eachNear(A.x[i], A.y[i], 24, 0, j => { if (j !== i && A.fac[j] === 0 && sqr(A.x[j] - A.x[i]) + sqr(A.y[j] - A.y[i]) < 576 && (A.lead[j] === i || L >= 0 && (j === L || A.lead[j] === L) || f >= 0 && A.fam[j] === f)) n++; }); this.life(i, 'chegou', A.x[i], A.y[i], [n, Math.round(hyp(A.x[i] - from[0], A.y[i] - from[1]))]); }
   // criatura abatida: quem a derrubou e quem ela estava perseguindo
   noteKill(i, by, cause) {
-    const A = this.A, t = A.tgt[i], civ = by >= 0 && A.alive[by] && A.fac[by] === 0; if (civ) this.life(by, 'matou', A.x[by], A.y[by], A.sp[i]); if (t < 0 || t === by || !A.alive[t] || A.fac[t] !== 0 || A.inb[t] !== A.inb[i] || (A.x[t] - A.x[i]) ** 2 + (A.y[t] - A.y[i]) ** 2 > 196) return;
+    const A = this.A, t = A.tgt[i], civ = by >= 0 && A.alive[by] && A.fac[by] === 0; if (civ) this.life(by, 'matou', A.x[by], A.y[by], A.sp[i]); if (t < 0 || t === by || !A.alive[t] || A.fac[t] !== 0 || A.inb[t] !== A.inb[i] || sqr(A.x[t] - A.x[i]) + sqr(A.y[t] - A.y[i]) > 196) return;
     const q = by >= 0 && A.sq[by] >= 0 ? this.squads.get(A.sq[by]) : null; this.life(t, 'salvo', A.x[t], A.y[t], [A.sp[i], civ ? A.uid[by] : q ? q.name : by >= 0 && A.alive[by] ? SPECIES[A.sp[by]].name : '', cause]);
   }
   // o que se sabe da pessoa no instante em que ela sai de cena: o que fazia, por quem, o que a atingiu e por onde andou

@@ -6,8 +6,9 @@ import { CATALOG } from './catalog.js';
 import { ARM } from './combat.js';
 import { AS_NAME } from './assault.js';
 import { clamp, hyp } from './util.js';
+import { matan2, mcos, msin } from './num.js';
 export const TAC_NAME = { segurar: 'Atirando da posição', chegar: 'Aproximando-se para poder atirar', recuar: 'Recuando e atirando', romper: 'Rompendo contato', juntar: 'Reunindo o grupo', espera: 'Longe do perigo, à espera de uma chance', buscar: 'Procurando quem sumiu de vista', ajudar: 'Indo ajudar outro grupo', chamado: 'Atendendo a um chamado' };
-const TURN = Array.from({ length: 12 }, (_, k) => [Math.cos(k * Math.PI / 6), Math.sin(k * Math.PI / 6)]), FREE = { defender: 1, patrulhar: 1, perseguir: 1, proteger: 1, avancar: 1 }, CACA = 260; /* até onde a equipe que atende a um chamado segue o que viu, em metros a partir do endereço */
+const TURN = Array.from({ length: 12 }, (_, k) => [mcos(k * Math.PI / 6), msin(k * Math.PI / 6)]), FREE = { defender: 1, patrulhar: 1, perseguir: 1, proteger: 1, avancar: 1 }, CACA = 260; /* até onde a equipe que atende a um chamado segue o que viu, em metros a partir do endereço */
 
 export class Tactics {
   initTactics() { this.tacs = new Map(); this.off = new Map(); } // conduta de cada grupo; é refeita em instantes, por isso não vai para o arquivo salvo
@@ -42,14 +43,14 @@ export class Tactics {
   }
   // passo para longe de quem está quase encostando, sem ir na direção das outras; devolve 0 se estiver sem saída
   sideStep(i, T, dist, mv) {
-    const S = this, A = S.A, w = S.w, x = A.x[i], y = A.y[i], N = []; for (const f of T.foes) { const d = hyp(A.x[f.j] - x, A.y[f.j] - y); if (d < 18) N.push([A.x[f.j], A.y[f.j], d]); } let b = null, bs = .15; const fr = Math.fround; for (const [c, s] of TURN) { if (!w.pass(fr(x + c * 1.3), fr(y + s * 1.3), mv) || !w.pass(fr(x + c * 2.8), fr(y + s * 2.8), mv)) continue; let v = w.pass(fr(x + c * 6), fr(y + s * 6), mv) ? .25 : -.1; for (const [X, Y, d] of N) v += (hyp(x + c * 3 - X, y + s * 3 - Y) - d) / (1 + d * .4); if (T.k === 'recuar' || T.k === 'romper') { const D = hyp(T.x - x, T.y - y); if (D > 4) v += .25 * ((T.x - x) * c + (T.y - y) * s) / D; } if (A.vx[i] || A.vy[i]) v += .12 * Math.cos(A.hd[i] - Math.atan2(s, c)); if (v > bs) { bs = v; b = [c, s]; } }
+    const S = this, A = S.A, w = S.w, x = A.x[i], y = A.y[i], N = []; for (const f of T.foes) { const d = hyp(A.x[f.j] - x, A.y[f.j] - y); if (d < 18) N.push([A.x[f.j], A.y[f.j], d]); } let b = null, bs = .15; const fr = Math.fround; for (const [c, s] of TURN) { if (!w.pass(fr(x + c * 1.3), fr(y + s * 1.3), mv) || !w.pass(fr(x + c * 2.8), fr(y + s * 2.8), mv)) continue; let v = w.pass(fr(x + c * 6), fr(y + s * 6), mv) ? .25 : -.1; for (const [X, Y, d] of N) v += (hyp(x + c * 3 - X, y + s * 3 - Y) - d) / (1 + d * .4); if (T.k === 'recuar' || T.k === 'romper') { const D = hyp(T.x - x, T.y - y); if (D > 4) v += .25 * ((T.x - x) * c + (T.y - y) * s) / D; } if (A.vx[i] || A.vy[i]) v += .12 * mcos(A.hd[i] - matan2(s, c)); if (v > bs) { bs = v; b = [c, s]; } }
     if (!b) return 0; S.move(i, x + b[0] * 5, y + b[1] * 5, dist, mv); return 1;
   }
   // devolve 1 quando a tática já decidiu o que esta pessoa faz neste passo
   tactic(i, q, e, tg, dt, mv) {
     const S = this, A = S.A, t = S.t, x = A.x[i], y = A.y[i], o = q.order; if (o === 'recuar' || A.cs[i]) return 0; let T = S.tacs.get(q.id); if (T ? t >= T.at && (T.n || T.k || S.threatAt(x, y)) : S.threatAt(x, y)) T = S.assess(q, e); if (!T) return 0;
     const c = q.m.indexOf(i), mul = S.moveMul(i), run = SPECIES[A.sp[i]].run * (e.x.spm || 1) * mul, stop = () => { A.vx[i] = A.vy[i] = 0; return 1; };
-    const go = (gx, gy, sp, near) => { if (hyp(gx - x, gy - y) < near && !A.path[i]) return stop(); if (!A.path[i] || T.go.get(i) !== T.v) { if (t < A.stT[i] && T.go.get(i) === T.v) return stop(); A.stT[i] = t + .9; T.go.set(i, T.v); const a = c * 2.4, r = c ? 1.8 * Math.sqrt(c) : 0, p = S.freeSpot(gx + Math.cos(a) * r, gy + Math.sin(a) * r, mv, 20); if (!p) return stop(); A.path[i] = null; if (c && !T.n) S.leadWay(q, T, gx, gy, mv); if (!(c && !T.n && S.fileIn(i, q, p.x, p.y))) S.plan(i, p.x, p.y); if (!A.path[i]) return stop(); } A.step[i] = sp / mul > 3 ? 1 : 0; const r = S.follow(i, sp / mul, dt, mv); /* follow já aplica ladeira e entulho */ if (r) A.path[i] = null; return 1; };
+    const go = (gx, gy, sp, near) => { if (hyp(gx - x, gy - y) < near && !A.path[i]) return stop(); if (!A.path[i] || T.go.get(i) !== T.v) { if (t < A.stT[i] && T.go.get(i) === T.v) return stop(); A.stT[i] = t + .9; T.go.set(i, T.v); const a = c * 2.4, r = c ? 1.8 * Math.sqrt(c) : 0, p = S.freeSpot(gx + mcos(a) * r, gy + msin(a) * r, mv, 20); if (!p) return stop(); A.path[i] = null; if (c && !T.n) S.leadWay(q, T, gx, gy, mv); if (!(c && !T.n && S.fileIn(i, q, p.x, p.y))) S.plan(i, p.x, p.y); if (!A.path[i]) return stop(); } A.step[i] = sp / mul > 3 ? 1 : 0; const r = S.follow(i, sp / mul, dt, mv); /* follow já aplica ladeira e entulho */ if (r) A.path[i] = null; return 1; };
     if (!T.n) {
       if (T.k === 'espera') return go(T.x, T.y, run * .7, 12);
       if (T.aid && t < T.aidT && FREE[o]) { const O = S.tacs.get(T.aid); if (O && O.n && S.squads.has(T.aid)) { if (Math.abs(O.cx - T.x) + Math.abs(O.cy - T.y) > 25) { T.x = O.cx; T.y = O.cy; T.v++; } T.k = 'ajudar'; return go(T.x, T.y, run, 14); } T.aid = 0; } if (T.k === 'ajudar') { T.k = ''; A.path[i] = null; }
