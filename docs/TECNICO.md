@@ -1,6 +1,6 @@
 # Documentação técnica
 
-Estado em 25 de dezembro de 2026, versão 0.2.0. O jogo é jogável do começo ao fim. O que ainda é parcial ou não foi testado está nas seções "Parcial", "Não testado" e "Limitações conhecidas".
+Estado em 26 de dezembro de 2026, versão 0.2.0. O jogo é jogável do começo ao fim. O que ainda é parcial ou não foi testado está nas seções "Parcial", "Não testado" e "Limitações conhecidas".
 
 ## Como o jogo funciona por dentro
 
@@ -148,6 +148,7 @@ Todos os sistemas da tabela "O que a versão 0.2.0 acrescentou", além do que j�
 - Neve forte deixa a evacuação bem mais lenta.
 - A maioria dos infectados ainda se transforma, mesmo com tratamento.
 - O número de veículos em circulação tem teto (2.600 nas maiores cidades). Em São Paulo ele é atingido logo no começo do expediente, e quem fica sem carro escolhe outro jeito de ir.
+- Num impasse de trânsito, um carro atravessa o outro por alguns instantes para desfazer o nó; quem tem sirene faz isso mais cedo. Os outros carros não se afastam para abrir passagem.
 - Um mapa com milhares de pessoas numa máquina lenta faz o P.M.G. pôr decisões em fila: elas acontecem, mas com algum atraso.
 
 ## Testes
@@ -206,11 +207,11 @@ Tempo de cada passo da simulação, em milissegundos, com 4 núcleos e sem placa
 
 | Cidade | Moradores | Criaturas | 0.1.0: média e 95% | 0.2.0: média e 95% | Velocidade máxima na 0.2.0 |
 |---|---|---|---|---|---|
-| Paraty | 600 | 80 | 1,3 e 3,0 | 2,6 e 5,3 | cerca de 39x |
-| Veneza | 2.600 | 200 | 4,4 e 9,1 | 4,9 e 11,9 | cerca de 20x |
-| Rio de Janeiro | 6.500 | 400 | 7,7 e 14,2 | 8,9 e 18,8 | cerca de 11x |
-| São Paulo | 12.000 | 600 | 12,4 e 20,4 | 14,7 e 28,9 | cerca de 7x |
-| Nova York | 18.000 | 900 | 23,3 e 44,0 | 20,2 e 41,4 | cerca de 5x |
+| Paraty | 600 | 80 | 1,2 e 2,5 | 2,2 e 4,6 | cerca de 45x |
+| Veneza | 2.600 | 200 | 4,5 e 8,3 | 4,9 e 12,3 | cerca de 20x |
+| Rio de Janeiro | 6.500 | 400 | 7,2 e 13,1 | 9,0 e 17,4 | cerca de 11x |
+| São Paulo | 12.000 | 600 | 12,3 e 20,1 | 15,1 e 27,8 | cerca de 7x |
+| Nova York | 18.000 | 900 | 21,9 e 38,5 | 20,9 e 40,4 | cerca de 5x |
 
 Médias de três medições de cada versão, feitas uma depois da outra na mesma máquina (`node tests/perf.mjs`), sem contar o desenho. "95%" quer dizer que 95 em cada 100 passos levam até esse tempo. O jogo oferece até 8x: nesta máquina, São Paulo e Nova York cheias não alcançam o 8x, e a partida só corre um pouco mais devagar do que o pedido.
 
